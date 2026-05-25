@@ -9,9 +9,27 @@ __v0_jsx-dev-runtime.ts
 next.user-config.*
 
 # Environment variables
-# .env.local
+.env
+.env.*
+!.env.example
+.env.local
 
-# Common ignores
+# Build / cache
 node_modules/
 .next/
+dist/
+build/
+out/
+coverage/
+*.tsbuildinfo
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS / Editor
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/
