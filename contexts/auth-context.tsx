@@ -1,0 +1,170 @@
+/**
+ * Authentication Context
+ * Simplified authentication state management
+ */
+
+"use client";
+
+import React, { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createClient } from "@/lib/supabase/client";
+import type { User } from "@/lib/types";
+import { USER_ROLES } from "@/lib/constants";
+
+/**
+ * Auth context value type
+ */
+export interface AuthContextType {
+  user: User | null;
+  loading: boolean;
+  isAuthenticated: boolean;
+  isVerified: boolean;
+  error: string | null;
+}
+
+/**
+ * Create auth context
+ */
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+/**
+ * Auth provider component props
+ */
+interface AuthProviderProps {
+  children: React.ReactNode;
+}
+
+/**
+ * Auth provider component
+ * Simplified authentication state management
+ */
+export function AuthProvider({ children }: AuthProviderProps) {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [isVerified, setIsVerified] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Only run on client
+    if (typeof window === "undefined") return;
+
+    const supabase = createClient();
+    if (!supabase) return;
+    
+    let isMounted = true;
+
+    const initializeAuth = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+
+        // Get initial session
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        
+        if (sessionError) {
+          // Filter out "Auth session missing!" as it's expected for guest users
+          if (sessionError.message !== "Auth session missing!") {
+            console.error("[Auth] Session error:", sessionError);
+            setError(sessionError.message);
+          }
+          return;
+        }
+
+        if (session?.user) {
+          const userData: User = {
+            id: session.user.id,
+            email: session.user.email ?? null,
+            name: session.user.user_metadata?.name ?? null,
+            role: session.user.user_metadata?.role ?? USER_ROLES.CUSTOMER,
+            phone: session.user.user_metadata?.phone ?? null,
+            address: session.user.user_metadata?.address ?? null,
+            created_at: session.user.created_at ?? new Date().toISOString(),
+            updated_at: session.user.updated_at ?? new Date().toISOString(),
+          };
+          
+          setUser(userData);
+          setIsVerified(!!session.user.email_confirmed_at);
+        } else {
+          setUser(null);
+          setIsVerified(false);
+        }
+      } catch (err) {
+        console.error("[Auth] Initialization error:", err);
+        setError("Failed to initialize authentication");
+        setUser(null);
+        setIsVerified(false);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    initializeAuth();
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        if (!isMounted) return;
+
+        console.log("[Auth] State changed:", event);
+
+        if (session?.user) {
+          const userData: User = {
+            id: session.user.id,
+            email: session.user.email ?? null,
+            name: session.user.user_metadata?.name ?? null,
+            role: session.user.user_metadata?.role ?? USER_ROLES.CUSTOMER,
+            phone: session.user.user_metadata?.phone ?? null,
+            address: session.user.user_metadata?.address ?? null,
+            created_at: session.user.created_at ?? new Date().toISOString(),
+            updated_at: session.user.updated_at ?? new Date().toISOString(),
+          };
+          
+          setUser(userData);
+          setIsVerified(!!session.user.email_confirmed_at);
+          setError(null);
+        } else {
+          setUser(null);
+          setIsVerified(false);
+          setError(null);
+        }
+        
+        setLoading(false);
+      }
+    );
+
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const value: AuthContextType = {
+    user,
+    loading,
+    isAuthenticated: !!user,
+    isVerified,
+    error,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+/**
+ * Hook to access authentication context
+ * @throws Error if used outside of AuthProvider
+ */
+export function useAuth(): AuthContextType {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return context;
+}
+
+/**
+ * Convenience hook to get the current authenticated user
+ * Returns null if not authenticated or still loading
+ */
+export function useAuthUser(): User | null {
+  const { user, loading } = useAuth();
+  return loading ? null : user;
+}

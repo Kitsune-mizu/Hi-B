@@ -1,0 +1,211 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { Heart, ShoppingCart, Eye } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import type { Product } from "@/lib/types";
+import { formatCurrency, isOutOfStock } from "@/lib/utils";
+import { getProductImage } from "@/lib/get-product-image";
+import { cn } from "@/lib/utils";
+import { FloatingCartItem } from "@/components/cart/floating-cart-item";
+import { createPortal } from "react-dom";
+
+interface ProductCardProps {
+  product: Product & { discount_price?: number | null };
+  onAddToCart?: (productId: string) => void;
+  onToggleWishlist?: (productId: string) => void;
+  isInWishlist?: boolean;
+  showActions?: boolean;
+}
+
+export function ProductCard({
+  product,
+  onAddToCart,
+  onToggleWishlist,
+  isInWishlist = false,
+  showActions = true,
+}: ProductCardProps) {
+  const outOfStock = isOutOfStock(product);
+  const [imageSrc, setImageSrc] = useState<string>(getProductImage(product));
+  const [showFloatingItem, setShowFloatingItem] = useState(false);
+
+  useEffect(() => {
+    setImageSrc(getProductImage(product));
+  }, [product]);
+
+  const hasDiscount = product.discount_price && product.discount_price < product.price;
+  const discountPercentage = hasDiscount 
+    ? Math.round(((product.price - product.discount_price!) / product.price) * 100)
+    : 0;
+
+  const handleAddToCart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (onAddToCart) {
+      onAddToCart(product.id);
+      
+      // Memicu ulang floating item secara bersih
+      setShowFloatingItem(false);
+      requestAnimationFrame(() => {
+        setShowFloatingItem(true);
+      });
+    }
+  };
+
+  return (
+    <>
+      {/* Floating animation portal - Sinkron dengan onComplete callback */}
+      {showFloatingItem && typeof document !== 'undefined' && (
+        createPortal(
+          <FloatingCartItem onComplete={() => setShowFloatingItem(false)} />,
+          document.body
+        )
+      )}
+
+      <div className="group relative bg-white border border-slate-200/60 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-md hover:border-slate-200 flex flex-col h-full">
+        
+        {/* Image Media Container */}
+        <div className="relative aspect-[4/5] overflow-hidden bg-slate-50 shrink-0">
+          <Link href={`/products/${product.slug}`} className="block h-full w-full">
+            {imageSrc ? (
+              <Image
+                src={imageSrc || "/placeholder.png"}
+                alt={product.name}
+                fill
+                className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                quality={85}
+                unoptimized
+                onError={() => {
+                  setImageSrc("/placeholder.png");
+                }}
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center text-slate-300">
+                <span className="text-4xl font-bold select-none opacity-40">光</span>
+              </div>
+            )}
+          </Link>
+
+          {/* Status & Discount Badges Overlay */}
+          <div className="absolute top-3 left-3 flex flex-col gap-1.5 z-10">
+            {outOfStock && (
+              <Badge className="bg-slate-950 text-white border-none text-[9px] font-bold tracking-wider px-2 py-0.5 rounded shadow-sm">
+                SOLD OUT
+              </Badge>
+            )}
+            {product.stock > 0 && product.stock <= 5 && (
+              <Badge className="bg-red-600 text-white border-none text-[9px] font-bold tracking-wider px-2 py-0.5 rounded shadow-sm animate-pulse">
+                LOW STOCK
+              </Badge>
+            )}
+            {!outOfStock && hasDiscount && (
+              <Badge className="bg-red-600 text-white border-none text-[9px] font-black tracking-wider px-2 py-0.5 rounded shadow-sm">
+                {discountPercentage}% OFF
+              </Badge>
+            )}
+          </div>
+
+          {/* Quick Actions Panel */}
+          {showActions && (
+            <div className="absolute inset-x-3 bottom-3 flex gap-2 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 ease-out z-20">
+              {onAddToCart && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={outOfStock}
+                  onClick={handleAddToCart}
+                  className="flex-1 bg-slate-900 text-white hover:bg-slate-800 text-xs h-9 rounded-xl font-semibold shadow-sm transition-colors"
+                >
+                  <ShoppingCart className="h-3.5 w-3.5 mr-1.5" />
+                  Add to Cart
+                </Button>
+              )}
+              
+              <Link href={`/products/${product.slug}`} className="shrink-0">
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  className="bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-950 border border-slate-200/50 h-9 w-9 rounded-xl shadow-sm transition-colors"
+                  title="Quick View"
+                >
+                  <Eye className="h-4 w-4" />
+                  <span className="sr-only">Quick View</span>
+                </Button>
+              </Link>
+
+              {onToggleWishlist && (
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  className="bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-950 border border-slate-200/50 h-9 w-9 rounded-xl shadow-sm transition-colors"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onToggleWishlist(product.id);
+                  }}
+                  title={isInWishlist ? "Remove from wishlist" : "Add to wishlist"}
+                >
+                  <Heart
+                    className={cn(
+                      "h-4 w-4 transition-colors",
+                      isInWishlist ? "fill-red-500 text-red-500" : ""
+                    )}
+                  />
+                  <span className="sr-only">
+                    {isInWishlist ? "Remove from wishlist" : "Add to wishlist"}
+                  </span>
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Product Details Area */}
+        <div className="p-4 flex flex-col justify-between flex-1">
+          <div>
+            {product.brand && (
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                {product.brand}
+              </p>
+            )}
+
+            <Link href={`/products/${product.slug}`} className="block group/link">
+              <h3 className="font-semibold text-sm text-slate-800 leading-snug line-clamp-2 group-hover/link:text-slate-600 transition-colors">
+                {product.name}
+              </h3>
+            </Link>
+          </div>
+
+          {/* Pricing and Category Tag Element */}
+          <div className="flex items-center justify-between mt-4 pt-2 border-t border-dashed border-slate-100">
+            <div className="flex items-baseline gap-2">
+              {hasDiscount ? (
+                <>
+                  <span className="text-sm font-black text-red-600 tracking-tight">
+                    {formatCurrency(product.discount_price!)}
+                  </span>
+                  <span className="text-[11px] font-medium text-slate-400 line-through">
+                    {formatCurrency(product.price)}
+                  </span>
+                </>
+              ) : (
+                <span className="text-sm font-black text-slate-900 tracking-tight">
+                  {formatCurrency(product.price)}
+                </span>
+              )}
+            </div>
+            
+            {product.tags && product.tags.length > 0 && (
+              <span className="text-[10px] font-semibold text-slate-400 bg-slate-50 px-1.5 py-0.5 rounded border border-slate-100">
+                {product.tags[0]}
+              </span>
+            )}
+          </div>
+        </div>
+
+      </div>
+    </>
+  );
+}

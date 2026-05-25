@@ -1,0 +1,454 @@
+"use server";
+
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { redirect } from "next/navigation";
+import { USER_ROLES } from "@/lib/constants";
+import { createLoggedSupabaseClient } from "@/lib/supabase/logger";
+import { logAuthActivity } from "@/app/actions/auth-validation";
+
+export type AuthResult = {
+  success: boolean;
+  error?: string;
+  redirectTo?: string;
+  details?: any;
+};
+
+export type PasswordChangeResult = {
+  success: boolean;
+  error?: string;
+};
+
+// Helper function to serialize error objects for client consumption
+function serializeError(error: any): { message: string; code?: string; details?: any } {
+  if (!error) return { message: 'Unknown error' };
+  
+  return {
+    message: error.message || 'Unknown error',
+    code: error.code || 'unknown_error',
+    details: error.details || null
+  };
+}
+
+// Simplified error logging function
+function logAuthError(context: string, error: any, additionalData?: any) {
+  if (error && error.message === "Auth session missing!") {
+    return; // Don't log this as an error - it's normal for unauthenticated users
+  }
+  
+  console.error(`[AuthError][${context}]`, {
+    message: error?.message,
+    code: error?.code,
+    additionalData,
+  });
+}
+
+export async function signInUser(
+  email: string,
+  password: string,
+  context: "customer" | "admin"
+): Promise<AuthResult> {
+  try {
+    // Input validation
+    if (!email || !password) {
+      return {
+        success: false,
+        error: "Email and password are required",
+        details: { missingFields: { email: !email, password: !password } }
+      };
+    }
+
+    // OPTIMASI: Gunakan client langsung untuk meminimalkan overhead bottleneck logger pada flow login
+    const supabase = await createClient();
+    
+    if (!supabase) {
+      logAuthError('signInUser', new Error('Supabase client not initialized'), { context });
+      return {
+        success: false,
+        error: "Supabase configuration is missing. Please check your environment variables.",
+      };
+    }
+    
+    // Step 1: Authenticate
+    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+      email: email.toLowerCase().trim(),
+      password,
+    });
+
+    if (authError) {
+      logAuthError('signInUser', authError, { 
+        email: email.toLowerCase(), 
+        context,
+        errorType: 'auth_error'
+      });
+      
+      if (authError.message?.includes('Invalid login credentials')) {
+        return {
+          success: false,
+          error: "Invalid email or password",
+          details: { errorType: 'invalid_credentials' }
+        };
+      }
+      
+      if (authError.message?.includes('Email not confirmed')) {
+        return {
+          success: false,
+          error: "Please verify your email first",
+          details: { errorType: 'email_not_confirmed' }
+        };
+      }
+
+      return {
+        success: false,
+        error: authError.message || "Authentication failed",
+        details: { errorType: 'auth_failed', serializedError: serializeError(authError) }
+      };
+    }
+
+    if (!authData.user) {
+      logAuthError('signInUser', new Error('No user data returned'), { context });
+      return {
+        success: false,
+        error: "Authentication failed - no user data",
+        details: { errorType: 'no_user_data' }
+      };
+    }
+
+    // OPTIMASI: Gunakan admin client langsung untuk bypass RLS dengan performa maksimal
+    const adminSupabase = createAdminClient();
+    if (!adminSupabase) {
+      logAuthError('signInUser', new Error('Admin client not initialized'), { context });
+      await supabase.auth.signOut();
+      return {
+        success: false,
+        error: "Database configuration error",
+        details: { errorType: 'admin_client_error' }
+      };
+    }
+    
+    try {
+      // OPTIMASI BONUS: Hanya select field "role" karena name & email tidak digunakan untuk login validation
+      const { data: userProfile, error: profileError } = await adminSupabase
+        .from("users")
+        .select("role")
+        .eq("id", authData.user.id)
+        .single();
+
+      if (profileError) {
+        logAuthError('signInUser', profileError, { 
+          userId: authData.user.id,
+          context,
+          errorType: 'profile_query_error'
+        });
+        
+        await supabase.auth.signOut();
+        
+        if (profileError.message?.includes('Database error querying schema')) {
+          return {
+            success: false,
+            error: "Database schema error. Please try again or contact support.",
+            details: { errorType: 'schema_error', serializedError: serializeError(profileError) }
+          };
+        }
+        
+        if (profileError.code === 'PGRST116') {
+          return {
+            success: false,
+            error: "User profile not found. Please sign up first.",
+            details: { errorType: 'profile_not_found' }
+          };
+        }
+
+        return {
+          success: false,
+          error: "Failed to verify user profile",
+          details: { errorType: 'profile_verification_failed', serializedError: serializeError(profileError) }
+        };
+      }
+
+      if (!userProfile) {
+        logAuthError('signInUser', new Error('User profile is null'), { 
+          userId: authData.user.id,
+          context
+        });
+        await supabase.auth.signOut();
+        return {
+          success: false,
+          error: "User profile not found",
+          details: { errorType: 'profile_null' }
+        };
+      }
+
+      // OPTIMASI UTAMA: Jalankan insert login history secara non-blocking async (background task)
+      // Tanpa await, tanpa .select(), dan tanpa log besar agar tidak menahan proses redirect user
+      adminSupabase
+        .from("login_history")
+        .insert({
+          user_id: authData.user.id,
+        })
+        .then(({ error: historyError }) => {
+          if (historyError) {
+            console.error("[LOGIN_HISTORY_ERROR]", historyError);
+          }
+        });
+
+      // Step 3: Context-specific validation
+      if (context === "customer") {
+        if (userProfile.role === USER_ROLES.ADMIN) {
+          logAuthError('signInUser', new Error('Admin accessing customer login'), { 
+            email: authData.user.email,
+            role: userProfile.role
+          });
+          await supabase.auth.signOut();
+          return {
+            success: false,
+            error: "Admin accounts must use the admin panel.",
+            redirectTo: "/panel/login",
+            details: { errorType: 'admin_customer_login' }
+          };
+        }
+        
+        const isEmailVerified = authData.user.email_confirmed_at !== null && authData.user.email_confirmed_at !== undefined;
+        
+        if (!isEmailVerified) {
+          logAuthError('signInUser', new Error('Customer email not verified'), { 
+            email: authData.user.email,
+            email_confirmed_at: authData.user.email_confirmed_at,
+            userId: authData.user.id
+          });
+          
+          return {
+            success: false,
+            error: "Please verify your email address to continue",
+            redirectTo: `/verify-email?email=${encodeURIComponent(authData.user.email || '')}`,
+            details: { errorType: 'email_not_verified', email: authData.user.email }
+          };
+        }
+        
+        return {
+          success: true,
+          redirectTo: "/",
+          details: { user: { role: userProfile.role, email: authData.user.email } }
+        };
+      } else {
+        if (userProfile.role !== USER_ROLES.ADMIN) {
+          logAuthError('signInUser', new Error('Non-admin accessing admin panel'), { 
+            email: authData.user.email,
+            role: userProfile.role,
+            context
+          });
+          await supabase.auth.signOut();
+          return {
+            success: false,
+            error: "Only admin accounts may access the admin panel.",
+            redirectTo: "/auth/login",
+            details: { errorType: 'non_admin_access', userRole: userProfile.role }
+          };
+        }
+        
+        return {
+          success: true,
+          redirectTo: "/admin/dashboard",
+          details: { user: { role: userProfile.role, email: authData.user.email } }
+        };
+      }
+    } catch (dbError) {
+      logAuthError('signInUser', dbError, { 
+        userId: authData.user.id,
+        context,
+        errorType: 'database_query_exception'
+      });
+      await supabase.auth.signOut();
+      return {
+        success: false,
+        error: "Database error during profile verification",
+        details: { errorType: 'database_exception', serializedError: serializeError(dbError) }
+      };
+    }
+  } catch (error) {
+    logAuthError('signInUser', error, { context, errorType: 'unexpected_error' });
+    return {
+      success: false,
+      error: "An unexpected error occurred during login",
+      details: { errorType: 'unexpected_exception', serializedError: serializeError(error) }
+    };
+  }
+}
+
+export async function signOutUser(
+  context: "customer" | "admin" = "customer"
+): Promise<void> {
+  let redirectTo = "/";
+
+  try {
+    const supabase = createLoggedSupabaseClient(await createClient(), 'signOutUser');
+    if (!supabase) {
+      logAuthError('signOutUser', new Error('Supabase client not initialized'), { context });
+      redirectTo = context === "admin" ? "/panel/login" : "/";
+    } else {
+      const { error: signOutError } = await supabase.auth.signOut();
+      if (signOutError) {
+        logAuthError('signOutUser', signOutError, { context, errorType: 'sign_out_error' });
+      }
+      redirectTo = context === "admin" ? "/panel/login" : "/";
+    }
+  } catch (error) {
+    logAuthError('signOutUser', error, { context, errorType: 'unexpected_error' });
+    redirectTo = context === "admin" ? "/panel/login" : "/";
+  } finally {
+    redirect(redirectTo);
+  }
+}
+
+export async function getCurrentUserRole(userId: string): Promise<string | null> {
+  try {
+    if (!userId) return null;
+
+    const adminSupabase = createLoggedSupabaseClient(createAdminClient(), 'getCurrentUserRole');
+    if (!adminSupabase) return null;
+    
+    const { data, error } = await adminSupabase
+      .from("users")
+      .select("role")
+      .eq("id", userId)
+      .single();
+    
+    if (error) return null;
+    return data?.role || null;
+  } catch (error) {
+    return null;
+  }
+}
+
+export async function validateUserSession(userId: string): Promise<{
+  isValid: boolean;
+  user?: any;
+  error?: string;
+}> {
+  try {
+    if (!userId) return { isValid: false, error: 'No user ID provided' };
+
+    const adminSupabase = createLoggedSupabaseClient(createAdminClient(), 'validateUserSession');
+    if (!adminSupabase) return { isValid: false, error: 'Database configuration error' };
+
+    const { data: authUser, error: authError } = await adminSupabase.auth.admin.getUserById(userId);
+    if (authError || !authUser.user) return { isValid: false, error: 'User not found in auth system' };
+
+    const { data: profile, error: profileError } = await adminSupabase
+      .from("users")
+      .select("role, email_confirmed_at, name, email")
+      .eq("id", userId)
+      .single();
+
+    if (profileError || !profile) return { isValid: false, error: 'User profile not found' };
+
+    return {
+      isValid: true,
+      user: {
+        id: authUser.user.id,
+        email: authUser.user.email,
+        email_confirmed_at: authUser.user.email_confirmed_at,
+        role: profile.role,
+        name: profile.name
+      }
+    };
+  } catch (error) {
+    return { isValid: false, error: 'Session validation failed' };
+  }
+}
+
+export async function checkVerificationStatus(email: string): Promise<{
+  verified: boolean;
+  error?: string;
+}> {
+  try {
+    if (!email) return { verified: false, error: 'Email is required' };
+
+    const adminSupabase = createLoggedSupabaseClient(createAdminClient(), 'checkVerificationStatus');
+    if (!adminSupabase) return { verified: false, error: 'Database configuration error' };
+
+    const { data: users, error: usersError } = await adminSupabase.auth.admin.listUsers();
+    if (usersError) return { verified: false, error: 'Failed to check verification status' };
+
+    const user = users.users.find((u: any) => u.email === email.toLowerCase());
+    if (!user) return { verified: false, error: 'User not found' };
+
+    const isVerified = user.email_confirmed_at !== null && user.email_confirmed_at !== undefined;
+    
+    if (isVerified) {
+      await logAuthActivity(email, 'verification_success', {
+        userId: user.id,
+        verifiedAt: new Date().toISOString(),
+      });
+    }
+
+    return { verified: isVerified };
+  } catch (error) {
+    return { verified: false, error: 'Verification check failed' };
+  }
+}
+
+export async function changePassword(
+  newPassword: string
+): Promise<PasswordChangeResult> {
+  try {
+    if (!newPassword || newPassword.length < 8) {
+      return {
+        success: false,
+        error: "Password must be at least 8 characters long",
+      };
+    }
+
+    const supabase = await createClient();
+    if (!supabase) {
+      return {
+        success: false,
+        error: "System configuration error. Please try again.",
+      };
+    }
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return {
+        success: false,
+        error: "User not authenticated",
+      };
+    }
+
+    // Update password
+    const { error: updateError } = await supabase.auth.updateUser({
+      password: newPassword,
+    });
+
+    if (updateError) {
+      return {
+        success: false,
+        error: updateError.message || "Failed to update password",
+      };
+    }
+
+    // Insert password history using admin client (non-blocking)
+    const adminSupabase = createAdminClient();
+    adminSupabase
+      .from("password_history")
+      .insert({
+        user_id: user.id,
+      })
+      .then(({ error: historyError }) => {
+        if (historyError) {
+          console.error("[PASSWORD_HISTORY_ERROR]", historyError);
+        }
+      });
+
+    return { success: true };
+  } catch (error) {
+    console.error("[changePassword] Unexpected error:", error);
+    return {
+      success: false,
+      error: "An unexpected error occurred",
+    };
+  }
+}

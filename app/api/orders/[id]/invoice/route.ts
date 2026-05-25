@@ -1,0 +1,415 @@
+import { createClient } from "@/lib/supabase/server";
+import { NextResponse } from "next/server";
+import { formatDate, formatPrice } from "@/lib/format";
+
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { id } = await params;
+
+  try {
+    const { data: order } = await supabase
+      .from("orders")
+      .select(
+        `
+        *,
+        order_items (
+          id,
+          quantity,
+          price,
+          products (id, name, price, tax_rate)
+        ),
+        users:user_id (
+          email,
+          name,
+          phone,
+          address
+        )
+      `,
+      )
+      .eq("id", id)
+      .eq("user_id", user.id)
+      .single();
+
+    if (!order) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+
+    // Generate invoice HTML
+    const invoiceHtml = generateInvoiceHTML(order);
+
+    // Return as HTML/PDF-ready content
+    return new NextResponse(invoiceHtml, {
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Content-Disposition": `attachment; filename="invoice-${order.order_number || order.id}.html"`,
+      },
+    });
+  } catch (error) {
+    return NextResponse.json(
+      {
+        error:
+          error instanceof Error ? error.message : "Failed to generate invoice",
+      },
+      { status: 500 },
+    );
+  }
+}
+
+function generateInvoiceHTML(order: any): string {
+  const orderNumber =
+    order.order_number || `ORD-${order.id.slice(0, 8).toUpperCase()}`;
+  const userInfo =
+    order.users && Array.isArray(order.users) ? order.users[0] : order.users;
+
+  let subtotal = 0;
+  let taxTotal = 0;
+
+  const itemsHTML = order.order_items
+    .map((item: any) => {
+      const itemSubtotal = item.price * item.quantity;
+      const taxRate = item.products?.tax_rate || 0;
+      const itemTax = (itemSubtotal * taxRate) / 100;
+      subtotal += itemSubtotal;
+      taxTotal += itemTax;
+
+      return `
+        <tr>
+          <td style="padding: 14px 12px; border-bottom: 1px solid #f1f5f9; text-align: left; font-size: 13px; font-weight: 600; color: #1e293b;">
+            ${item.products?.name || "Product"}
+          </td>
+          <td style="padding: 14px 12px; border-bottom: 1px solid #f1f5f9; text-align: center; font-size: 13px; font-family: monospace; color: #64748b;">
+            ${item.quantity}
+          </td>
+          <td style="padding: 14px 12px; border-bottom: 1px solid #f1f5f9; text-align: right; font-size: 13px; font-family: monospace; color: #1e293b;">
+            $${item.price.toFixed(2)}
+          </td>
+          <td style="padding: 14px 12px; border-bottom: 1px solid #f1f5f9; text-align: right; font-size: 13px; font-family: monospace; color: #64748b;">
+            ${taxRate.toFixed(0)}%
+          </td>
+          <td style="padding: 14px 12px; border-bottom: 1px solid #f1f5f9; text-align: right; font-size: 13px; font-weight: 700; font-family: monospace; color: #1e293b;">
+            $${(itemSubtotal + itemTax).toFixed(2)}
+          </td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  const shippingCost = order.shipping ?? (subtotal >= 100 ? 0 : 9.99);
+  const finalGrandTotal = subtotal + taxTotal + shippingCost;
+
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <title>Invoice ${orderNumber}</title>
+      <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+          color: #0f172a;
+          background: #f8fafc;
+          padding: 40px 20px;
+        }
+        .invoice-container {
+          max-width: 850px;
+          margin: 0 auto;
+          background: #ffffff;
+          padding: 50px;
+          border-radius: 24px;
+          border: 1px solid #e2e8f0;
+          box-shadow: 0 4px 30px rgba(15, 23, 42, 0.03);
+        }
+        .header {
+          display: flex;
+          justify-content: space-between;
+          align-items: start;
+          margin-bottom: 45px;
+          border-bottom: 1px solid #f1f5f9;
+          padding-bottom: 25px;
+        }
+        .logo-area {
+          display: flex;
+          flex-direction: column;
+          leading-none;
+        }
+        .logo {
+          font-size: 20px;
+          font-weight: 900;
+          color: #0f172a;
+          letter-spacing: 0.15em;
+        }
+        .logo span {
+          color: #e10600;
+        }
+        .logo-sub {
+          font-size: 9px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.2em;
+          color: #475569;
+          margin-top: 5px;
+        }
+        .invoice-details {
+          text-align: right;
+        }
+        .invoice-title {
+          font-size: 11px;
+          font-weight: 900;
+          color: #94a3b8;
+          text-transform: uppercase;
+          letter-spacing: 0.15em;
+          margin-bottom: 4px;
+        }
+        .invoice-title span {
+          color: #e10600;
+          margin: 0 4px;
+          font-weight: 400;
+        }
+        .invoice-title .jp-label {
+          color: #64748b;
+          font-weight: 500;
+        }
+        .invoice-number {
+          font-size: 20px;
+          font-weight: 900;
+          color: #0f172a;
+          font-family: monospace;
+          letter-spacing: -0.02em;
+        }
+        .invoice-date {
+          color: #64748b;
+          font-size: 12px;
+          font-weight: 500;
+          margin-top: 4px;
+        }
+        .addresses {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 40px;
+          margin-bottom: 45px;
+        }
+        .address-block h3 {
+          font-size: 11px;
+          font-weight: 900;
+          color: #0f172a;
+          margin-bottom: 12px;
+          text-transform: uppercase;
+          letter-spacing: 0.1em;
+        }
+        .address-block h3 span {
+          color: #e10600;
+          margin: 0 4px;
+          font-weight: 400;
+        }
+        .address-block h3 .jp-label {
+          font-size: 11px;
+          color: #94a3b8;
+          font-weight: 500;
+        }
+        .address-card {
+          background: #f8fafc;
+          border: 1px solid #f1f5f9;
+          border-radius: 16px;
+          padding: 20px;
+        }
+        .address-card p {
+          font-size: 13px;
+          line-height: 1.6;
+          color: #334155;
+          font-weight: 500;
+        }
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-bottom: 35px;
+        }
+        th {
+          background: #f8fafc;
+          padding: 12px;
+          text-align: left;
+          font-weight: 800;
+          font-size: 11px;
+          color: #475569;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          border-bottom: 2px solid #e2e8f0;
+        }
+        .totals-container {
+          display: flex;
+          justify-content: flex-end;
+          margin-bottom: 45px;
+        }
+        .totals-table {
+          width: 320px;
+          margin-bottom: 0;
+        }
+        .totals-table tr td {
+          padding: 10px 12px;
+          border-bottom: 1px solid #f1f5f9;
+          font-size: 13px;
+          font-weight: 500;
+          color: #475569;
+        }
+        .totals-table tr td:last-child {
+          text-align: right;
+          font-family: monospace;
+          color: #0f172a;
+          font-weight: 600;
+        }
+        .totals-table .label {
+          text-align: left;
+        }
+        .totals-table .total-row td {
+          border-top: 1px solid #e2e8f0;
+          border-bottom: none;
+          padding-top: 14px;
+        }
+        .totals-table .total-row .label {
+          font-size: 12px;
+          font-weight: 900;
+          color: #0f172a;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+        }
+        .totals-table .total-row .final-total {
+          font-size: 20px;
+          color: #e10600;
+          font-weight: 900;
+        }
+        .footer-summary {
+          background: #f8fafc;
+          border: 1px dashed #e2e8f0;
+          border-radius: 16px;
+          padding: 24px;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 20px;
+          text-align: left;
+        }
+        .meta-item p {
+          font-size: 11px;
+          font-weight: 800;
+          color: #94a3b8;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          margin-bottom: 4px;
+        }
+        .meta-item span {
+          font-size: 13px;
+          font-weight: 700;
+          color: #334155;
+        }
+        .meta-item .status-badge {
+          display: inline-block;
+          background: #ef4444/10;
+          color: #e10600;
+          padding: 2px 8px;
+          border-radius: 6px;
+          font-size: 11px;
+          font-weight: 800;
+          text-transform: uppercase;
+        }
+        @media print {
+          body { background: white; padding: 0; }
+          .invoice-container { box-shadow: none; border: none; padding: 0; }
+        }
+      </style>
+    </head>
+    <body>
+      <div class="invoice-container">
+        <div class="header">
+          <div class="logo-area">
+            <div class="logo">HIKARU</div>
+            <div class="logo-sub">冒険 BOUKEN</div>
+          </div>
+          <div class="invoice-details">
+            <div class="invoice-title">INVOICE <span>/</span> <span class="jp-label">領収書</span></div>
+            <div class="invoice-number">#${orderNumber}</div>
+            <div class="invoice-date">${formatDate(order.created_at)}</div>
+          </div>
+        </div>
+
+        <div class="addresses">
+          <div class="address-block">
+            <h3>BILL FROM <span>/</span> <span class="jp-label">発送元</span></h3>
+            <div class="address-card">
+              <p><strong>Hikaru Bouken Inc.</strong><br>123 Mountain Street<br>Adventure Hub, AC 12345<br>billing@hikarubouken.com</p>
+            </div>
+          </div>
+          <div class="address-block">
+            <h3>BILL TO <span>/</span> <span class="jp-label">請求先</span></h3>
+            <div class="address-card">
+              <p>
+                <strong>${userInfo?.name || "Customer"}</strong><br>
+                ${userInfo?.email || ""}<br>
+                ${userInfo?.phone || ""}<br>
+                ${userInfo?.address || "No address specified"}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 45%;">DESCRIPTION</th>
+              <th style="text-align: center; width: 10%;">QTY</th>
+              <th style="text-align: right; width: 15%;">UNIT PRICE</th>
+              <th style="text-align: right; width: 12%;">TAX RATE</th>
+              <th style="text-align: right; width: 18%;">TOTAL</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${itemsHTML}
+          </tbody>
+        </table>
+
+        <div class="totals-container">
+          <table class="totals-table">
+            <tr>
+              <td class="label">Subtotal</td>
+              <td>$${subtotal.toFixed(2)}</td>
+            </tr>
+            <tr>
+              <td class="label">Tax (VAT)</td>
+              <td>$${taxTotal.toFixed(2)}</td>
+            </tr>
+            <tr>
+              <td class="label">Shipping</td>
+              <td>${shippingCost === 0 ? "FREE" : `$${shippingCost.toFixed(2)}`}</td>
+            </tr>
+            <tr class="total-row">
+              <td class="label">Grand Total</td>
+              <td class="final-total">$${finalGrandTotal.toFixed(2)}</td>
+            </tr>
+          </table>
+        </div>
+
+        <div class="footer-summary">
+          <div class="meta-item">
+            <p>Payment Method / 支払い方法</p>
+            <span>${order.payment_method === "cod" ? "Cash on Delivery" : order.payment_method ? order.payment_method.toUpperCase() : "CREDIT CARD"}</span>
+          </div>
+          <div class="meta-item">
+            <p>Order Status / 注文ステータス</p>
+            <span class="status-badge">${order.status}</span>
+          </div>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+}

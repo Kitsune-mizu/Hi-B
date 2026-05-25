@@ -1,0 +1,505 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+import { toast } from "sonner";
+
+import { createOrderAction } from "@/app/actions/orders";
+
+import { validateStock } from "@/lib/helpers/stock-helpers";
+import { checkRateLimit } from "@/lib/helpers/security-helpers";
+import {
+  validateEmail,
+  validatePhone,
+} from "@/lib/helpers/address-helpers";
+
+import { CreditCard, Truck, MapPin, Loader2 } from "lucide-react";
+
+import type { User } from "@/lib/types";
+
+import {
+  SHIPPING_METHODS,
+  SHIPPING_OPTIONS,
+  getDefaultCarrier,
+  type ShippingMethod,
+  type Carrier,
+} from "@/lib/constants/shipping";
+import { cn } from "@/lib/utils";
+
+interface CartItem {
+  id: string;
+  quantity: number;
+  product_id: string;
+  products: {
+    id: string;
+    name: string;
+    slug: string;
+    price: number;
+    discount_price: number | null;
+    image_url: string | null;
+  } | null;
+}
+
+interface CheckoutFormProps {
+  user: User | null;
+  cartItems: CartItem[];
+  total: number;
+}
+
+interface CheckoutFormData {
+  name: string;
+  email: string;
+  phone: string;
+  fullAddress: string;
+  paymentMethod: "card" | "cod";
+  shippingMethod: ShippingMethod;
+  carrier: Carrier;
+}
+
+export function CheckoutForm({
+  user,
+  cartItems,
+  total,
+}: CheckoutFormProps) {
+  const router = useRouter();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // FIX PARSER ALAMAT (Sesuai Permintaan Susunan 4 Baris dengan Koma & Titik)
+  const getMultiLineAddress = () => {
+    if (!user?.address) return "";
+
+    // 1. Ekstrak teks dengan memisahkan koma ATAU baris baru (kompatibel dgn data lama)
+    const parts = user.address.split(/,|\n/).map((p) => p.trim()).filter(Boolean);
+
+    // Jika data terlalu sedikit, kembalikan aslinya saja
+    if (parts.length <= 3) return user.address;
+
+    // 2. Ambil komponen SATU PER SATU dari posisi BELAKANG agar format jalan (street) yang penuh koma tetap aman!
+    const country = parts.pop() || "";
+    const postalCode = parts.pop() || "";
+    const province = parts.pop() || "";
+    const city = parts.pop() || "";
+    const district = parts.pop() || "";
+    
+    // Jika masih sisa lebih dari 1 array (untuk memberi ruang pada street), berarti itu subdistrict
+    const subdistrict = parts.length > 1 ? parts.pop() || "" : "";
+    
+    // Sisa elemen yang di depan pasti adalah street address
+    const street = parts.join(", ") || "";
+
+    // 3. Susun Persis Menjadi 4 Baris Sesuai Request
+    const line1 = street;
+    const line2 = [subdistrict, district].filter(Boolean).join(", ");
+    // Menyertakan province di line 3 agar letak propinsi tidak hilang di tagihan
+    const line3 = [city, province, postalCode].filter(Boolean).join(", ");
+    const line4 = country;
+
+    // 4. Gabungkan seluruh line dan beri akhiran titik "."
+    const finalAddress = [line1, line2, line3, line4]
+      .filter((line) => line && line.trim().length > 0)
+      .join("\n");
+
+    return finalAddress ? finalAddress + "." : "";
+  };
+
+  const [formData, setFormData] = useState<CheckoutFormData>({
+    name: user?.name || "",
+    email: user?.email || "",
+    phone: user?.phone || "",
+    fullAddress: getMultiLineAddress(),
+    paymentMethod: "card",
+    shippingMethod: SHIPPING_METHODS.STANDARD,
+    carrier: getDefaultCarrier(SHIPPING_METHODS.STANDARD),
+  });
+
+  useEffect(() => {
+    setFormData((prev) => ({
+      ...prev,
+      name: user?.name || "",
+      email: user?.email || "",
+      phone: user?.phone || "",
+      fullAddress: getMultiLineAddress(),
+    }));
+  }, [user]);
+
+  useEffect(() => {
+    const availableCarriers = SHIPPING_OPTIONS[formData.shippingMethod];
+    const isCarrierValid = availableCarriers.some(
+      (option) => option.value === formData.carrier,
+    );
+
+    if (!isCarrierValid) {
+      setFormData((prev) => ({
+        ...prev,
+        carrier: getDefaultCarrier(prev.shippingMethod),
+      }));
+    }
+  }, [formData.shippingMethod, formData.carrier]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!formData.name || !formData.email || !formData.fullAddress) {
+      toast.error("Required profile information is incomplete. Please update your profile.");
+      return;
+    }
+
+    if (!validateEmail(formData.email)) {
+      toast.error("Please enter a valid email address.");
+      return;
+    }
+
+    if (formData.phone && !validatePhone(formData.phone)) {
+      toast.error("Please enter a valid phone number.");
+      return;
+    }
+
+    const rateLimitCheck = await checkRateLimit("checkout");
+    if (!rateLimitCheck.allowed) {
+      toast.error("Too many checkout attempts. Please try again later.");
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    const orderItems = cartItems
+      .filter((item) => item.products)
+      .map((item) => ({
+        product_id: item.product_id,
+        quantity: item.quantity,
+        price: item.products!.discount_price && item.products!.discount_price < item.products!.price 
+          ? item.products!.discount_price 
+          : item.products!.price,
+      }));
+
+    const stockValidation = await validateStock(orderItems);
+    if (!stockValidation.isValid) {
+      if (stockValidation.insufficientItems && stockValidation.insufficientItems.length > 0) {
+        const itemsList = stockValidation.insufficientItems
+          .map((item) => `${item.productName} (requested: ${item.requested}, available: ${item.available})`)
+          .join(", ");
+        toast.error(`Out of stock: ${itemsList}`);
+      } else {
+        toast.error(stockValidation.message || "Stock validation failed");
+      }
+      setIsSubmitting(false);
+      return;
+    }
+
+    // Ubah newline kembali menjadi string datar (sebaris pakai koma) saat proses insert ke Server/Database
+    const flatAddressForDB = formData.fullAddress.replace(/\n/g, ", ");
+
+    const result = await createOrderAction({
+      totalPrice: total,
+      paymentMethod: formData.paymentMethod,
+      shippingMethod: formData.shippingMethod,
+      carrier: formData.carrier,
+      shippingAddress: `${formData.name}\n${flatAddressForDB}\n${formData.phone}`,
+      items: orderItems,
+    });
+
+    if (result.error) {
+      toast.error(result.error);
+      setIsSubmitting(false);
+      return;
+    }
+
+    toast.success("Order placed successfully!");
+    router.push(`/checkout/success?orderId=${result.orderId}`);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      {/* CONTACT INFORMATION */}
+      <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-base font-black text-slate-900 tracking-tight flex items-center">
+            <span className="text-red-600 mr-2 select-none">|</span>
+            Contact Information
+          </CardTitle>
+        </CardHeader>
+
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="name" className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                Full Name
+              </Label>
+              <Input
+                id="name"
+                name="name"
+                value={formData.name}
+                disabled
+                className="h-10 rounded-xl border-slate-200 bg-slate-50 text-slate-400 text-sm shadow-none cursor-not-allowed select-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="email" className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                Email Address
+              </Label>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                value={formData.email}
+                disabled
+                className="h-10 rounded-xl border-slate-200 bg-slate-50 text-slate-400 text-sm shadow-none cursor-not-allowed select-none"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="phone" className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+              Phone Number
+            </Label>
+            <Input
+              id="phone"
+              name="phone"
+              type="tel"
+              value={formData.phone}
+              disabled
+              className="h-10 rounded-xl border-slate-200 bg-slate-50 text-slate-400 text-sm shadow-none cursor-not-allowed select-none"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* SHIPPING ADDRESS */}
+      <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-base font-black text-slate-900 tracking-tight flex items-center">
+            <span className="text-red-600 mr-2 select-none">|</span>
+            Shipping Address
+          </CardTitle>
+        </CardHeader>
+
+        <CardContent>
+          <div className="space-y-1.5">
+            <Label htmlFor="fullAddress" className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+              Delivery Destination
+            </Label>
+            <Textarea
+              id="fullAddress"
+              name="fullAddress"
+              value={formData.fullAddress}
+              disabled
+              className="bg-slate-50 border-slate-200 text-slate-800 text-sm rounded-xl p-4 resize-none shadow-none cursor-not-allowed select-none font-sans leading-relaxed min-h-[140px]"
+              rows={4}
+            />
+            <p className="text-[11px] font-medium text-slate-400 pl-1 mt-2">
+              To change delivery destination or contact details, please modify them inside your account profile settings page.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* SHIPPING METHOD */}
+      <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-base font-black text-slate-900 tracking-tight flex items-center">
+            <span className="text-red-600 mr-2 select-none">|</span>
+            Shipping Service
+          </CardTitle>
+        </CardHeader>
+
+        <CardContent>
+          <RadioGroup
+            value={formData.shippingMethod}
+            onValueChange={(value) =>
+              setFormData((prev) => ({
+                ...prev,
+                shippingMethod: value as ShippingMethod,
+              }))
+            }
+            className="space-y-3"
+          >
+            <div className={cn(
+              "flex items-center space-x-3 rounded-xl border p-4 transition-all shadow-sm bg-white cursor-pointer",
+              formData.shippingMethod === SHIPPING_METHODS.STANDARD ? "border-slate-400 bg-slate-50/20" : "border-slate-200 hover:bg-red-50/20"
+            )}>
+              <RadioGroupItem
+                value={SHIPPING_METHODS.STANDARD}
+                id="standard"
+                className="text-slate-900 border-slate-300 focus:ring-slate-400"
+              />
+              <Label htmlFor="standard" className="flex flex-1 cursor-pointer items-center gap-3.5 select-none">
+                <div className="bg-slate-100 text-slate-600 p-2 rounded-xl shrink-0">
+                  <Truck className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="font-bold text-sm text-slate-900">Standard Delivery</p>
+                  <p className="text-xs text-slate-400 font-medium mt-0.5">5-7 business days</p>
+                </div>
+              </Label>
+            </div>
+
+            <div className={cn(
+              "flex items-center space-x-3 rounded-xl border p-4 transition-all shadow-sm bg-white cursor-pointer",
+              formData.shippingMethod === SHIPPING_METHODS.EXPRESS ? "border-slate-400 bg-slate-50/20" : "border-slate-200 hover:bg-red-50/20"
+            )}>
+              <RadioGroupItem
+                value={SHIPPING_METHODS.EXPRESS}
+                id="express"
+                className="text-slate-900 border-slate-300 focus:ring-slate-400"
+              />
+              <Label htmlFor="express" className="flex flex-1 cursor-pointer items-center gap-3.5 select-none">
+                <div className="bg-slate-100 text-slate-600 p-2 rounded-xl shrink-0">
+                  <Truck className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="font-bold text-sm text-slate-900">Express Delivery</p>
+                  <p className="text-xs text-slate-400 font-medium mt-0.5">2-3 business days</p>
+                </div>
+              </Label>
+            </div>
+          </RadioGroup>
+        </CardContent>
+      </Card>
+
+      {/* COURIER */}
+      <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-base font-black text-slate-900 tracking-tight flex items-center">
+            <span className="text-red-600 mr-2 select-none">|</span>
+            Select Courier
+          </CardTitle>
+        </CardHeader>
+
+        <CardContent>
+          <div className="space-y-1.5">
+            <Label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Courier *</Label>
+            <Select
+              value={formData.carrier}
+              onValueChange={(value) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  carrier: value as Carrier,
+                }))
+              }
+            >
+              <SelectTrigger className="bg-white rounded-xl shadow-sm border-slate-200 h-10 text-slate-700 focus:ring-slate-400">
+                <SelectValue placeholder="Select courier" />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl border-slate-200 shadow-md">
+                {SHIPPING_OPTIONS[formData.shippingMethod].map((option) => (
+                  <SelectItem
+                    key={option.value}
+                    value={option.value}
+                    className="rounded-lg font-medium text-slate-700 focus:bg-red-50 focus:text-slate-950 transition-colors cursor-pointer"
+                  >
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* PAYMENT */}
+      <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-base font-black text-slate-900 tracking-tight flex items-center">
+            <span className="text-red-600 mr-2 select-none">|</span>
+            Payment Method
+          </CardTitle>
+        </CardHeader>
+
+        <CardContent>
+          <RadioGroup
+            value={formData.paymentMethod}
+            onValueChange={(value) =>
+              setFormData((prev) => ({
+                ...prev,
+                paymentMethod: value as "card" | "cod",
+              }))
+            }
+            className="space-y-3"
+          >
+            <div className={cn(
+              "flex items-center space-x-3 rounded-xl border p-4 transition-all shadow-sm bg-white cursor-pointer",
+              formData.paymentMethod === "card" ? "border-slate-400 bg-slate-50/20" : "border-slate-200 hover:bg-red-50/20"
+            )}>
+              <RadioGroupItem
+                value="card"
+                id="card"
+                className="text-slate-900 border-slate-300 focus:ring-slate-400"
+              />
+              <Label htmlFor="card" className="flex flex-1 cursor-pointer items-center gap-3.5 select-none">
+                <div className="bg-slate-100 text-slate-600 p-2 rounded-xl shrink-0">
+                  <CreditCard className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="font-bold text-sm text-slate-900">Credit / Debit Card</p>
+                  <p className="text-xs text-slate-400 font-medium mt-0.5">Pay securely with your card</p>
+                </div>
+              </Label>
+            </div>
+
+            <div className={cn(
+              "flex items-center space-x-3 rounded-xl border p-4 transition-all shadow-sm bg-white cursor-pointer",
+              formData.paymentMethod === "cod" ? "border-slate-400 bg-slate-50/20" : "border-slate-200 hover:bg-red-50/20"
+            )}>
+              <RadioGroupItem
+                value="cod"
+                id="cod"
+                className="text-slate-900 border-slate-300 focus:ring-slate-400"
+              />
+              <Label htmlFor="cod" className="flex flex-1 cursor-pointer items-center gap-3.5 select-none">
+                <div className="bg-slate-100 text-slate-600 p-2 rounded-xl shrink-0">
+                  <MapPin className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="font-bold text-sm text-slate-900">Cash on Delivery</p>
+                  <p className="text-xs text-slate-400 font-medium mt-0.5">Pay when your order arrives</p>
+                </div>
+              </Label>
+            </div>
+          </RadioGroup>
+        </CardContent>
+      </Card>
+
+      <Separator className="bg-slate-100" />
+
+      {/* SUBMIT */}
+      <Button
+        type="submit"
+        size="lg"
+        className="bg-slate-900 text-white hover:bg-slate-800 h-12 w-full text-xs font-bold uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-[0.99]"
+        disabled={isSubmitting}
+      >
+        {isSubmitting ? (
+          <div className="flex items-center justify-center gap-2">
+            <Loader2 className="h-4 w-4 text-white animate-spin" />
+            <span>Preparing your shipment...</span>
+          </div>
+        ) : (
+          "Place Order"
+        )}
+      </Button>
+    </form>
+  );
+}
