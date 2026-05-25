@@ -81,6 +81,9 @@ export default function AdminPanelLoginPage() {
         return;
       }
 
+      // Dispatch event to force auth context to update immediately
+      window.dispatchEvent(new CustomEvent('auth:force-refresh'));
+
       router.refresh();
 
       window.location.href = "/admin/dashboard";

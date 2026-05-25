@@ -138,14 +138,51 @@ export function AuthProvider({ children }: AuthProviderProps) {
           setIsVerified(false);
           setError(null);
         }
-        
+
         setLoading(false);
       }
     );
 
+    // Listen for force refresh event (triggered after login)
+    const handleForceRefresh = async () => {
+      if (!isMounted) return;
+      console.log("[Auth] Force refresh triggered");
+      
+      // Force refresh the session from Supabase
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (session?.user) {
+        const userData: User = {
+          id: session.user.id,
+          email: session.user.email ?? null,
+          name: session.user.user_metadata?.name ?? null,
+          role: session.user.user_metadata?.role ?? USER_ROLES.CUSTOMER,
+          phone: session.user.user_metadata?.phone ?? null,
+          address: session.user.user_metadata?.address ?? null,
+          created_at: session.user.created_at ?? new Date().toISOString(),
+          updated_at: session.user.updated_at ?? new Date().toISOString(),
+          country: session.user.user_metadata?.country ?? null,
+          province: session.user.user_metadata?.province ?? null,
+          city: session.user.user_metadata?.city ?? null,
+          district: session.user.user_metadata?.district ?? null,
+          subdistrict: session.user.user_metadata?.subdistrict ?? null,
+          street: session.user.user_metadata?.street ?? null,
+        };
+
+        setUser(userData);
+        setIsVerified(!!session.user.email_confirmed_at);
+        setError(null);
+      }
+      
+      setLoading(false);
+    };
+
+    window.addEventListener('auth:force-refresh', handleForceRefresh);
+
     return () => {
       isMounted = false;
       subscription.unsubscribe();
+      window.removeEventListener('auth:force-refresh', handleForceRefresh);
     };
   }, []);
 

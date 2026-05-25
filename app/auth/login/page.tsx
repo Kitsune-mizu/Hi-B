@@ -50,6 +50,9 @@ function LoginForm() {
 
       toast.success("Welcome back!");
 
+      // Dispatch event to force auth context to update immediately
+      window.dispatchEvent(new CustomEvent('auth:force-refresh'));
+
       // Arahkan user dan segarkan state komponen layout utama server-side
       router.push(result.redirectTo || redirect);
       router.refresh();
