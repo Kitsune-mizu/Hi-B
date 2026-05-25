@@ -79,8 +79,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
             address: session.user.user_metadata?.address ?? null,
             created_at: session.user.created_at ?? new Date().toISOString(),
             updated_at: session.user.updated_at ?? new Date().toISOString(),
+            country: session.user.user_metadata?.country ?? null,
+            province: session.user.user_metadata?.province ?? null,
+            city: session.user.user_metadata?.city ?? null,
+            district: session.user.user_metadata?.district ?? null,
+            subdistrict: session.user.user_metadata?.subdistrict ?? null,
+            street: session.user.user_metadata?.street ?? null,
           };
-          
+
           setUser(userData);
           setIsVerified(!!session.user.email_confirmed_at);
         } else {
@@ -116,8 +122,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
             address: session.user.user_metadata?.address ?? null,
             created_at: session.user.created_at ?? new Date().toISOString(),
             updated_at: session.user.updated_at ?? new Date().toISOString(),
+            country: session.user.user_metadata?.country ?? null,
+            province: session.user.user_metadata?.province ?? null,
+            city: session.user.user_metadata?.city ?? null,
+            district: session.user.user_metadata?.district ?? null,
+            subdistrict: session.user.user_metadata?.subdistrict ?? null,
+            street: session.user.user_metadata?.street ?? null,
           };
-          
+
           setUser(userData);
           setIsVerified(!!session.user.email_confirmed_at);
           setError(null);
