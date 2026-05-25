@@ -4,3 +4,5 @@ git rm --cached .env.local
 git add .
 git commit -m "remove env from repo"
 git push
+
+git push -u origin main
