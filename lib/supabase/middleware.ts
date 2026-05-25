@@ -113,15 +113,6 @@ export async function updateSession(request: NextRequest) {
     if ((isAdminPath || isPanelPath) && user && pathname !== "/admin/dashboard") {
       // Check app_metadata first (fastest, no DB query)
       const role = user.app_metadata?.role || user.user_metadata?.role;
-      
-      console.log('[Middleware] Admin role check:', {
-        pathname,
-        userId: user.id,
-        email: user.email,
-        app_metadata: user.app_metadata,
-        user_metadata: user.user_metadata,
-        role
-      });
 
       if (role !== "admin") {
         // Fallback: Check database only if metadata is missing
@@ -133,12 +124,12 @@ export async function updateSession(request: NextRequest) {
             .single();
 
           if (error) {
-            logMiddlewareError('updateSession', error, { 
+            logMiddlewareError('updateSession', error, {
               context: 'admin_role_check',
               userId: user.id,
-              pathname 
+              pathname
             });
-            
+
             // If it's a schema error, redirect to login with error
             if (error.message?.includes('Database error querying schema')) {
               const url = request.nextUrl.clone();
@@ -148,14 +139,7 @@ export async function updateSession(request: NextRequest) {
             }
           }
 
-          console.log('[Middleware] Database role check:', {
-            error,
-            userData,
-            dbRole: userData?.role
-          });
-
           if (error || userData?.role !== "admin") {
-            console.log('[Middleware] Role check failed, redirecting to home');
             await logAuthActivity(user.email || "unknown", "role_mismatch", {
               userAgent: request.headers.get("user-agent") || "unknown",
               page: pathname,
@@ -169,12 +153,12 @@ export async function updateSession(request: NextRequest) {
             return NextResponse.redirect(url);
           }
         } catch (dbError) {
-          logMiddlewareError('updateSession', dbError, { 
+          logMiddlewareError('updateSession', dbError, {
             context: 'admin_role_check_exception',
             userId: user.id,
-            pathname 
+            pathname
           });
-          
+
           // On database error, redirect to login with error message
           const url = request.nextUrl.clone();
           url.pathname = "/panel/login";
