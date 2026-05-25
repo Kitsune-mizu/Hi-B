@@ -31,10 +31,33 @@ export function ProductCard({
   const outOfStock = isOutOfStock(product);
   const [imageSrc, setImageSrc] = useState<string>(getProductImage(product));
   const [showFloatingItem, setShowFloatingItem] = useState(false);
+  const [isHovering, setIsHovering] = useState(false);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  const allImages = product.image_urls && product.image_urls.length > 0 
+    ? product.image_urls 
+    : (product.image_url ? [product.image_url] : []);
 
   useEffect(() => {
     setImageSrc(getProductImage(product));
   }, [product]);
+
+  useEffect(() => {
+    if (isHovering && allImages.length > 1) {
+      const interval = setInterval(() => {
+        setCurrentImageIndex((prev) => (prev + 1) % allImages.length);
+      }, 2000);
+      return () => clearInterval(interval);
+    } else {
+      setCurrentImageIndex(0);
+    }
+  }, [isHovering, allImages]);
+
+  useEffect(() => {
+    if (allImages.length > 0) {
+      setImageSrc(allImages[currentImageIndex]);
+    }
+  }, [currentImageIndex, allImages]);
 
   const hasDiscount = product.discount_price && product.discount_price < product.price;
   const discountPercentage = hasDiscount 
@@ -64,7 +87,11 @@ export function ProductCard({
         )
       )}
 
-      <div className="group relative bg-white border border-slate-200/60 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-md hover:border-slate-200 flex flex-col h-full">
+      <div 
+        className="group relative bg-white border border-slate-200/60 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-md hover:border-slate-200 flex flex-col h-full"
+        onMouseEnter={() => setIsHovering(true)}
+        onMouseLeave={() => setIsHovering(false)}
+      >
         
         {/* Image Media Container */}
         <div className="relative aspect-[4/5] overflow-hidden bg-slate-50 shrink-0">
