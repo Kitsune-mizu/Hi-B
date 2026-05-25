@@ -104,7 +104,6 @@ export default async function CheckoutPage() {
                 user={user}
                 cartItems={cartItems as any}
                 total={finalTotal}
-                profileEntries={(profileEntries || []) as ProfileEntry[]}
               />
             </div>
 
