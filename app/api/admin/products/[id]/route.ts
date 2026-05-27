@@ -111,13 +111,37 @@ export async function PATCH(
     // Admin client
     const adminSupabase = createAdminClient();
 
+    // Sanitize slug if provided
+    const sanitizedSlug = body.slug
+      ? body.slug
+          .toLowerCase()
+          .replace(/[^a-z0-9\s-]/g, '') // Remove special characters
+          .replace(/\s+/g, '-')           // Replace spaces with hyphens
+          .replace(/-+/g, '-')           // Replace multiple hyphens with single
+          .replace(/^-+|-+$/g, '')       // Remove leading/trailing hyphens
+      : body.slug;
+
+    // Build update payload conditionally
+    const updatePayload: any = {
+      ...body,
+      slug: sanitizedSlug,
+      updated_at: new Date().toISOString(),
+    };
+
+    // Only include discount_price if it's explicitly provided
+    if (body.discount_price === undefined || body.discount_price === null || body.discount_price === "") {
+      delete updatePayload.discount_price;
+    }
+
+    // Only include image_urls if it's provided and has values
+    if (!body.image_urls || (Array.isArray(body.image_urls) && body.image_urls.length === 0)) {
+      delete updatePayload.image_urls;
+    }
+
     // UPDATE PRODUCT
     const { data: updatedProduct, error } = await adminSupabase
       .from("products")
-      .update({
-        ...body,
-        updated_at: new Date().toISOString(),
-      })
+      .update(updatePayload)
       .eq("id", id)
       .select()
       .single();

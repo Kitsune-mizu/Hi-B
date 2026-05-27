@@ -160,15 +160,15 @@ export function ProductsTable({ products }: ProductsTableProps) {
                 {filteredProducts.length > 0 ? (
                   filteredProducts.map((product) => (
                     <TableRow key={product.id} className="border-b border-slate-50 hover:bg-slate-50/40 transition-colors">
-                      <TableCell className="font-bold text-sm text-slate-800 max-w-[220px] truncate pl-5">
+                      <TableCell className="font-bold text-sm text-slate-800 max-w-[200px] truncate pl-5" title={product.name}>
                         {product.name}
                       </TableCell>
-                      
-                      <TableCell className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+
+                      <TableCell className="text-xs font-semibold text-slate-500 uppercase tracking-wide max-w-[120px] truncate" title={product.brand || ''}>
                         {product.brand || <span className="text-slate-200">—</span>}
                       </TableCell>
-                      
-                      <TableCell className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+
+                      <TableCell className="text-xs font-semibold text-slate-500 uppercase tracking-wide max-w-[120px] truncate" title={product.category || ''}>
                         {product.category || <span className="text-slate-200">—</span>}
                       </TableCell>
                       

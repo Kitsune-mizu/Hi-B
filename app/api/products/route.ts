@@ -45,21 +45,30 @@ export async function POST(request: NextRequest) {
       : [];
     const mainImage = imageUrls[0] || body.image_url?.trim() || "/placeholder.png";
 
-    const payload = {
+    // Build payload conditionally based on what fields exist
+    const payload: any = {
       name: body.name?.trim() || null,
       slug: body.slug?.trim() || null,
       description: body.description?.trim() || null,
       category: body.category?.trim() || null,
       brand: body.brand?.trim() || null,
       price: price || 0,
-      discount_price: discountPrice,
       stock: Number(body.stock || 0),
       image_url: mainImage,
-      image_urls: imageUrls.length > 0 ? imageUrls : [mainImage],
       tags: Array.isArray(body.tags) ? body.tags.filter((t: any) => typeof t === "string") : [],
       tax_rate: Number(body.tax_rate || 0),
       payment_methods: Array.isArray(body.payment_methods) ? body.payment_methods : [],
     };
+
+    // Only include discount_price if it has a value
+    if (discountPrice !== null) {
+      payload.discount_price = discountPrice;
+    }
+
+    // Only include image_urls if we have multiple images
+    if (imageUrls.length > 1) {
+      payload.image_urls = imageUrls;
+    }
 
     const { data, error } = await supabase.from("products").insert(payload).select().single();
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });

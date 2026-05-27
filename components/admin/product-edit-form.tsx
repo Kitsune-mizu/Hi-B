@@ -97,7 +97,12 @@ export function ProductEditForm({
       ...prev,
       [name]: value,
       ...(name === "name" && {
-        slug: value.toLowerCase().replace(/\s+/g, "-"),
+        slug: value
+          .toLowerCase()
+          .replace(/[^a-z0-9\s-]/g, '') // Remove special characters
+          .replace(/\s+/g, '-')           // Replace spaces with hyphens
+          .replace(/-+/g, '-')           // Replace multiple hyphens with single
+          .replace(/^-+|-+$/g, ''),       // Remove leading/trailing hyphens
       }),
     }));
   };
@@ -170,7 +175,7 @@ export function ProductEditForm({
       };
 
       const response = await fetch(
-        mode === "create" ? "/api/products" : `/api/products/${productId}`,
+        mode === "create" ? "/api/admin/products" : `/api/admin/products/${productId}`,
         {
           method: mode === "create" ? "POST" : "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -677,8 +682,8 @@ export function ProductEditForm({
               {/* Price & Tax */}
               <div className="space-y-1.5">
                 {discountPrice > 0 ? (
-                  <div className="flex items-baseline gap-2">
-                    <p className="text-3xl font-bold text-red-600">
+                  <div className="flex flex-wrap items-baseline gap-2">
+                    <p className="text-3xl font-bold text-red-600 break-words">
                       {formatPrice(discountPrice)}
                     </p>
                     <p className="text-lg font-medium text-slate-400 line-through">
@@ -686,11 +691,11 @@ export function ProductEditForm({
                     </p>
                   </div>
                 ) : (
-                  <p className="text-3xl font-bold text-slate-900">
+                  <p className="text-3xl font-bold text-slate-900 break-words">
                     {formatPrice(price)}
                   </p>
                 )}
-                
+
                 {parseFloat(formData.tax_rate) > 0 && (
                   <div className="text-sm text-slate-500 space-y-0.5">
                     <p>Tax ({formData.tax_rate}%): {formatPrice(tax)}</p>

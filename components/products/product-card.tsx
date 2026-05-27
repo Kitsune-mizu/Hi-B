@@ -3,9 +3,15 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Heart, ShoppingCart, Eye } from "lucide-react";
+import { Heart, ShoppingCart, Eye, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { Product } from "@/lib/types";
 import { formatCurrency, isOutOfStock } from "@/lib/utils";
 import { getProductImage } from "@/lib/get-product-image";
@@ -198,11 +204,33 @@ export function ProductCard({
               </p>
             )}
 
-            <Link href={`/products/${product.slug}`} className="block group/link">
-              <h3 className="font-semibold text-sm text-slate-800 leading-snug line-clamp-2 group-hover/link:text-slate-600 transition-colors">
-                {product.name}
-              </h3>
-            </Link>
+            <div className="group/name">
+              {product.name.length > 50 ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button className="text-left w-full">
+                      <h3 className="font-semibold text-sm text-slate-800 leading-snug line-clamp-1 group-hover/name:text-slate-600 transition-colors flex items-center gap-1">
+                        {product.name}
+                        <ChevronDown className="h-3 w-3 text-slate-400 shrink-0" />
+                      </h3>
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-64 p-2">
+                    <DropdownMenuItem asChild className="cursor-pointer p-2">
+                      <Link href={`/products/${product.slug}`} className="text-sm text-slate-800 font-semibold">
+                        {product.name}
+                      </Link>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <Link href={`/products/${product.slug}`} className="block group/link">
+                  <h3 className="font-semibold text-sm text-slate-800 leading-snug line-clamp-2 group-hover/link:text-slate-600 transition-colors">
+                    {product.name}
+                  </h3>
+                </Link>
+              )}
+            </div>
           </div>
 
           {/* Pricing and Category Tag Element */}

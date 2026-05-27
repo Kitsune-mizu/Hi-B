@@ -21,4 +21,4 @@ AND (image_urls IS NULL OR array_length(image_urls, 1) IS NULL);
 -- New code should use image_urls array
 
 ALTER TABLE products
-ADD COLUMN discount_price numeric;
+ADD COLUMN IF NOT EXISTS discount_price numeric;
