@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Heart, ShoppingCart, Eye, ChevronDown } from "lucide-react";
+import { Heart, ShoppingCart, Eye, ChevronDown, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -39,6 +39,7 @@ export function ProductCard({
   const [showFloatingItem, setShowFloatingItem] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [isAdding, setIsAdding] = useState(false);
 
   const allImages = product.image_urls && product.image_urls.length > 0 
     ? product.image_urls 
@@ -70,9 +71,10 @@ export function ProductCard({
     ? Math.round(((product.price - product.discount_price!) / product.price) * 100)
     : 0;
 
-  const handleAddToCart = (e: React.MouseEvent) => {
+  const handleAddToCart = async (e: React.MouseEvent) => {
     e.preventDefault();
     if (onAddToCart) {
+      setIsAdding(true);
       onAddToCart(product.id);
       
       // Memicu ulang floating item secara bersih
@@ -80,6 +82,11 @@ export function ProductCard({
       requestAnimationFrame(() => {
         setShowFloatingItem(true);
       });
+
+      // Reset loading state after a short delay
+      setTimeout(() => {
+        setIsAdding(false);
+      }, 500);
     }
   };
 
@@ -148,12 +155,21 @@ export function ProductCard({
                 <Button
                   variant="secondary"
                   size="sm"
-                  disabled={outOfStock}
+                  disabled={outOfStock || isAdding}
                   onClick={handleAddToCart}
                   className="flex-1 bg-slate-900 text-white hover:bg-slate-800 text-xs h-9 rounded-xl font-semibold shadow-sm transition-colors"
                 >
-                  <ShoppingCart className="h-3.5 w-3.5 mr-1.5" />
-                  Add to Cart
+                  {isAdding ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                      Adding...
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingCart className="h-3.5 w-3.5 mr-1.5" />
+                      Add to Cart
+                    </>
+                  )}
                 </Button>
               )}
               

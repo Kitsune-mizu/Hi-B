@@ -86,6 +86,21 @@ export function CheckoutForm({
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Validation check for required fields
+  const isFormValid = () => {
+    return !!(
+      formData.name &&
+      formData.email &&
+      formData.fullAddress &&
+      formData.phone &&
+      validateEmail(formData.email) &&
+      validatePhone(formData.phone) &&
+      formData.shippingMethod &&
+      formData.carrier &&
+      formData.paymentMethod
+    );
+  };
+
   // FIX PARSER ALAMAT (Sesuai Permintaan Susunan 4 Baris dengan Koma & Titik)
   const getMultiLineAddress = () => {
     if (!user?.address) return "";
@@ -489,7 +504,7 @@ export function CheckoutForm({
         type="submit"
         size="lg"
         className="bg-slate-900 text-white hover:bg-slate-800 h-12 w-full text-xs font-bold uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-[0.99]"
-        disabled={isSubmitting}
+        disabled={isSubmitting || !isFormValid()}
       >
         {isSubmitting ? (
           <div className="flex items-center justify-center gap-2">
@@ -500,6 +515,13 @@ export function CheckoutForm({
           "Place Order"
         )}
       </Button>
+
+      {/* Validation warning */}
+      {!isFormValid() && (
+        <p className="text-[11px] font-medium text-red-500 text-center bg-red-50 border border-red-100 rounded-lg px-3 py-2">
+          Please complete all required information to place your order.
+        </p>
+      )}
     </form>
   );
 }

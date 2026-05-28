@@ -19,6 +19,11 @@ import {
   type Carrier,
 } from "@/lib/constants/shipping";
 
+import {
+  validateEmail,
+  validatePhone,
+} from "@/lib/helpers/address-helpers";
+
 interface OrderItem {
   product_id: string;
   quantity: number;
@@ -65,6 +70,74 @@ export async function createOrderAction(
     return {
       error: "Invalid payment method",
     };
+  }
+
+  // Validate shipping address for fake/invalid data
+  const addressLines = params.shippingAddress.split('\n');
+  if (addressLines.length < 2) {
+    return {
+      error: "Invalid shipping address format",
+    };
+  }
+
+  // Check for suspicious patterns in address
+  const addressText = params.shippingAddress.toLowerCase();
+  const suspiciousPatterns = [
+    'test', 'fake', 'dummy', 'sample', 'example',
+    '123456', 'abcdef', 'xxxxx', 'yyyyy', 'zzzzz',
+    'null', 'undefined', 'na', 'n/a'
+  ];
+
+  for (const pattern of suspiciousPatterns) {
+    if (addressText.includes(pattern)) {
+      return {
+        error: "Invalid shipping address information",
+      };
+    }
+  }
+
+  // Validate total price is reasonable
+  if (params.totalPrice <= 0 || params.totalPrice > 1000000) {
+    return {
+      error: "Invalid total price",
+    };
+  }
+
+  // Check for suspicious order patterns (potential bot/scam)
+  const totalQuantity = params.items.reduce((sum, item) => sum + item.quantity, 0);
+  if (totalQuantity > 100) {
+    return {
+      error: "Order quantity exceeds maximum limit",
+    };
+  }
+
+  // Check for same product with excessive quantity
+  for (const item of params.items) {
+    if (item.quantity > 50) {
+      return {
+        error: "Individual item quantity exceeds maximum limit",
+      };
+    }
+  }
+
+  // Check for rapid orders from same user (potential bot)
+  const { data: recentOrders } = await supabase
+    .from("orders")
+    .select("id, created_at")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(5);
+
+  if (recentOrders && recentOrders.length > 0) {
+    const lastOrder = recentOrders[0];
+    const timeSinceLastOrder = Date.now() - new Date(lastOrder.created_at).getTime();
+    const fiveMinutes = 5 * 60 * 1000;
+
+    if (timeSinceLastOrder < fiveMinutes) {
+      return {
+        error: "Please wait before placing another order",
+      };
+    }
   }
 
   // Validate shipping method
