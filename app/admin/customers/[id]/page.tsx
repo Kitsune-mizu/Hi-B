@@ -25,7 +25,19 @@ export default async function CustomerDetailPage({
 
   const { data: customer } = await supabase
     .from("users")
-    .select("*")
+    .select(`
+      id,
+      name,
+      email,
+      phone,
+      address,
+      city,
+      state,
+      postal_code,
+      country,
+      role,
+      created_at
+    `)
     .eq("id", id)
     .single();
 
@@ -35,7 +47,13 @@ export default async function CustomerDetailPage({
 
   const { data: orders } = await supabase
     .from("orders")
-    .select("*")
+    .select(`
+      id,
+      order_number,
+      total_price,
+      status,
+      created_at
+    `)
     .eq("user_id", id)
     .order("created_at", { ascending: false });
 

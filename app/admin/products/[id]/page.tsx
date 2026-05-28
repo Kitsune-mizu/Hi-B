@@ -16,7 +16,21 @@ export default async function AdminProductPage({
 
   const { data: product } = await supabase
     .from("products")
-    .select("*")
+    .select(`
+      id,
+      name,
+      slug,
+      brand,
+      category,
+      price,
+      discount_price,
+      stock,
+      image_url,
+      image_urls,
+      description,
+      created_at,
+      updated_at
+    `)
     .eq("id", params.id)
     .single();
 

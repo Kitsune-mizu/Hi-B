@@ -16,7 +16,14 @@ export default async function AdminSettingsPage() {
 
   const { data: loginHistory, error: loginHistoryError } = await adminSupabase
     .from("login_history")
-    .select("*")
+    .select(`
+      id,
+      ip_address,
+      user_agent,
+      login_time,
+      status,
+      created_at
+    `)
     .eq("user_id", user?.id)
     .order("created_at", { ascending: false })
     .limit(5);
