@@ -51,6 +51,7 @@ export default async function CheckoutPage() {
         name,
         slug,
         price,
+        discount_price,
         stock,
         image_url
       )
@@ -70,8 +71,11 @@ export default async function CheckoutPage() {
     const productData = Array.isArray(item.products)
       ? item.products[0]
       : item.products;
-    const product = productData as unknown as { price: number } | null;
-    return sum + (product?.price || 0) * item.quantity;
+    const product = productData as unknown as { price: number; discount_price?: number | null } | null;
+    const price = product?.discount_price && product.discount_price < product.price
+      ? product.discount_price
+      : product?.price || 0;
+    return sum + price * item.quantity;
   }, 0);
 
   // Use tax-helpers for calculation

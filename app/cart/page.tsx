@@ -46,6 +46,7 @@ export default async function CartPage() {
         name,
         slug,
         price,
+        discount_price,
         stock,
         image_url
       )
@@ -65,8 +66,11 @@ export default async function CartPage() {
   // Calculate totals
   const subtotal =
     normalizedCartItems.reduce((sum, item) => {
-      const product = item.product as unknown as { price: number } | null;
-      return sum + (product?.price || 0) * item.quantity;
+      const product = item.product as unknown as { price: number; discount_price?: number | null } | null;
+      const price = product?.discount_price && product.discount_price < product.price
+        ? product.discount_price
+        : product?.price || 0;
+      return sum + price * item.quantity;
     }, 0) || 0;
 
   const shipping = subtotal >= 100 ? 0 : 9.99;
