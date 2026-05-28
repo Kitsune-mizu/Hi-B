@@ -27,7 +27,19 @@ export default async function WishlistPage() {
     .select(
       `
       id,
-      products (*)
+      products (
+        id,
+        name,
+        slug,
+        brand,
+        category,
+        price,
+        discount_price,
+        stock,
+        image_url,
+        image_urls,
+        description
+      )
     `,
     )
     .eq("user_id", user.id)

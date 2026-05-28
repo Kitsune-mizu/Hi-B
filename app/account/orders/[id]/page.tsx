@@ -57,7 +57,14 @@ export default async function OrderDetailPage({
     .from("orders")
     .select(
       `
-      *,
+      id,
+      order_number,
+      total_price,
+      status,
+      created_at,
+      payment_method,
+      shipping_method,
+      shipping_address,
       order_items (
         id,
         quantity,

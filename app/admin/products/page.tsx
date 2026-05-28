@@ -5,9 +5,20 @@ import { ProductsTable } from "@/components/admin/products-table-client";
 export default async function AdminProductsPage() {
   const supabase = await createClient();
 
+  // Select only needed columns for better performance
   const { data: products } = await supabase
     .from("products")
-    .select("*")
+    .select(`
+      id,
+      name,
+      slug,
+      brand,
+      category,
+      price,
+      discount_price,
+      stock,
+      created_at
+    `)
     .order("created_at", { ascending: false });
 
   return (

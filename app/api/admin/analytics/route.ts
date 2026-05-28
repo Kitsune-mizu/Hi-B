@@ -25,7 +25,10 @@ export async function GET() {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    // Fetch analytics data
+    // Fetch analytics data with optimized queries - limit to last 90 days for better performance
+    const ninetyDaysAgo = new Date();
+    ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
+
     const [
       { data: ordersData },
       { data: productsData },
@@ -33,35 +36,38 @@ export async function GET() {
       { data: cancelledOrdersData },
       { data: customersData },
     ] = await Promise.all([
-      // Daily orders count
+      // Daily orders count - last 90 days only
       supabase
         .from("orders")
         .select("created_at")
-        .order("created_at", { ascending: true })
-        .limit(365),
-      // Top products
+        .gte("created_at", ninetyDaysAgo.toISOString())
+        .order("created_at", { ascending: true }),
+      // Top products - already optimized with limit
       supabase
         .from("order_items")
         .select("product_id, quantity, products(name)")
         .order("quantity", { ascending: false })
         .limit(10),
-      // Daily revenue
+      // Daily revenue - last 90 days only
       supabase
         .from("orders")
         .select("total_price, created_at")
         .eq("status", "delivered")
+        .gte("created_at", ninetyDaysAgo.toISOString())
         .order("created_at", { ascending: true }),
-      // Daily canceled orders
+      // Daily canceled orders - last 90 days only
       supabase
         .from("orders")
         .select("created_at")
         .eq("status", "cancelled")
+        .gte("created_at", ninetyDaysAgo.toISOString())
         .order("created_at", { ascending: true }),
-      // Customer growth
+      // Customer growth - last 90 days only
       supabase
         .from("users")
         .select("created_at")
         .neq("role", "admin")
+        .gte("created_at", ninetyDaysAgo.toISOString())
         .order("created_at", { ascending: true }),
     ]);
 

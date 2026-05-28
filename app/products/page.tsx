@@ -42,14 +42,30 @@ export default async function ProductsPage({
   if (authUser) {
     const { count } = await supabase
       .from("cart")
-      .select("*", { count: "exact", head: true })
+      .select("id", { count: "exact", head: true })
       .eq("user_id", authUser.id);
 
     cartCount = count || 0;
   }
 
-  // Build query
-  let query = supabase.from("products").select("*");
+  // Build query - select only needed columns for better performance
+  let query = supabase.from("products").select(`
+    id,
+    name,
+    slug,
+    brand,
+    category,
+    price,
+    discount_price,
+    stock,
+    image_url,
+    image_urls,
+    description,
+    tags,
+    tax_rate,
+    payment_methods,
+    created_at
+  `);
 
   if (params.category) {
     query = query.eq("category", params.category);
@@ -103,15 +119,11 @@ export default async function ProductsPage({
 
   const { data: products } = await query;
 
-  // Get unique categories and brands for filters
-  const { data: allProducts } = await supabase
-    .from("products")
-    .select("category, brand");
-
+  // Extract categories and brands from the filtered products - no additional query needed
   const categories = [
-    ...new Set(allProducts?.map((p) => p.category).filter(Boolean)),
+    ...new Set(products?.map((p) => p.category).filter(Boolean)),
   ];
-  const brands = [...new Set(allProducts?.map((p) => p.brand).filter(Boolean))];
+  const brands = [...new Set(products?.map((p) => p.brand).filter(Boolean))];
 
   return (
     <div className="flex min-h-screen flex-col">

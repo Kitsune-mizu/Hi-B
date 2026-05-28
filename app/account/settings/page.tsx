@@ -22,7 +22,15 @@ export default async function CustomerSettingsPage() {
   // Fetch payment methods server-side
   const { data: paymentMethods } = await supabase
     .from("payment_methods")
-    .select("*")
+    .select(`
+      id,
+      card_last_four,
+      card_brand,
+      expiry_month,
+      expiry_year,
+      is_default,
+      created_at
+    `)
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
 
@@ -35,7 +43,13 @@ export default async function CustomerSettingsPage() {
     error: loginHistoryError,
   } = await adminSupabase
     .from("login_history")
-    .select("*")
+    .select(`
+      id,
+      ip_address,
+      user_agent,
+      login_time,
+      status
+    `)
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
     .limit(5);
@@ -47,7 +61,10 @@ export default async function CustomerSettingsPage() {
     error: passwordHistoryError,
   } = await adminSupabase
     .from("password_history")
-    .select("*")
+    .select(`
+      id,
+      created_at
+    `)
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
     .limit(1);

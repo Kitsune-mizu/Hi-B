@@ -20,7 +20,19 @@ export default async function AccountPage() {
 
   const { data: profile } = await supabase
     .from("users")
-    .select("*")
+    .select(`
+      id,
+      name,
+      email,
+      phone,
+      address,
+      city,
+      state,
+      postal_code,
+      country,
+      role,
+      created_at
+    `)
     .eq("id", authUser.id)
     .single();
 
