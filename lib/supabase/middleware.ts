@@ -55,17 +55,31 @@ export async function updateSession(request: NextRequest) {
       userError = result.error;
       
       if (userError) {
-        logMiddlewareError('updateSession', userError, { 
-          context: 'getUser',
-          pathname: request.nextUrl.pathname 
-        });
+        // Filter out refresh token errors - they're expected when session expires
+        if (userError.message !== "Invalid Refresh Token: Refresh Token Not Found" &&
+            userError.message !== "Auth session missing!") {
+          logMiddlewareError('updateSession', userError, { 
+            context: 'getUser',
+            pathname: request.nextUrl.pathname 
+          });
+        }
+        // For refresh token errors, treat as no user
+        if (userError.message === "Invalid Refresh Token: Refresh Token Not Found") {
+          user = null;
+          userError = null;
+        }
       }
     } catch (error) {
       // Handle any unexpected errors from getUser()
-      logMiddlewareError('updateSession', error, { 
-        context: 'getUser_exception',
-        pathname: request.nextUrl.pathname 
-      });
+      // Filter out refresh token errors
+      if (error instanceof Error && error.message.includes("Refresh Token")) {
+        user = null;
+      } else {
+        logMiddlewareError('updateSession', error, { 
+          context: 'getUser_exception',
+          pathname: request.nextUrl.pathname 
+        });
+      }
     }
 
     // Add session refresh headers for better persistence

@@ -61,11 +61,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
         
         if (sessionError) {
-          // Filter out "Auth session missing!" as it's expected for guest users
-          if (sessionError.message !== "Auth session missing!") {
+          // Filter out expected errors for guest users
+          if (sessionError.message !== "Auth session missing!" && 
+              sessionError.message !== "Invalid Refresh Token: Refresh Token Not Found") {
             console.error("[Auth] Session error:", sessionError);
             setError(sessionError.message);
           }
+          // For refresh token errors, clear the session and continue as guest
+          if (sessionError.message === "Invalid Refresh Token: Refresh Token Not Found") {
+            await supabase.auth.signOut();
+          }
+          setUser(null);
+          setIsVerified(false);
           return;
         }
 
@@ -95,7 +102,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }
       } catch (err) {
         console.error("[Auth] Initialization error:", err);
-        setError("Failed to initialize authentication");
+        // Don't set error for refresh token issues - just clear session
+        if (err instanceof Error && err.message.includes("Refresh Token")) {
+          await supabase.auth.signOut().catch(() => {});
+        } else {
+          setError("Failed to initialize authentication");
+        }
         setUser(null);
         setIsVerified(false);
       } finally {
@@ -111,6 +123,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
         if (!isMounted) return;
 
         console.log("[Auth] State changed:", event);
+
+        // Handle token refresh errors gracefully
+        if (event === 'TOKEN_REFRESHED' && !session) {
+          console.log("[Auth] Token refresh failed, clearing session");
+          setUser(null);
+          setIsVerified(false);
+          setError(null);
+          setLoading(false);
+          return;
+        }
 
         if (session?.user) {
           const userData: User = {

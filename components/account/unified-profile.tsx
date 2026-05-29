@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/card";
 import { toast } from "sonner";
 import { updateProfileAction } from "@/app/actions/profile";
-import { Loader2, User, MapPin } from "lucide-react";
+import { Loader2, User, MapPin, X } from "lucide-react";
 import { 
   formatPhoneByCountry, 
   normalizePhone, 
@@ -42,12 +42,13 @@ interface UnifiedProfileProps {
 export function UnifiedProfile({ user }: UnifiedProfileProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
 
   // Cast user ke 'any' secara lokal untuk menghindari error properti yang tidak terdefinisi pada tipe 'User'
   const anyUser = user as any;
 
-  // Menggunakan data alamat terpisah dari database atau fallback ke nilai default
-  const [formData, setFormData] = useState({
+  // Original data for cancel functionality
+  const originalData = {
     name: user?.name || "",
     phone: user?.phone || "",
     country: anyUser?.country || "Japan",
@@ -57,7 +58,10 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
     subdistrict: anyUser?.subdistrict || "",
     postalCode: anyUser?.postalCode || "",
     street: anyUser?.street || "",
-  });
+  };
+
+  // Menggunakan data alamat terpisah dari database atau fallback ke nilai default
+  const [formData, setFormData] = useState(originalData);
 
   useEffect(() => {
     setFormData({
@@ -120,18 +124,20 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
       formData.country,
     ];
 
-    const payload = {
-      name: formData.name,
-      phone: normalizePhone(formData.phone, "ID"),
-      country: formData.country,
-      province: formData.province,
-      city: formData.city,
-      district: formData.district,
-      subdistrict: formData.subdistrict,
-      postalCode: formData.postalCode,
-      street: formData.street,
-      address: formattedAddressLines.filter(line => line && line.trim()).join("\n"),
-    };
+    // Partial update: only send fields that have values
+    const payload: any = {};
+    if (formData.name.trim()) payload.name = formData.name.trim();
+    if (formData.phone.trim()) payload.phone = normalizePhone(formData.phone, "ID");
+    if (formData.country.trim()) payload.country = formData.country.trim();
+    if (formData.province.trim()) payload.province = formData.province.trim();
+    if (formData.city.trim()) payload.city = formData.city.trim();
+    if (formData.district.trim()) payload.district = formData.district.trim();
+    if (formData.subdistrict.trim()) payload.subdistrict = formData.subdistrict.trim();
+    if (formData.postalCode.trim()) payload.postalCode = formData.postalCode.trim();
+    if (formData.street.trim()) payload.street = formData.street.trim();
+    if (formattedAddressLines.filter(line => line && line.trim()).join("\n").trim()) {
+      payload.address = formattedAddressLines.filter(line => line && line.trim()).join("\n");
+    }
 
     const result = await updateProfileAction(payload);
 
@@ -147,9 +153,15 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
       );
 
       router.refresh();
+      setIsEditing(false);
     }
 
     setIsLoading(false);
+  };
+
+  const handleCancel = () => {
+    setFormData(originalData);
+    setIsEditing(false);
   };
 
   const isValidPhone = !formData.phone || validatePhoneForCountry(formData.phone, "ID");
@@ -167,6 +179,19 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
 
       <CardContent className="p-6">
         <form onSubmit={handleSubmit} className="space-y-8">
+          
+          {!isEditing && (
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                onClick={() => setIsEditing(true)}
+                variant="outline"
+                className="h-9 px-4 rounded-xl text-xs font-bold uppercase tracking-wider border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors"
+              >
+                Edit Profile
+              </Button>
+            </div>
+          )}
           
           {/* SECTION 1: PERSONAL DETAILS */}
           <div className="space-y-4">
@@ -397,7 +422,7 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
           </div>
 
           {/* SUBMIT ACTION */}
-          <div className="pt-2">
+          <div className="pt-2 flex gap-3">
             <Button 
               type="submit" 
               disabled={isLoading || !isValidPhone}
@@ -412,6 +437,18 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
                 "Save Changes"
               )}
             </Button>
+            
+            {isEditing && (
+              <Button
+                type="button"
+                onClick={handleCancel}
+                disabled={isLoading}
+                variant="outline"
+                className="h-10 px-6 rounded-xl text-xs font-bold uppercase tracking-wider border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Cancel
+              </Button>
+            )}
           </div>
           
         </form>

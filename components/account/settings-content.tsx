@@ -5,14 +5,12 @@ import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { ShieldCheck, Lock, User, Shield, History, Save, X } from "lucide-react";
+import { ShieldCheck, Lock, User, Shield, History } from "lucide-react";
 import { PaymentMethodsList } from "@/components/account/payment-methods-list";
 import type { SavedPaymentMethod } from "@/lib/types";
 
 interface SettingsContentProps {
   initialUser: any;
-  userProfile: any;
   initialPaymentMethods: SavedPaymentMethod[];
   loginHistory: any[];
   passwordHistory: any[];
@@ -20,7 +18,6 @@ interface SettingsContentProps {
 
 export function SettingsContent({
   initialUser,
-  userProfile,
   initialPaymentMethods,
   loginHistory,
   passwordHistory,
@@ -29,15 +26,6 @@ export function SettingsContent({
     initialPaymentMethods,
   );
 
-  // Profile editing state
-  const [isEditingProfile, setIsEditingProfile] = useState(false);
-  const [profileData, setProfileData] = useState({
-    name: userProfile?.name || "",
-    phone: userProfile?.phone || "",
-    address: userProfile?.address || "",
-  });
-  const [isSaving, setIsSaving] = useState(false);
-  const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
   const handlePaymentMethodAdded = async () => {
     const response = await fetch("/api/payment-methods");
@@ -45,52 +33,6 @@ export function SettingsContent({
       const methods = await response.json();
       setPaymentMethods(methods);
     }
-  };
-
-  const handleProfileSave = async () => {
-    try {
-      setIsSaving(true);
-      setSaveMessage(null);
-
-      // Only send fields that have values (partial update)
-      const updateData: any = {};
-      if (profileData.name.trim()) updateData.name = profileData.name.trim();
-      if (profileData.phone.trim()) updateData.phone = profileData.phone.trim();
-      if (profileData.address.trim()) updateData.address = profileData.address.trim();
-
-      const response = await fetch("/api/user/profile", {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(updateData),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to update profile");
-      }
-
-      setSaveMessage({ type: 'success', text: "Profile updated successfully!" });
-      setIsEditingProfile(false);
-      
-      // Refresh the page to show updated data
-      setTimeout(() => window.location.reload(), 1000);
-    } catch (error) {
-      setSaveMessage({ type: 'error', text: "Failed to update profile. Please try again." });
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleProfileCancel = () => {
-    // Reset to original values
-    setProfileData({
-      name: userProfile?.name || "",
-      phone: userProfile?.phone || "",
-      address: userProfile?.address || "",
-    });
-    setIsEditingProfile(false);
-    setSaveMessage(null);
   };
 
   return (
@@ -104,104 +46,19 @@ export function SettingsContent({
           </CardTitle>
         </CardHeader>
         <CardContent className="pt-4">
-          <div className="bg-slate-50 border border-slate-100 rounded-xl p-4">
-            {saveMessage && (
-              <div className={`mb-4 p-3 rounded-xl text-xs font-semibold ${saveMessage.type === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-red-50 text-red-700 border border-red-100'}`}>
-                {saveMessage.text}
-              </div>
-            )}
-            
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Full Name</p>
-                {isEditingProfile ? (
-                  <Input
-                    value={profileData.name}
-                    onChange={(e) => setProfileData({ ...profileData, name: e.target.value })}
-                    placeholder="Enter your full name"
-                    className="h-9 text-xs font-medium border-slate-200 bg-white"
-                  />
-                ) : (
-                  <p className="text-sm font-semibold text-slate-800">{userProfile?.name || "—"}</p>
-                )}
-              </div>
-              <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Email Address</p>
-                <p className="text-sm font-semibold text-slate-800">{initialUser?.email}</p>
-              </div>
-              <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Phone Number</p>
-                {isEditingProfile ? (
-                  <Input
-                    value={profileData.phone}
-                    onChange={(e) => setProfileData({ ...profileData, phone: e.target.value })}
-                    placeholder="Enter your phone number"
-                    className="h-9 text-xs font-medium border-slate-200 bg-white"
-                  />
-                ) : (
-                  <p className="text-sm font-semibold text-slate-800">{userProfile?.phone || "—"}</p>
-                )}
-              </div>
-              <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Last Sign In Activity</p>
-                <p className="text-sm font-semibold text-slate-700">
-                  {initialUser?.last_sign_in_at
-                    ? new Date(initialUser.last_sign_in_at).toLocaleString()
-                    : "N/A"}
-                </p>
-              </div>
-              <div className="sm:col-span-2">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Address</p>
-                {isEditingProfile ? (
-                  <Input
-                    value={profileData.address}
-                    onChange={(e) => setProfileData({ ...profileData, address: e.target.value })}
-                    placeholder="Enter your address"
-                    className="h-9 text-xs font-medium border-slate-200 bg-white"
-                  />
-                ) : (
-                  <p className="text-sm font-semibold text-slate-800">{userProfile?.address || "—"}</p>
-                )}
-              </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 bg-slate-50 border border-slate-100 rounded-xl p-4">
+            <div>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Email Address</p>
+              <p className="text-sm font-semibold text-slate-800">{initialUser?.email}</p>
             </div>
-
-            {isEditingProfile && (
-              <div className="flex gap-2 mt-4 pt-4 border-t border-slate-200">
-                <Button
-                  onClick={handleProfileSave}
-                  disabled={isSaving}
-                  className="h-9 px-4 rounded-xl text-xs font-bold uppercase tracking-wider bg-slate-900 hover:bg-slate-800 text-white"
-                >
-                  {isSaving ? (
-                    <>Saving...</>
-                  ) : (
-                    <>
-                      <Save className="h-3.5 w-3.5 mr-1.5" />
-                      Save Changes
-                    </>
-                  )}
-                </Button>
-                <Button
-                  onClick={handleProfileCancel}
-                  disabled={isSaving}
-                  variant="outline"
-                  className="h-9 px-4 rounded-xl text-xs font-bold uppercase tracking-wider border-slate-200 text-slate-600 hover:bg-slate-50"
-                >
-                  <X className="h-3.5 w-3.5 mr-1.5" />
-                  Cancel
-                </Button>
-              </div>
-            )}
-
-            {!isEditingProfile && (
-              <Button
-                onClick={() => setIsEditingProfile(true)}
-                className="mt-4 h-9 px-4 rounded-xl text-xs font-bold uppercase tracking-wider border-slate-200 text-slate-600 hover:bg-slate-50"
-                variant="outline"
-              >
-                Edit Profile
-              </Button>
-            )}
+            <div>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Last Sign In Activity</p>
+              <p className="text-sm font-semibold text-slate-700">
+                {initialUser?.last_sign_in_at
+                  ? new Date(initialUser.last_sign_in_at).toLocaleString()
+                  : "N/A"}
+              </p>
+            </div>
           </div>
         </CardContent>
       </Card>

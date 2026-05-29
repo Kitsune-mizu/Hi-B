@@ -46,7 +46,7 @@ export default async function AccountPage() {
     email: authUser.email || null,
     last_sign_in_at: authUser.last_sign_in_at || null,
     postalCode: profile?.postal_code || null, // Map snake_case to camelCase
-    name: profile?.name || "",
+    name: authUser.user_metadata?.name || profile?.name || "",
     id: profile?.id || authUser.id,
     phone: profile?.phone || null,
     address: profile?.address || null,

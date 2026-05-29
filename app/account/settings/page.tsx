@@ -38,19 +38,8 @@ export default async function CustomerSettingsPage() {
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
 
-  // Fetch user profile and login history server-side using admin client to bypass RLS
+  // Fetch login history and password history server-side using admin client
   const adminSupabase = createAdminClient();
-
-  // Fetch user profile to get name from database
-  const { data: userProfile } = await adminSupabase
-    .from("users")
-    .select(`
-      name,
-      phone,
-      address
-    `)
-    .eq("id", user.id)
-    .single();
 
   // UPDATE 2: Mengoptimalkan debugging penangkapan loginHistoryError untuk visualisasi log server
   const {
@@ -97,7 +86,6 @@ export default async function CustomerSettingsPage() {
 
       <SettingsContent
         initialUser={user}
-        userProfile={userProfile}
         initialPaymentMethods={paymentMethods || []}
         loginHistory={loginHistory || []}
         passwordHistory={passwordHistory || []}
