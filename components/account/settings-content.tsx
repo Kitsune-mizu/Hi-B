@@ -11,6 +11,7 @@ import type { SavedPaymentMethod } from "@/lib/types";
 
 interface SettingsContentProps {
   initialUser: any;
+  userProfile: any;
   initialPaymentMethods: SavedPaymentMethod[];
   loginHistory: any[];
   passwordHistory: any[];
@@ -18,6 +19,7 @@ interface SettingsContentProps {
 
 export function SettingsContent({
   initialUser,
+  userProfile,
   initialPaymentMethods,
   loginHistory,
   passwordHistory,
@@ -47,9 +49,19 @@ export function SettingsContent({
         <CardContent className="pt-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 bg-slate-50 border border-slate-100 rounded-xl p-4">
             <div>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Full Name</p>
+              <p className="text-sm font-semibold text-slate-800">{userProfile?.name || "—"}</p>
+            </div>
+            <div>
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Email Address</p>
               <p className="text-sm font-semibold text-slate-800">{initialUser?.email}</p>
             </div>
+            {userProfile?.phone && (
+              <div>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Phone Number</p>
+                <p className="text-sm font-semibold text-slate-800">{userProfile.phone}</p>
+              </div>
+            )}
             <div>
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Last Sign In Activity</p>
               <p className="text-sm font-semibold text-slate-700">
