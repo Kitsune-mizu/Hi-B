@@ -27,7 +27,9 @@ export default async function AdminEditProductPage({
       description,
       tags,
       tax_rate,
-      payment_methods
+      payment_methods,
+      created_at,
+      updated_at
     `)
     .eq("id", id)
     .single();

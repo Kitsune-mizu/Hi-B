@@ -24,7 +24,7 @@ export default async function AdminLayout({
   if (metadataRole !== "admin") {
     const { data: dbProfile } = await supabase
       .from("users")
-      .select("id, name, role")
+      .select("*")
       .eq("id", user.id)
       .single();
     

@@ -28,19 +28,38 @@ export default async function AccountPage() {
       address,
       city,
       state,
+      province,
+      district,
+      subdistrict,
+      street,
       postal_code,
       country,
       role,
-      created_at
+      created_at,
+      updated_at
     `)
     .eq("id", authUser.id)
     .single();
 
   const user = {
     ...profile,
-    email: authUser.email,
-    last_sign_in_at: authUser.last_sign_in_at,
-    postalCode: profile?.postal_code, // Map snake_case to camelCase
+    email: authUser.email || null,
+    last_sign_in_at: authUser.last_sign_in_at || null,
+    postalCode: profile?.postal_code || null, // Map snake_case to camelCase
+    name: profile?.name || "",
+    id: profile?.id || authUser.id,
+    phone: profile?.phone || null,
+    address: profile?.address || null,
+    city: profile?.city || null,
+    state: profile?.state || null,
+    province: profile?.province || null,
+    district: profile?.district || null,
+    subdistrict: profile?.subdistrict || null,
+    street: profile?.street || null,
+    country: profile?.country || null,
+    role: profile?.role || "customer",
+    created_at: profile?.created_at || new Date().toISOString(),
+    updated_at: profile?.updated_at || new Date().toISOString(),
   };
 
   return (

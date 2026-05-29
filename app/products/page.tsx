@@ -64,7 +64,8 @@ export default async function ProductsPage({
     tags,
     tax_rate,
     payment_methods,
-    created_at
+    created_at,
+    updated_at
   `);
 
   if (params.category) {

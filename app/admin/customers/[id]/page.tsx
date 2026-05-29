@@ -33,10 +33,15 @@ export default async function CustomerDetailPage({
       address,
       city,
       state,
+      province,
+      district,
+      subdistrict,
+      street,
       postal_code,
       country,
       role,
-      created_at
+      created_at,
+      updated_at
     `)
     .eq("id", id)
     .single();

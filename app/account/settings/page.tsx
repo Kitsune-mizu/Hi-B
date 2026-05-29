@@ -24,12 +24,16 @@ export default async function CustomerSettingsPage() {
     .from("payment_methods")
     .select(`
       id,
-      card_last_four,
+      user_id,
+      method_type,
+      card_number,
+      card_holder,
       card_brand,
-      expiry_month,
-      expiry_year,
+      expiry_date,
       is_default,
-      created_at
+      is_active,
+      created_at,
+      updated_at
     `)
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });

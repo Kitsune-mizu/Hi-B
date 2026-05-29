@@ -24,9 +24,14 @@ export default async function OrdersPage() {
       created_at,
       payment_method,
       shipping_address,
+      shipping_method,
+      invoice_url,
       cancel_reason,
+      user_id,
       order_items (
         id,
+        order_id,
+        product_id,
         quantity,
         price,
         products (name, slug, image_url)

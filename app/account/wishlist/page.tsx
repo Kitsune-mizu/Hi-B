@@ -38,7 +38,12 @@ export default async function WishlistPage() {
         stock,
         image_url,
         image_urls,
-        description
+        description,
+        tags,
+        tax_rate,
+        payment_methods,
+        created_at,
+        updated_at
       )
     `,
     )

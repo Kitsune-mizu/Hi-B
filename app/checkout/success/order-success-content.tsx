@@ -55,6 +55,13 @@ export default function OrderSuccessPage() {
             order_number,
             total_price,
             created_at,
+            updated_at,
+            payment_method,
+            shipping_method,
+            shipping_address,
+            invoice_url,
+            user_id,
+            status,
             order_items (count)
           `,
           )

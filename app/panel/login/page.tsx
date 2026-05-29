@@ -56,7 +56,7 @@ export default function AdminPanelLoginPage() {
         error: profileError,
       } = await supabase
         .from("users")
-        .select("role")
+        .select("*")
         .eq("id", data.user.id)
         .single();
 

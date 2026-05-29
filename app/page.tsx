@@ -29,7 +29,7 @@ export default async function HomePage() {
     if (!metadataRole) {
       const { data: userProfile } = await supabase
         .from("users")
-        .select("role")
+        .select("*")
         .eq("id", authUser.id)
         .single();
       
@@ -45,7 +45,7 @@ export default async function HomePage() {
     // Get cart count
     const { count } = await supabase
       .from("cart")
-      .select("*", { count: "exact", head: true })
+      .select("id", { count: "exact", head: true })
       .eq("user_id", authUser.id);
 
     cartCount = count || 0;

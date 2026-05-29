@@ -62,9 +62,12 @@ export default async function OrderDetailPage({
       total_price,
       status,
       created_at,
+      updated_at,
       payment_method,
       shipping_method,
       shipping_address,
+      invoice_url,
+      user_id,
       order_items (
         id,
         quantity,
@@ -172,9 +175,9 @@ export default async function OrderDetailPage({
                       name: string;
                       slug: string;
                       image_url: string | null;
-                    } | null;
+                    }[];
                   }) => {
-                    const product = item.products;
+                    const product = item.products?.[0];
                     if (!product) return null;
 
                     return (

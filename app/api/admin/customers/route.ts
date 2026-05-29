@@ -17,7 +17,7 @@ export async function GET(request: Request) {
     // Check if user is admin
     const { data: userData, error: userError } = await supabase
       .from("users")
-      .select("role")
+      .select("*")
       .eq("id", user.id)
       .single();
 

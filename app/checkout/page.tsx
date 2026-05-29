@@ -50,10 +50,19 @@ export default async function CheckoutPage() {
         id,
         name,
         slug,
+        brand,
+        category,
         price,
         discount_price,
         stock,
-        image_url
+        image_url,
+        image_urls,
+        description,
+        tags,
+        tax_rate,
+        payment_methods,
+        created_at,
+        updated_at
       )
     `
     )

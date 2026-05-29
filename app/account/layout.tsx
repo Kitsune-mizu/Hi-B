@@ -22,7 +22,7 @@ export default async function AccountLayout({
   // Get user profile
   const { data: user } = await supabase
     .from("users")
-    .select("id, name, role")
+    .select("*")
     .eq("id", authUser.id)
     .single();
 
@@ -34,7 +34,7 @@ export default async function AccountLayout({
   // Get cart count
   const { count: cartCount } = await supabase
     .from("cart")
-    .select("*", { count: "exact", head: true })
+    .select("id", { count: "exact", head: true })
     .eq("user_id", authUser.id);
 
   return (

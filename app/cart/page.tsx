@@ -27,7 +27,7 @@ export default async function CartPage() {
   // Get user profile
   const { data: user } = await supabase
     .from("users")
-    .select("id, name, role")
+    .select("*")
     .eq("id", authUser.id)
     .single();
 
@@ -45,10 +45,19 @@ export default async function CartPage() {
         id,
         name,
         slug,
+        brand,
+        category,
         price,
         discount_price,
         stock,
-        image_url
+        image_url,
+        image_urls,
+        description,
+        tags,
+        tax_rate,
+        payment_methods,
+        created_at,
+        updated_at
       )
     `
     )

@@ -28,6 +28,9 @@ export default async function AdminProductPage({
       image_url,
       image_urls,
       description,
+      tags,
+      tax_rate,
+      payment_methods,
       created_at,
       updated_at
     `)
@@ -70,11 +73,11 @@ export default async function AdminProductPage({
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Image */}
-            {product.image && (
+            {product.image_url && (
               <div>
                 <p className="text-sm font-medium mb-2">Product Image</p>
                 <img
-                  src={product.image}
+                  src={product.image_url}
                   alt={product.name}
                   className="w-full max-h-96 object-cover rounded-lg"
                 />
