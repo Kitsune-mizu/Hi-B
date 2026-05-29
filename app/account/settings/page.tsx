@@ -49,10 +49,7 @@ export default async function CustomerSettingsPage() {
     .from("login_history")
     .select(`
       id,
-      ip_address,
-      user_agent,
-      login_time,
-      status
+      created_at
     `)
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
