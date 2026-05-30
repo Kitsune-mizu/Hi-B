@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
 export async function GET(
@@ -32,8 +32,11 @@ export async function GET(
 
     const isAdmin = userData?.role === "admin";
 
+    // Use admin client for admin users to bypass expensive RLS checks
+    const client = isAdmin ? createAdminClient() : supabase;
+
     // Fetch order items with product details
-    const { data: items, error: itemsError } = await supabase
+    const { data: items, error: itemsError } = await client
       .from("order_items")
       .select(
         `

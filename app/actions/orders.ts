@@ -37,6 +37,7 @@ interface CreateOrderParams {
   carrier: Carrier;
   shippingAddress: string;
   items: OrderItem[];
+  notes?: string;
 }
 
 export async function createOrderAction(
@@ -205,6 +206,8 @@ export async function createOrderAction(
       status: orderStatus,
 
       order_number: orderNumber,
+
+      notes: params.notes || null,
     })
     .select("id")
     .single();

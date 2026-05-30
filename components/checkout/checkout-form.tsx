@@ -76,6 +76,7 @@ interface CheckoutFormData {
   paymentMethod: "card" | "cod";
   shippingMethod: ShippingMethod;
   carrier: Carrier;
+  notes: string;
 }
 
 export function CheckoutForm({
@@ -147,6 +148,7 @@ export function CheckoutForm({
     paymentMethod: "card",
     shippingMethod: SHIPPING_METHODS.STANDARD,
     carrier: getDefaultCarrier(SHIPPING_METHODS.STANDARD),
+    notes: "",
   });
 
   useEffect(() => {
@@ -233,6 +235,7 @@ export function CheckoutForm({
       carrier: formData.carrier,
       shippingAddress: `${formData.name}\n${flatAddressForDB}\n${formData.phone}`,
       items: orderItems,
+      notes: formData.notes,
     });
 
     if (result.error) {
@@ -494,6 +497,42 @@ export function CheckoutForm({
               </Label>
             </div>
           </RadioGroup>
+        </CardContent>
+      </Card>
+
+      {/* ORDER NOTES */}
+      <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-base font-black text-slate-900 tracking-tight flex items-center">
+            <span className="text-red-600 mr-2 select-none">|</span>
+            Order Notes (Optional)
+          </CardTitle>
+        </CardHeader>
+
+        <CardContent>
+          <div className="space-y-1.5">
+            <Label htmlFor="notes" className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+              Special Instructions
+            </Label>
+            <Textarea
+              id="notes"
+              name="notes"
+              value={formData.notes}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  notes: e.target.value,
+                }))
+              }
+              placeholder="Add any special instructions for your order (e.g., delivery preferences, gift message, etc.)"
+              className="bg-white border-slate-200 text-slate-800 text-sm rounded-xl p-4 resize-none shadow-sm focus-visible:ring-1 focus-visible:ring-slate-400 focus-visible:border-slate-400"
+              rows={3}
+              maxLength={500}
+            />
+            <p className="text-[11px] font-medium text-slate-400 pl-1">
+              {formData.notes.length}/500 characters
+            </p>
+          </div>
         </CardContent>
       </Card>
 

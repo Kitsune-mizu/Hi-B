@@ -68,6 +68,7 @@ export default async function OrderDetailPage({
       shipping_address,
       invoice_url,
       user_id,
+      notes,
       order_items (
         id,
         quantity,
@@ -344,6 +345,23 @@ export default async function OrderDetailPage({
               </p>
             </CardContent>
           </Card>
+
+          {/* Order Notes */}
+          {orderWithItems.notes && (
+            <Card className="border-amber-200/60 shadow-sm rounded-2xl bg-amber-50/30 overflow-hidden">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-xs font-black text-amber-800 tracking-tight flex items-center uppercase">
+                  <span className="w-2 h-2 bg-amber-500 rounded-full mr-1.5 shrink-0" />
+                  ORDER NOTES <span className="text-amber-600 mx-1 font-bold normal-case">/</span> <span className="normal-case font-bold text-amber-600">備考</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-xs font-medium text-slate-700 whitespace-pre-line leading-relaxed">
+                  {orderWithItems.notes}
+                </p>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Invoice Display */}
           <InvoiceDisplay orderId={orderWithItems.id} orderNumber={orderWithItems.order_number} />

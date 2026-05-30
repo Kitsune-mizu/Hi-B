@@ -871,6 +871,18 @@ export function RealtimeOrdersTable() {
                       </div>
                     </div>
                   </div>
+
+                  {detailOrder.notes && (
+                    <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+                      <h3 className="text-[10px] font-black text-amber-700 uppercase tracking-wider mb-2 flex items-center gap-2">
+                        <span className="w-2 h-2 bg-amber-500 rounded-full"></span>
+                        Order Notes
+                      </h3>
+                      <p className="text-xs font-medium text-slate-700 leading-relaxed">
+                        {detailOrder.notes}
+                      </p>
+                    </div>
+                  )}
                 </div>
 
                 <div>
