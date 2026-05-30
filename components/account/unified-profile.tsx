@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/card";
 import { toast } from "sonner";
 import { updateProfileAction } from "@/app/actions/profile";
-import { Loader2, User, MapPin } from "lucide-react";
+import { Loader2, User, MapPin, ShoppingBag } from "lucide-react";
 import { 
   formatPhoneByCountry, 
   normalizePhone, 
@@ -49,7 +49,7 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
   const anyUser = user as any;
 
   // Nilai awal form yang mengambil data profile lengkap dari database
-  const initialData = {
+  const initialData = useMemo(() => ({
     name: user?.name || "",
     phone: anyUser?.phone || "",
     country: anyUser?.country || "Japan",
@@ -57,36 +57,40 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
     city: anyUser?.city || "",
     district: anyUser?.district || "",
     subdistrict: anyUser?.subdistrict || "",
-    postalCode: anyUser?.postalCode || "",
+    postalCode: anyUser?.postalCode || anyUser?.postal_code || "",
     street: anyUser?.street || "",
-  };
+  }), [user, anyUser]);
 
   const [originalData, setOriginalData] = useState(initialData);
   const [formData, setFormData] = useState(initialData);
 
-  // Sinkronisasi data hanya saat mount pertama kali
-  // Tidak sync saat user prop berubah untuk mencegah reset setelah save
+  // Load saved data from localStorage on mount
   useEffect(() => {
     if (!isMountedRef.current) {
       isMountedRef.current = true;
+      
+      let baseData = { ...initialData };
 
-      const newData = {
-        name: user?.name || "",
-        phone: anyUser?.phone || "",
-        country: anyUser?.country || "Japan",
-        province: anyUser?.province || "",
-        city: anyUser?.city || "",
-        district: anyUser?.district || "",
-        subdistrict: anyUser?.subdistrict || "",
-        postalCode: anyUser?.postalCode || "",
-        street: anyUser?.street || "",
-      };
+      if (typeof window !== 'undefined') {
+        const savedData = localStorage.getItem('profileLastSaved');
+        if (savedData) {
+          try {
+            const parsed = JSON.parse(savedData);
+            baseData = {
+              ...baseData,
+              ...parsed
+            };
+          } catch (e) {
+            console.error('Failed to parse saved data:', e);
+          }
+        }
+      }
 
-      setOriginalData(newData);
-      setFormData(newData);
+      setOriginalData(baseData);
+      setFormData(baseData);
       setHasChanges(false);
     }
-  }, []);
+  }, [initialData]);
 
   // Helper untuk membandingkan perubahan seluruh field form secara akurat
   const checkForChanges = (updatedData: typeof formData, currentOriginalData: typeof originalData) => {
@@ -166,15 +170,23 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
       toast.success("Profile updated successfully");
 
       // Perbarui base data asli agar menjadi patokan baru untuk deteksi 'Cancel' & 'hasChanges'
-      setOriginalData(formData);
-      setFormData(formData);
+      const savedState = { ...formData };
+      setOriginalData(savedState);
+      setFormData(savedState);
       setHasChanges(false);
+
+      // Save to localStorage for persistence across reloads
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('profileLastSaved', JSON.stringify(savedState));
+      }
 
       window.dispatchEvent(
         new CustomEvent("profile:updated", {
           detail: { name: formData.name, role: user?.role ?? "customer" },
         }),
       );
+
+      router.refresh();
     }
 
     setIsLoading(false);
@@ -187,9 +199,26 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
 
   const isValidPhone = !formData.phone || validatePhoneForCountry(formData.phone, "ID");
 
+  // Fungsi kompilasi teks Live Address Preview terintegrasi
+  const livePreviewAddress = useMemo(() => {
+    const subdistrictDistrict = [formData.subdistrict, formData.district].filter(Boolean).join(", ");
+    const cityProvince = [formData.city, formData.province].filter(Boolean).join(", ");
+    
+    return [
+      formData.street,
+      subdistrictDistrict,
+      cityProvince,
+      formData.postalCode,
+      formData.country,
+    ]
+      .filter((line) => line && line.trim())
+      .join("\n");
+  }, [formData]);
+
   return (
-    <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
-      <CardHeader className="pb-4 border-b border-slate-50">
+    /* PERBAIKAN UKURAN: max-w-4xl diubah menjadi w-full max-w-7xl agar dimensi card melebar proporsional */
+    <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden w-full max-w-7xl mx-auto select-none">
+      <CardHeader className="pb-4 border-b border-slate-50 bg-slate-50/40">
         <CardTitle className="text-base font-black text-slate-900 tracking-tight flex items-center uppercase">
           PROFILE INFORMATION <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">会員情報</span>
         </CardTitle>
@@ -221,6 +250,11 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
                   placeholder="e.g., Tarou Yamada"
                   className="h-10 rounded-xl border-slate-200 bg-white text-slate-800 text-sm focus-visible:ring-1 focus-visible:ring-slate-400 focus-visible:border-slate-400 shadow-none"
                 />
+                {originalData.name && (
+                  <p className="text-[11px] font-medium text-slate-400 pl-1">
+                    Last saved: {originalData.name}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -245,6 +279,11 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
                 {formData.phone && !isValidPhone && (
                   <p className="text-[11px] font-semibold text-red-500 pl-1">
                     Invalid phone number format (optional field)
+                  </p>
+                )}
+                {originalData.phone && (
+                  <p className="text-[11px] font-medium text-slate-400 pl-1">
+                    Last saved: {originalData.phone}
                   </p>
                 )}
               </div>
@@ -298,6 +337,11 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
                     ))}
                   </SelectContent>
                 </Select>
+                {originalData.country && (
+                  <p className="text-[11px] font-medium text-slate-400 pl-1">
+                    Last saved: {originalData.country}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -337,16 +381,17 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
                     )}
 
                     {formData.country !== "Indonesia" && formData.country !== "United States" && (
-                      <SelectItem 
-                        value="none" 
-                        disabled 
-                        className="rounded-lg font-medium text-slate-400"
-                      >
+                      <SelectItem value="none" disabled className="rounded-lg font-medium text-slate-400">
                         No predefined regions (Type manually below)
                       </SelectItem>
                     )}
                   </SelectContent>
                 </Select>
+                {originalData.province && (
+                  <p className="text-[11px] font-medium text-slate-400 pl-1">
+                    Last saved: {originalData.province}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -361,6 +406,11 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
                   placeholder="e.g., Shibuya-ku or Shinjuku-ku"
                   className="h-10 rounded-xl border-slate-200 bg-white text-slate-800 text-sm focus-visible:ring-1 focus-visible:ring-slate-400 focus-visible:border-slate-400 shadow-none"
                 />
+                {originalData.city && (
+                  <p className="text-[11px] font-medium text-slate-400 pl-1">
+                    Last saved: {originalData.city}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -375,6 +425,11 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
                   placeholder="e.g., Jinguumae"
                   className="h-10 rounded-xl border-slate-200 bg-white text-slate-800 text-sm focus-visible:ring-1 focus-visible:ring-slate-400 focus-visible:border-slate-400 shadow-none"
                 />
+                {originalData.district && (
+                  <p className="text-[11px] font-medium text-slate-400 pl-1">
+                    Last saved: {originalData.district}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -389,6 +444,11 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
                   placeholder="e.g., 4-chome"
                   className="h-10 rounded-xl border-slate-200 bg-white text-slate-800 text-sm focus-visible:ring-1 focus-visible:ring-slate-400 focus-visible:border-slate-400 shadow-none"
                 />
+                {originalData.subdistrict && (
+                  <p className="text-[11px] font-medium text-slate-400 pl-1">
+                    Last saved: {originalData.subdistrict}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -405,6 +465,11 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
                   placeholder="e.g., 150-0001"
                   className="h-10 rounded-xl border-slate-200 bg-white text-slate-800 text-sm focus-visible:ring-1 focus-visible:ring-slate-400 focus-visible:border-slate-400 shadow-none font-mono"
                 />
+                {originalData.postalCode && (
+                  <p className="text-[11px] font-medium text-slate-400 pl-1">
+                    Last saved: {originalData.postalCode}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -421,11 +486,26 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
                 className="bg-white border-slate-200 text-slate-800 text-sm focus-visible:ring-1 focus-visible:ring-slate-400 focus-visible:border-slate-400 rounded-xl p-3 resize-none shadow-sm"
                 rows={3}
               />
+              {originalData.street && (
+                <p className="text-[11px] font-medium text-slate-400 pl-1">
+                  Last saved: {originalData.street}
+                </p>
+              )}
+            </div>
+
+            {/* LIVE PREVIEW ALAMAT TERINTEGRASI */}
+            <div className="space-y-2 pt-2">
+              <Label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                <ShoppingBag className="w-3.5 h-3.5 text-slate-400" /> Compiled Address Live Preview
+              </Label>
+              <div className="bg-slate-50/80 text-slate-700 text-xs font-semibold p-3.5 rounded-xl border border-slate-200/60 whitespace-pre-wrap leading-relaxed min-h-[44px]">
+                {livePreviewAddress || <span className="text-slate-400 font-normal italic">Address matrices incomplete</span>}
+              </div>
             </div>
           </div>
 
           {/* SUBMIT ACTION */}
-          <div className="pt-2 flex gap-3">
+          <div className="pt-2 flex gap-3 border-t border-slate-100">
             <Button 
               type="submit" 
               disabled={isLoading || !hasChanges}
