@@ -106,33 +106,25 @@ export function CheckoutForm({
   const getMultiLineAddress = () => {
     if (!user?.address) return "";
 
-    // 1. Ekstrak teks dengan memisahkan koma ATAU baris baru (kompatibel dgn data lama)
     const parts = user.address.split(/,|\n/).map((p) => p.trim()).filter(Boolean);
 
-    // Jika data terlalu sedikit, kembalikan aslinya saja
     if (parts.length <= 3) return user.address;
 
-    // 2. Ambil komponen SATU PER SATU dari posisi BELAKANG agar format jalan (street) yang penuh koma tetap aman!
     const country = parts.pop() || "";
     const postalCode = parts.pop() || "";
     const province = parts.pop() || "";
     const city = parts.pop() || "";
     const district = parts.pop() || "";
     
-    // Jika masih sisa lebih dari 1 array (untuk memberi ruang pada street), berarti itu subdistrict
     const subdistrict = parts.length > 1 ? parts.pop() || "" : "";
     
-    // Sisa elemen yang di depan pasti adalah street address
     const street = parts.join(", ") || "";
 
-    // 3. Susun Persis Menjadi 4 Baris Sesuai Request
     const line1 = street;
     const line2 = [subdistrict, district].filter(Boolean).join(", ");
-    // Menyertakan province di line 3 agar letak propinsi tidak hilang di tagihan
     const line3 = [city, province, postalCode].filter(Boolean).join(", ");
     const line4 = country;
 
-    // 4. Gabungkan seluruh line dan beri akhiran titik "."
     const finalAddress = [line1, line2, line3, line4]
       .filter((line) => line && line.trim().length > 0)
       .join("\n");
@@ -225,7 +217,6 @@ export function CheckoutForm({
       return;
     }
 
-    // Ubah newline kembali menjadi string datar (sebaris pakai koma) saat proses insert ke Server/Database
     const flatAddressForDB = formData.fullAddress.replace(/\n/g, ", ");
 
     const result = await createOrderAction({
@@ -250,16 +241,17 @@ export function CheckoutForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {/* CONTACT INFORMATION */}
+      
+      {/* 1. CONTACT INFORMATION */}
       <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
-        <CardHeader className="pb-4">
-          <CardTitle className="text-base font-black text-slate-900 tracking-tight flex items-center">
-            <span className="text-red-600 mr-2 select-none">|</span>
-            Contact Information
+        <CardHeader className="pb-4 bg-slate-50/30 border-b border-slate-100">
+          <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
+            <span className="text-red-600 mr-1.5 select-none font-bold">|</span>
+            CONTACT INFORMATION <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">連絡先</span>
           </CardTitle>
         </CardHeader>
 
-        <CardContent className="space-y-4">
+        <CardContent className="p-6 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="name" className="text-xs font-bold text-slate-400 uppercase tracking-wider">
@@ -305,16 +297,16 @@ export function CheckoutForm({
         </CardContent>
       </Card>
 
-      {/* SHIPPING ADDRESS */}
+      {/* 2. SHIPPING ADDRESS */}
       <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
-        <CardHeader className="pb-4">
-          <CardTitle className="text-base font-black text-slate-900 tracking-tight flex items-center">
-            <span className="text-red-600 mr-2 select-none">|</span>
-            Shipping Address
+        <CardHeader className="pb-4 bg-slate-50/30 border-b border-slate-100">
+          <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
+            <span className="text-red-600 mr-1.5 select-none font-bold">|</span>
+            SHIPPING ADDRESS <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">お届け先住所</span>
           </CardTitle>
         </CardHeader>
 
-        <CardContent>
+        <CardContent className="p-6">
           <div className="space-y-1.5">
             <Label htmlFor="fullAddress" className="text-xs font-bold text-slate-400 uppercase tracking-wider">
               Delivery Destination
@@ -334,16 +326,16 @@ export function CheckoutForm({
         </CardContent>
       </Card>
 
-      {/* SHIPPING METHOD */}
+      {/* 3. SHIPPING METHOD */}
       <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
-        <CardHeader className="pb-4">
-          <CardTitle className="text-base font-black text-slate-900 tracking-tight flex items-center">
-            <span className="text-red-600 mr-2 select-none">|</span>
-            Shipping Service
+        <CardHeader className="pb-4 bg-slate-50/30 border-b border-slate-100">
+          <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
+            <span className="text-red-600 mr-1.5 select-none font-bold">|</span>
+            SHIPPING SERVICE <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">配送サービス</span>
           </CardTitle>
         </CardHeader>
 
-        <CardContent>
+        <CardContent className="p-6">
           <RadioGroup
             value={formData.shippingMethod}
             onValueChange={(value) =>
@@ -361,7 +353,7 @@ export function CheckoutForm({
               <RadioGroupItem
                 value={SHIPPING_METHODS.STANDARD}
                 id="standard"
-                className="text-slate-900 border-slate-300 focus:ring-slate-400"
+                className="text-slate-990 border-slate-300 focus:ring-slate-400"
               />
               <Label htmlFor="standard" className="flex flex-1 cursor-pointer items-center gap-3.5 select-none">
                 <div className="bg-slate-100 text-slate-600 p-2 rounded-xl shrink-0">
@@ -397,16 +389,16 @@ export function CheckoutForm({
         </CardContent>
       </Card>
 
-      {/* COURIER */}
+      {/* 4. COURIER */}
       <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
-        <CardHeader className="pb-4">
-          <CardTitle className="text-base font-black text-slate-900 tracking-tight flex items-center">
-            <span className="text-red-600 mr-2 select-none">|</span>
-            Select Courier
+        <CardHeader className="pb-4 bg-slate-50/30 border-b border-slate-100">
+          <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
+            <span className="text-red-600 mr-1.5 select-none font-bold">|</span>
+            SELECT COURIER <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">配送業者選択</span>
           </CardTitle>
         </CardHeader>
 
-        <CardContent>
+        <CardContent className="p-6">
           <div className="space-y-1.5">
             <Label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Courier *</Label>
             <Select
@@ -437,16 +429,16 @@ export function CheckoutForm({
         </CardContent>
       </Card>
 
-      {/* PAYMENT */}
+      {/* 5. PAYMENT */}
       <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
-        <CardHeader className="pb-4">
-          <CardTitle className="text-base font-black text-slate-900 tracking-tight flex items-center">
-            <span className="text-red-600 mr-2 select-none">|</span>
-            Payment Method
+        <CardHeader className="pb-4 bg-slate-50/30 border-b border-slate-100">
+          <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
+            <span className="text-red-600 mr-1.5 select-none font-bold">|</span>
+            PAYMENT METHOD <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">決済方法</span>
           </CardTitle>
         </CardHeader>
 
-        <CardContent>
+        <CardContent className="p-6">
           <RadioGroup
             value={formData.paymentMethod}
             onValueChange={(value) =>
@@ -500,16 +492,16 @@ export function CheckoutForm({
         </CardContent>
       </Card>
 
-      {/* ORDER NOTES */}
+      {/* 6. ORDER NOTES */}
       <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
-        <CardHeader className="pb-4">
-          <CardTitle className="text-base font-black text-slate-900 tracking-tight flex items-center">
-            <span className="text-red-600 mr-2 select-none">|</span>
-            Order Notes (Optional)
+        <CardHeader className="pb-4 bg-slate-50/30 border-b border-slate-100">
+          <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
+            <span className="text-red-600 mr-1.5 select-none font-bold">|</span>
+            ORDER NOTES (OPTIONAL) <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">注文備考</span>
           </CardTitle>
         </CardHeader>
 
-        <CardContent>
+        <CardContent className="p-6">
           <div className="space-y-1.5">
             <Label htmlFor="notes" className="text-xs font-bold text-slate-400 uppercase tracking-wider">
               Special Instructions
