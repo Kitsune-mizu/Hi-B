@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/card";
 import { toast } from "sonner";
 import { updateProfileAction } from "@/app/actions/profile";
-import { Loader2, User, MapPin, X } from "lucide-react";
+import { Loader2, User, MapPin } from "lucide-react";
 import { 
   formatPhoneByCountry, 
   normalizePhone, 
@@ -42,15 +42,16 @@ interface UnifiedProfileProps {
 export function UnifiedProfile({ user }: UnifiedProfileProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
+  const [hasChanges, setHasChanges] = useState(false);
+  const isMountedRef = useRef(false);
 
   // Cast user ke 'any' secara lokal untuk menghindari error properti yang tidak terdefinisi pada tipe 'User'
   const anyUser = user as any;
 
-  // Original data for cancel functionality
-  const originalData = {
+  // Nilai awal form yang mengambil data profile lengkap dari database
+  const initialData = {
     name: user?.name || "",
-    phone: user?.phone || "",
+    phone: anyUser?.phone || "",
     country: anyUser?.country || "Japan",
     province: anyUser?.province || "",
     city: anyUser?.city || "",
@@ -60,56 +61,74 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
     street: anyUser?.street || "",
   };
 
-  // Menggunakan data alamat terpisah dari database atau fallback ke nilai default
-  const [formData, setFormData] = useState(originalData);
+  const [originalData, setOriginalData] = useState(initialData);
+  const [formData, setFormData] = useState(initialData);
 
+  // Sinkronisasi data hanya saat mount pertama kali
+  // Tidak sync saat user prop berubah untuk mencegah reset setelah save
   useEffect(() => {
-    setFormData({
-      name: user?.name || "",
-      phone: user?.phone ? formatPhoneByCountry(user.phone, "ID") : "",
-      country: anyUser?.country || "Japan",
-      province: anyUser?.province || "",
-      city: anyUser?.city || "",
-      district: anyUser?.district || "",
-      subdistrict: anyUser?.subdistrict || "",
-      postalCode: anyUser?.postalCode || "",
-      street: anyUser?.street || "",
-    });
-  }, [user]);
+    if (!isMountedRef.current) {
+      isMountedRef.current = true;
+
+      const newData = {
+        name: user?.name || "",
+        phone: anyUser?.phone || "",
+        country: anyUser?.country || "Japan",
+        province: anyUser?.province || "",
+        city: anyUser?.city || "",
+        district: anyUser?.district || "",
+        subdistrict: anyUser?.subdistrict || "",
+        postalCode: anyUser?.postalCode || "",
+        street: anyUser?.street || "",
+      };
+
+      setOriginalData(newData);
+      setFormData(newData);
+      setHasChanges(false);
+    }
+  }, []);
+
+  // Helper untuk membandingkan perubahan seluruh field form secara akurat
+  const checkForChanges = (updatedData: typeof formData, currentOriginalData: typeof originalData) => {
+    return JSON.stringify(updatedData) !== JSON.stringify(currentOriginalData);
+  };
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
     const { name, value } = e.target;
+    let updatedValue = value;
 
     if (name === "phone") {
-      const formatted = formatPhoneByCountry(value, "ID");
-      setFormData((prev) => ({
-        ...prev,
-        phone: formatted,
-      }));
-      return;
+      updatedValue = formatPhoneByCountry(value, "ID");
     }
 
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    const updatedData = {
+      ...formData,
+      [name]: updatedValue,
+    };
+
+    setFormData(updatedData);
+    setHasChanges(checkForChanges(updatedData, originalData));
   };
 
   const handleSelectChange = (name: string, value: string) => {
-    setFormData((prev) => ({
-      ...prev,
+    const updatedData = {
+      ...formData,
       [name]: value,
       ...(name === "country" ? { province: "" } : {}),
-    }));
+    };
+
+    setFormData(updatedData);
+    setHasChanges(checkForChanges(updatedData, originalData));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    // Validasi nomor telepon opsional
     if (formData.phone && !validatePhoneForCountry(formData.phone, "ID")) {
-      toast.error("Please enter a valid phone number");
+      toast.error("Please enter a valid phone number format");
       return;
     }
 
@@ -124,7 +143,6 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
       formData.country,
     ];
 
-    // Partial update: only send fields that have values
     const payload: any = {};
     if (formData.name.trim()) payload.name = formData.name.trim();
     if (formData.phone.trim()) payload.phone = normalizePhone(formData.phone, "ID");
@@ -135,6 +153,7 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
     if (formData.subdistrict.trim()) payload.subdistrict = formData.subdistrict.trim();
     if (formData.postalCode.trim()) payload.postalCode = formData.postalCode.trim();
     if (formData.street.trim()) payload.street = formData.street.trim();
+    
     if (formattedAddressLines.filter(line => line && line.trim()).join("\n").trim()) {
       payload.address = formattedAddressLines.filter(line => line && line.trim()).join("\n");
     }
@@ -146,14 +165,16 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
     } else {
       toast.success("Profile updated successfully");
 
+      // Perbarui base data asli agar menjadi patokan baru untuk deteksi 'Cancel' & 'hasChanges'
+      setOriginalData(formData);
+      setFormData(formData);
+      setHasChanges(false);
+
       window.dispatchEvent(
         new CustomEvent("profile:updated", {
           detail: { name: formData.name, role: user?.role ?? "customer" },
         }),
       );
-
-      router.refresh();
-      setIsEditing(false);
     }
 
     setIsLoading(false);
@@ -161,7 +182,7 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
 
   const handleCancel = () => {
     setFormData(originalData);
-    setIsEditing(false);
+    setHasChanges(false);
   };
 
   const isValidPhone = !formData.phone || validatePhoneForCountry(formData.phone, "ID");
@@ -179,19 +200,6 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
 
       <CardContent className="p-6">
         <form onSubmit={handleSubmit} className="space-y-8">
-          
-          {!isEditing && (
-            <div className="flex justify-end">
-              <Button
-                type="button"
-                onClick={() => setIsEditing(true)}
-                variant="outline"
-                className="h-9 px-4 rounded-xl text-xs font-bold uppercase tracking-wider border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors"
-              >
-                Edit Profile
-              </Button>
-            </div>
-          )}
           
           {/* SECTION 1: PERSONAL DETAILS */}
           <div className="space-y-4">
@@ -212,7 +220,6 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
                   onChange={handleChange}
                   placeholder="e.g., Tarou Yamada"
                   className="h-10 rounded-xl border-slate-200 bg-white text-slate-800 text-sm focus-visible:ring-1 focus-visible:ring-slate-400 focus-visible:border-slate-400 shadow-none"
-                  required
                 />
               </div>
 
@@ -228,16 +235,16 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
                   autoComplete="tel"
                   value={formData.phone}
                   onChange={handleChange}
-                  placeholder="e.g., +81 90-1234-5678"
+                  placeholder="e.g., +62 812-3456-7890"
                   className={`h-10 rounded-xl bg-white text-slate-800 text-sm focus-visible:ring-1 shadow-none transition-colors ${
-                    isValidPhone 
-                      ? "border-slate-200 focus-visible:ring-slate-400 focus-visible:border-slate-400" 
-                      : "border-red-500 focus-visible:ring-red-400 focus-visible:border-red-400"
+                    formData.phone && !isValidPhone 
+                      ? "border-red-500 focus-visible:ring-red-400 focus-visible:border-red-400"
+                      : "border-slate-200 focus-visible:ring-slate-400 focus-visible:border-slate-400"
                   }`}
                 />
-                {!isValidPhone && (
+                {formData.phone && !isValidPhone && (
                   <p className="text-[11px] font-semibold text-red-500 pl-1">
-                    Invalid phone number format
+                    Invalid phone number format (optional field)
                   </p>
                 )}
               </div>
@@ -329,7 +336,6 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
                       ))
                     )}
 
-                    {/* FIX LOGIKAL: Mencegah value="" agar komponen internal Radix UI tidak mengalami Runtime Error */}
                     {formData.country !== "Indonesia" && formData.country !== "United States" && (
                       <SelectItem 
                         value="none" 
@@ -354,7 +360,6 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
                   onChange={handleChange}
                   placeholder="e.g., Shibuya-ku or Shinjuku-ku"
                   className="h-10 rounded-xl border-slate-200 bg-white text-slate-800 text-sm focus-visible:ring-1 focus-visible:ring-slate-400 focus-visible:border-slate-400 shadow-none"
-                  required
                 />
               </div>
 
@@ -399,7 +404,6 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
                   onChange={handleChange}
                   placeholder="e.g., 150-0001"
                   className="h-10 rounded-xl border-slate-200 bg-white text-slate-800 text-sm focus-visible:ring-1 focus-visible:ring-slate-400 focus-visible:border-slate-400 shadow-none font-mono"
-                  required
                 />
               </div>
             </div>
@@ -416,7 +420,6 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
                 placeholder="e.g., 1-2-3 Omotesando, Hikaru Building Apt 401"
                 className="bg-white border-slate-200 text-slate-800 text-sm focus-visible:ring-1 focus-visible:ring-slate-400 focus-visible:border-slate-400 rounded-xl p-3 resize-none shadow-sm"
                 rows={3}
-                required
               />
             </div>
           </div>
@@ -425,7 +428,7 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
           <div className="pt-2 flex gap-3">
             <Button 
               type="submit" 
-              disabled={isLoading || !isValidPhone}
+              disabled={isLoading || !hasChanges}
               className="bg-slate-900 text-white hover:bg-slate-800 h-10 px-6 rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading ? (
@@ -438,7 +441,7 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
               )}
             </Button>
             
-            {isEditing && (
+            {hasChanges && (
               <Button
                 type="button"
                 onClick={handleCancel}
