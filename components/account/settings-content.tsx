@@ -42,7 +42,7 @@ export function SettingsContent({
         <CardHeader className="pb-2">
           <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
             <User className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" />
-            ACCOUNT INFORMATION <span className="text-red-600 mx-1.5 font-normal normal-case">/</span> <span className="normal-case font-medium text-slate-500">アカウント情報</span>
+            ACCOUNT INFORMATION <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">アカウント情報</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="pt-4">
@@ -67,7 +67,7 @@ export function SettingsContent({
       <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
         <CardHeader className="pb-2">
           <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
-            PAYMENT METHODS <span className="text-red-600 mx-1.5 font-normal normal-case">/</span> <span className="normal-case font-medium text-slate-500">決済方法</span>
+            PAYMENT METHODS <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">決済方法</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="pt-2">
@@ -83,7 +83,7 @@ export function SettingsContent({
         <CardHeader className="pb-2">
           <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
             <Shield className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" />
-            SECURITY SETTINGS <span className="text-red-600 mx-1.5 font-normal normal-case">/</span> <span className="normal-case font-medium text-slate-500">セキュリティ</span>
+            SECURITY SETTINGS <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">セキュリティ</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 pt-3">
@@ -143,7 +143,7 @@ export function SettingsContent({
         <CardHeader className="pb-2">
           <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
             <History className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" />
-            LOGIN HISTORY <span className="text-red-600 mx-1.5 font-normal normal-case">/</span> <span className="normal-case font-medium text-slate-500">ログイン履歴</span>
+            LOGIN HISTORY <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">ログイン履歴</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="pt-2">

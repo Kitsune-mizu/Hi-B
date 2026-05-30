@@ -331,7 +331,7 @@ export function RealtimeOrdersTable() {
         `/api/admin/orders/${orderId}`,
         {
           method: "DELETE",
-        },
+          },
       );
 
       if (!response.ok) {
@@ -773,7 +773,8 @@ export function RealtimeOrdersTable() {
                   </div>
                 </div>
                 <AlertDialogFooter className="gap-2.5 pt-2">
-                  <AlertDialogCancel className="border-slate-200 text-slate-500 hover:bg-slate-50 h-9 rounded-xl text-xs font-bold uppercase tracking-wider shadow-none">Back</AlertDialogCancel>
+                  {/* MODIFIKASI: Ditambahkan hover:text-black agar warna teks menjadi hitam saat di-hover */}
+                  <AlertDialogCancel className="border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-black h-9 rounded-xl text-xs font-bold uppercase tracking-wider shadow-none">Back</AlertDialogCancel>
                   <AlertDialogAction onClick={confirmDialog} className="bg-red-600 text-white hover:bg-red-700 h-9 rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm">
                     Cancel Order
                   </AlertDialogAction>
