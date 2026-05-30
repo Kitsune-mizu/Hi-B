@@ -53,7 +53,7 @@ export default async function OrderDetailPage({
     data: { user: authUser },
   } = await supabase.auth.getUser();
 
-  const { data: order } = await supabase
+  const { data: order, error } = await supabase
     .from("orders")
     .select(
       `
@@ -72,7 +72,7 @@ export default async function OrderDetailPage({
         id,
         quantity,
         price,
-        products (id, name, slug, image_url)
+        product_id
       )
     `,
     )
@@ -80,12 +80,38 @@ export default async function OrderDetailPage({
     .eq("user_id", authUser!.id)
     .single();
 
-  if (!order) {
+  if (error || !order) {
+    console.error("Order fetch error:", error);
     notFound();
   }
 
-  const currentStepIndex = statusSteps.indexOf(order.status);
-  const canCancel = ["pending", "confirmed"].includes(order.status);
+  // Fetch product details separately for each order item
+  const orderItemsWithProducts = await Promise.all(
+    (order.order_items || []).map(async (item: any) => {
+      if (!item.product_id) return item;
+      
+      const { data: product } = await supabase
+        .from("products")
+        .select("id, name, slug, image_url, description, brand, category")
+        .eq("id", item.product_id)
+        .single();
+      
+      return {
+        ...item,
+        products: product ? [product] : []
+      };
+    })
+  );
+
+  const orderWithItems = {
+    ...order,
+    order_items: orderItemsWithProducts
+  };
+
+  console.log("Order with items:", JSON.stringify(orderWithItems, null, 2));
+
+  const currentStepIndex = statusSteps.indexOf(orderWithItems.status);
+  const canCancel = ["pending", "confirmed"].includes(orderWithItems.status);
 
   return (
     <div>
@@ -99,23 +125,23 @@ export default async function OrderDetailPage({
 
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-xl font-mono font-black text-slate-900 tracking-tight">Order #{order.order_number || order.id.slice(0, 8).toUpperCase()}</h1>
+          <h1 className="text-xl font-mono font-black text-slate-900 tracking-tight">Order #{orderWithItems.order_number || orderWithItems.id.slice(0, 8).toUpperCase()}</h1>
           <p className="text-xs font-medium text-slate-400 mt-0.5">
-            {formatDate(order.created_at)}
+            {formatDate(orderWithItems.created_at)}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Badge
             variant="outline"
-            className={`rounded-lg border px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide shadow-none ${statusColors[order.status] || ""}`}
+            className={`rounded-lg border px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide shadow-none ${statusColors[orderWithItems.status] || ""}`}
           >
-            {statusLabels[order.status] || order.status}
+            {statusLabels[orderWithItems.status] || orderWithItems.status}
           </Badge>
         </div>
       </div>
 
       {/* Order Progress */}
-      {order.status !== "cancelled" && (
+      {orderWithItems.status !== "cancelled" && (
         <Card className="mb-6 border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between relative px-2">
@@ -164,65 +190,103 @@ export default async function OrderDetailPage({
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {order.order_items.map(
-                  (item: {
-                    id: string;
-                    quantity: number;
-                    price: number;
-                    products: {
-                      id: string;
-                      name: string;
-                      slug: string;
-                      image_url: string | null;
-                    }[];
-                  }) => {
-                    const product = item.products?.[0];
-                    if (!product) return null;
-
-                    return (
-                      <div key={item.id} className="flex gap-4 items-center">
-                        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-slate-50 border border-slate-100">
-                          {product.image_url ? (
-                            <Image
-                              src={product.image_url}
-                              alt={product.name}
-                              fill
-                              className="object-cover"
-                              sizes="64px"
-                            />
-                          ) : (
-                            <div className="flex h-full items-center justify-center text-slate-300 text-xs font-bold select-none">
-                              光
+              {!orderWithItems.order_items || orderWithItems.order_items.length === 0 ? (
+                <div className="text-center py-8">
+                  <p className="text-sm font-medium text-slate-400">No order items found</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {orderWithItems.order_items.map(
+                    (item: any) => {
+                      const product = item.products?.[0];
+                      if (!product) {
+                        return (
+                          <div key={item.id} className="flex gap-4 p-4 bg-slate-50/40 rounded-xl border border-slate-100">
+                            <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-white border border-slate-200">
+                              <div className="flex h-full items-center justify-center text-slate-300 text-xs font-bold select-none">
+                                光
+                              </div>
                             </div>
-                          )}
+                            <div className="flex-1 min-w-0">
+                              <p className="font-semibold text-sm text-slate-800 line-clamp-1 leading-snug">
+                                Product not found
+                              </p>
+                              <p className="text-xs font-medium text-slate-500 mt-2">
+                                Qty: {item.quantity} x {formatPrice(item.price)}
+                              </p>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <p className="text-sm font-bold text-slate-900">
+                                {formatPrice(item.price * item.quantity)}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <div key={item.id} className="flex gap-4 p-4 bg-slate-50/40 rounded-xl border border-slate-100">
+                          <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-white border border-slate-200">
+                            {product.image_url ? (
+                              <Image
+                                src={product.image_url}
+                                alt={product.name}
+                                fill
+                                className="object-cover"
+                                sizes="80px"
+                              />
+                            ) : (
+                              <div className="flex h-full items-center justify-center text-slate-300 text-xs font-bold select-none">
+                                光
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <Link
+                              href={`/products/${product.slug}`}
+                              className="font-semibold text-sm text-slate-800 hover:text-slate-600 transition-colors line-clamp-1 leading-snug"
+                            >
+                              {product.name}
+                            </Link>
+                            <div className="flex items-center gap-2 mt-1">
+                              {product.brand && (
+                                <span className="text-[10px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                                  {product.brand}
+                                </span>
+                              )}
+                              {product.category && (
+                                <span className="text-[10px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                                  {product.category}
+                                </span>
+                              )}
+                            </div>
+                            {product.description && (
+                              <p className="text-xs text-slate-400 mt-1.5 line-clamp-2 leading-relaxed">
+                                {product.description}
+                              </p>
+                            )}
+                            <p className="text-xs font-medium text-slate-500 mt-2">
+                              Qty: {item.quantity} x {formatPrice(item.price)}
+                            </p>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <p className="text-sm font-bold text-slate-900">
+                              {formatPrice(item.price * item.quantity)}
+                            </p>
+                          </div>
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <Link
-                            href={`/products/${product.slug}`}
-                            className="font-semibold text-sm text-slate-800 hover:text-slate-600 transition-colors line-clamp-1 leading-snug"
-                          >
-                            {product.name}
-                          </Link>
-                          <p className="text-xs font-medium text-slate-400 mt-0.5">
-                            Qty: {item.quantity} x {formatPrice(item.price)}
-                          </p>
-                        </div>
-                        <p className="text-sm font-bold text-slate-900 shrink-0">
-                          {formatPrice(item.price * item.quantity)}
-                        </p>
-                      </div>
-                    );
-                  },
-                )}
-              </div>
+                      );
+                    },
+                  )}
+                </div>
+              )}
 
               <Separator className="my-4 bg-slate-100" />
 
               <div className="flex justify-between items-baseline pt-1">
                 <span className="font-black text-xs text-slate-900 uppercase tracking-wider">TOTAL</span>
                 <span className="text-lg font-black text-red-600 tracking-tight">
-                  {formatPrice(order.total_price)}
+                  {formatPrice(orderWithItems.total_price)}
                 </span>
               </div>
             </CardContent>
@@ -242,7 +306,7 @@ export default async function OrderDetailPage({
             </CardHeader>
             <CardContent>
               <p className="text-xs font-medium text-slate-600 whitespace-pre-line leading-relaxed">
-                {order.shipping_address || "Not provided"}
+                {orderWithItems.shipping_address || "Not provided"}
               </p>
             </CardContent>
           </Card>
@@ -258,9 +322,9 @@ export default async function OrderDetailPage({
             </CardHeader>
             <CardContent>
               <p className="text-xs font-bold text-slate-700 capitalize">
-                {order.payment_method === "cod"
+                {orderWithItems.payment_method === "cod"
                   ? "Cash on Delivery"
-                  : order.payment_method || "Not specified"}
+                  : orderWithItems.payment_method || "Not specified"}
               </p>
             </CardContent>
           </Card>
@@ -276,17 +340,17 @@ export default async function OrderDetailPage({
             </CardHeader>
             <CardContent>
               <p className="text-xs font-bold text-slate-700 capitalize">
-                {order.shipping_method || "Standard"} Shipping
+                {orderWithItems.shipping_method || "Standard"} Shipping
               </p>
             </CardContent>
           </Card>
 
           {/* Invoice Display */}
-          <InvoiceDisplay orderId={order.id} orderNumber={order.order_number} />
+          <InvoiceDisplay orderId={orderWithItems.id} orderNumber={orderWithItems.order_number} />
 
           {/* Actions */}
           {canCancel && (
-            <CancelOrderButton orderId={order.id} orderStatus={order.status} />
+            <CancelOrderButton orderId={orderWithItems.id} orderStatus={orderWithItems.status} />
           )}
         </div>
       </div>
