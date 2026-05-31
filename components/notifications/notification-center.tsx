@@ -27,8 +27,12 @@ export function NotificationCenter() {
   const [userId, setUserId] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<string>("customer");
   const [loading, setLoading] = useState(true);
+  const [headerNotifications, setHeaderNotifications] = useState<Notification[]>([]);
 
-  const { notifications, unreadCount } = useRealtimeNotifications(userId);
+  const { notifications } = useRealtimeNotifications(userId);
+
+  // Calculate unread count from header notifications
+  const headerUnreadCount = headerNotifications.filter((n) => !n.read_status).length;
   const { emitDelete, emitClearAll, emitMarkAllRead, subscribe } = useNotificationsSync();
   const supabaseRef = useRef(createClient());
 
@@ -68,16 +72,20 @@ export function NotificationCenter() {
     };
   }, []);
 
+  // Sync realtime notifications to local header state
+  useEffect(() => {
+    setHeaderNotifications(notifications);
+  }, [notifications]);
+
   // Listen for sync events from sidebar
   useEffect(() => {
     const unsubscribe = subscribe((event) => {
       if (event.type === 'mark-all-read') {
         // The useRealtimeNotifications hook will automatically refresh
         // when the database is updated
-      } else if (event.type === 'clear-all') {
-        // The useRealtimeNotifications hook will automatically refresh
-        // when the database is updated
       }
+      // Note: We don't listen to 'clear-all' event because header should not follow sidebar's clear all
+      // Header clear all only clears local display, sidebar clear all deletes from DB
     });
 
     return () => unsubscribe();
@@ -109,6 +117,8 @@ export function NotificationCenter() {
       if (!response.ok) throw new Error("Failed to dismiss notification");
       toast.success("Notification dismissed");
       emitDelete(notificationId);
+      // Also remove from local header state
+      setHeaderNotifications((prev) => prev.filter((n) => n.id !== notificationId));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Error");
     }
@@ -116,7 +126,7 @@ export function NotificationCenter() {
 
   const handleMarkAllAsRead = async () => {
     try {
-      const unreadNotifications = notifications.filter((n) => !n.read_status);
+      const unreadNotifications = headerNotifications.filter((n) => !n.read_status);
       const results = await Promise.all(
         unreadNotifications.map((n) =>
           fetch(`/api/notifications/${n.id}`, {
@@ -138,25 +148,9 @@ export function NotificationCenter() {
   };
 
   const handleClearAll = async () => {
-    try {
-      const results = await Promise.all(
-        notifications.map((n) =>
-          fetch(`/api/notifications/${n.id}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ read_status: true }),
-          }),
-        ),
-      );
-
-      const hasFailed = results.some((r) => !r.ok);
-      if (hasFailed) throw new Error("Some notifications failed to dismiss");
-
-      toast.success("All notifications dismissed");
-      // Don't emit clear-all event - header clear all only marks as read, doesn't delete from DB
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to dismiss notifications");
-    }
+    // Clear all notifications from header display only (no database operation)
+    setHeaderNotifications([]);
+    toast.success("All notifications cleared from header");
   };
 
   return (
@@ -170,7 +164,7 @@ export function NotificationCenter() {
         aria-label="Open notifications"
       >
         <Bell className="h-5 w-5 text-slate-700" />
-        {unreadCount > 0 && (
+        {headerUnreadCount > 0 && (
           <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-600 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-red-600"></span>
@@ -193,9 +187,9 @@ export function NotificationCenter() {
                   )}
                 </SheetTitle>
               </div>
-              {notifications.length > 0 && (
+              {headerNotifications.length > 0 && (
                 <div className="flex items-center gap-2 pt-0.5">
-                  {unreadCount > 0 && (
+                  {headerUnreadCount > 0 && (
                     <Button
                       variant="outline"
                       size="sm"
@@ -223,9 +217,9 @@ export function NotificationCenter() {
                 <Loader2 className="h-5 w-5 animate-spin text-slate-300" />
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Loading notifications...</p>
               </div>
-            ) : notifications.length > 0 ? (
+            ) : headerNotifications.length > 0 ? (
               <div className="space-y-3 py-4">
-                {notifications.map((notification: Notification) => (
+                {headerNotifications.map((notification: Notification) => (
                   <NotificationItem
                     key={notification.id}
                     notification={notification}
@@ -247,11 +241,11 @@ export function NotificationCenter() {
               </div>
             )}
           </ScrollArea>
-          {notifications.length > 0 && (
+          {headerNotifications.length > 0 && (
             <div className="border-t border-slate-100 pt-4 bg-white flex-shrink-0">
               <span className="text-[10px] font-black text-slate-600 bg-slate-50 border border-slate-100 px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1.5 uppercase tracking-wide">
-                <span className={cn("h-1.5 w-1.5 rounded-full", unreadCount > 0 ? "bg-red-500 animate-pulse" : "bg-emerald-500")} />
-                {unreadCount} remaining unread
+                <span className={cn("h-1.5 w-1.5 rounded-full", headerUnreadCount > 0 ? "bg-red-500 animate-pulse" : "bg-emerald-500")} />
+                {headerUnreadCount} remaining unread
               </span>
             </div>
           )}
