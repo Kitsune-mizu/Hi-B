@@ -331,7 +331,7 @@ export function RealtimeOrdersTable() {
         `/api/admin/orders/${orderId}`,
         {
           method: "DELETE",
-          },
+        },
       );
 
       if (!response.ok) {
@@ -409,10 +409,8 @@ export function RealtimeOrdersTable() {
   };
 
   return (
-    /* PEMBARUAN: Ditambahkan border halus & sudut melengkung rounded-2xl */
     <Card className="shadow-sm border-slate-200/60 rounded-2xl bg-white overflow-hidden select-none">
       <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 bg-slate-50/50 pb-3">
-        {/* PEMBARUAN: Penyesuaian format judul kartu TEXT UPPERCASE / text jepang */}
         <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
           {filterView === "archive" ? (
             <>ARCHIVED ORDERS <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">アーカイブ注文</span></>
@@ -499,12 +497,12 @@ export function RealtimeOrdersTable() {
                     />
                   </TableHead>
                 )}
-                <TableHead className="font-bold text-[10px] uppercase tracking-wider text-slate-400 h-11">Order ID</TableHead>
-                <TableHead className="font-bold text-[10px] uppercase tracking-wider text-slate-400 h-11">Date</TableHead>
-                <TableHead className="font-bold text-[10px] uppercase tracking-wider text-slate-400 h-11">Status</TableHead>
-                <TableHead className="font-bold text-[10px] uppercase tracking-wider text-slate-400 h-11">Total</TableHead>
-                <TableHead className="font-bold text-[10px] uppercase tracking-wider text-slate-400 h-11 max-w-[200px]">Notes</TableHead>
-                <TableHead className="text-right font-bold text-[10px] uppercase tracking-wider text-slate-400 h-11 pr-5">Action</TableHead>
+                <TableHead className="font-bold text-[10px] uppercase tracking-wider text-slate-400 h-11 align-middle">Order ID</TableHead>
+                <TableHead className="font-bold text-[10px] uppercase tracking-wider text-slate-400 h-11 align-middle">Date</TableHead>
+                <TableHead className="font-bold text-[10px] uppercase tracking-wider text-slate-400 h-11 align-middle">Status</TableHead>
+                <TableHead className="font-bold text-[10px] uppercase tracking-wider text-slate-400 h-11 align-middle">Total</TableHead>
+                <TableHead className="font-bold text-[10px] uppercase tracking-wider text-slate-400 h-11 max-w-[200px] align-middle">Notes</TableHead>
+                <TableHead className="text-right font-bold text-[10px] uppercase tracking-wider text-slate-400 h-11 pr-5 align-middle">Action</TableHead>
               </TableRow>
             </TableHeader>
 
@@ -512,41 +510,52 @@ export function RealtimeOrdersTable() {
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <TableRow key={i} className="border-b border-slate-50">
-                    {filterView === "archive" && <TableCell className="text-center"><Skeleton className="h-4 w-4 rounded" /></TableCell>}
-                    <TableCell><div className="space-y-1.5"><Skeleton className="h-4 w-24 rounded" /><Skeleton className="h-3 w-16 rounded" /></div></TableCell>
-                    <TableCell><Skeleton className="h-4 w-20 rounded" /></TableCell>
-                    <TableCell><Skeleton className="h-5 w-28 rounded" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-16 rounded" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-24 rounded" /></TableCell>
-                    <TableCell className="text-right pr-5"><Skeleton className="h-7 w-20 ml-auto rounded-xl" /></TableCell>
+                    {filterView === "archive" && (
+                      <TableCell className="text-center align-middle h-16">
+                        <Skeleton className="h-4 w-4 rounded mx-auto" />
+                      </TableCell>
+                    )}
+                    <TableCell className="align-middle h-16">
+                      <div className="space-y-1.5">
+                        <Skeleton className="h-4 w-24 rounded" />
+                        <Skeleton className="h-3 w-16 rounded" />
+                      </div>
+                    </TableCell>
+                    <TableCell className="align-middle h-16"><Skeleton className="h-4 w-20 rounded" /></TableCell>
+                    <TableCell className="align-middle h-16"><Skeleton className="h-5 w-28 rounded" /></TableCell>
+                    <TableCell className="align-middle h-16"><Skeleton className="h-4 w-16 rounded" /></TableCell>
+                    <TableCell className="align-middle h-16"><Skeleton className="h-4 w-24 rounded" /></TableCell>
+                    <TableCell className="text-right pr-5 align-middle h-16"><Skeleton className="h-7 w-20 ml-auto rounded-xl" /></TableCell>
                   </TableRow>
                 ))
               ) : filteredOrders.length > 0 ? (
                 filteredOrders.map((order: any) => (
                   <TableRow key={order.id} className="border-b border-slate-50 hover:bg-slate-50/40 transition-colors">
                     {filterView === "archive" && (
-                      <TableCell className="text-center">
-                        <Checkbox
-                          checked={selectedForDelete.has(order.id)}
-                          onCheckedChange={() => toggleSelectOrder(order.id)}
-                          className="rounded-md border-slate-300 data-[state=checked]:bg-slate-900 data-[state=checked]:border-slate-900"
-                        />
+                      <TableCell className="text-center align-middle h-16">
+                        <div className="flex items-center justify-center">
+                          <Checkbox
+                            checked={selectedForDelete.has(order.id)}
+                            onCheckedChange={() => toggleSelectOrder(order.id)}
+                            className="rounded-md border-slate-300 data-[state=checked]:bg-slate-900 data-[state=checked]:border-slate-900"
+                          />
+                        </div>
                       </TableCell>
                     )}
-                    <TableCell className="py-3.5">
-                      <div className="font-bold text-sm text-slate-800">{order.order_number || "N/A"}</div>
-                      <div className="font-mono text-[10px] font-medium text-slate-400 mt-0.5">#{order.id.slice(0, 8).toUpperCase()}</div>
+                    <TableCell className="py-3 align-middle h-16">
+                      <div className="font-bold text-sm text-slate-800 leading-none">{order.order_number || "N/A"}</div>
+                      <div className="font-mono text-[10px] font-medium text-slate-400 mt-1 leading-none">#{order.id.slice(0, 8).toUpperCase()}</div>
                     </TableCell>
 
-                    <TableCell className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                    <TableCell className="text-xs font-semibold text-slate-500 uppercase tracking-wide align-middle h-16">
                       {new Date(order.created_at).toLocaleDateString(undefined, { 
                         year: 'numeric', month: 'short', day: 'numeric' 
                       })}
                     </TableCell>
 
-                    <TableCell>
+                    <TableCell className="align-middle h-16">
                       <Badge
-                        className={`text-[9px] font-black uppercase tracking-wider rounded px-1.5 py-0.5 border shadow-none select-none ${statusColors[order.status] || ""}`}
+                        className={`text-[9px] font-black uppercase tracking-wider rounded px-1.5 py-0.5 border shadow-none select-none inline-flex items-center ${statusColors[order.status] || ""}`}
                         variant="outline"
                       >
                         <span>{order.status.replace("_", " ")}</span>
@@ -556,62 +565,60 @@ export function RealtimeOrdersTable() {
                       </Badge>
                     </TableCell>
 
-                    <TableCell className="text-xs font-bold text-slate-800 font-mono">
+                    <TableCell className="text-xs font-bold text-slate-800 font-mono align-middle h-16">
                       {formatPrice(order.total_price)}
                     </TableCell>
 
-                    <TableCell className="max-w-[200px] truncate text-xs font-medium text-slate-400">
+                    <TableCell className="max-w-[200px] truncate text-xs font-medium text-slate-400 align-middle h-16">
                       {order.notes || <span className="text-slate-200">—</span>}
                     </TableCell>
 
-                    <TableCell className="text-right pr-5">
+                    <TableCell className="text-right pr-5 align-middle h-16">
                       {filterView === "archive" ? (
                         <Button
                           size="sm"
                           variant="outline"
                           onClick={() => openDetailModal(order)}
-                          className="border-slate-200 text-[10px] font-bold uppercase tracking-wider h-8 rounded-xl px-3 shadow-none hover:bg-slate-900 hover:text-white hover:border-slate-900 transition-all"
+                          className="border-slate-200 text-[10px] font-bold uppercase tracking-wider h-8 rounded-xl px-3 shadow-none hover:bg-slate-900 hover:text-white hover:border-slate-900 transition-all inline-flex items-center"
                         >
                           View Details
                         </Button>
                       ) : order.status === "canceled_request" ? (
-                        <div className="flex flex-col sm:flex-row items-end sm:items-center justify-end gap-1.5">
+                        <div className="flex items-center justify-end gap-1.5">
                           <Button
                             size="sm"
                             variant="secondary"
                             onClick={() => openDetailModal(order)}
-                            className="bg-slate-100 text-slate-700 hover:bg-slate-200 text-[10px] font-bold uppercase tracking-wider h-7 rounded-lg px-2.5 shadow-none transition-all"
+                            className="bg-slate-100 text-slate-700 hover:bg-slate-200 text-[10px] font-bold uppercase tracking-wider h-7 rounded-lg px-2.5 shadow-none transition-all inline-flex items-center"
                           >
                             Review
                           </Button>
-                          <div className="flex gap-1.5">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => openRejectDialog(order)}
-                              disabled={processing === order.id}
-                              className="border-slate-200 text-slate-500 text-[10px] font-bold uppercase tracking-wider h-7 rounded-lg px-2.5 shadow-none hover:bg-slate-50 transition-all"
-                            >
-                              Reject
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="destructive"
-                              onClick={() => openApproveDialog(order)}
-                              disabled={processing === order.id}
-                              className="bg-red-600 text-white hover:bg-red-700 text-[10px] font-bold uppercase tracking-wider h-7 rounded-lg px-2.5 shadow-sm transition-all"
-                            >
-                              Approve
-                            </Button>
-                          </div>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openRejectDialog(order)}
+                            disabled={processing === order.id}
+                            className="border-slate-200 text-slate-500 text-[10px] font-bold uppercase tracking-wider h-7 rounded-lg px-2.5 shadow-none hover:bg-slate-50 transition-all inline-flex items-center"
+                          >
+                            Reject
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => openApproveDialog(order)}
+                            disabled={processing === order.id}
+                            className="bg-red-600 text-white hover:bg-red-700 text-[10px] font-bold uppercase tracking-wider h-7 rounded-lg px-2.5 shadow-sm transition-all inline-flex items-center"
+                          >
+                            Approve
+                          </Button>
                         </div>
                       ) : (
-                        <div className="flex flex-row items-center justify-end gap-2">
+                        <div className="flex items-center justify-end gap-2">
                           <Button
                             size="sm"
                             variant="ghost"
                             onClick={() => openDetailModal(order)}
-                            className="text-[10px] font-bold uppercase tracking-wider h-8 rounded-xl px-3 font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50/60 transition-all"
+                            className="text-[10px] font-bold uppercase tracking-wider h-8 rounded-xl px-3 text-blue-600 hover:text-blue-700 hover:bg-blue-50/60 transition-all inline-flex items-center"
                           >
                             Details
                           </Button>
@@ -623,7 +630,7 @@ export function RealtimeOrdersTable() {
                               ["delivered", "cancelled", "canceled_request"].includes(order.status)
                             }
                           >
-                            <SelectTrigger className="w-32 h-8 text-[11px] font-bold uppercase tracking-wider rounded-xl border-slate-200 text-slate-700 focus:ring-1 focus:ring-slate-400 shadow-none">
+                            <SelectTrigger className="w-32 h-8 text-[11px] font-bold uppercase tracking-wider rounded-xl border-slate-200 text-slate-700 focus:ring-1 focus:ring-slate-400 shadow-none inline-flex items-center justify-between">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent className="rounded-xl border-slate-200 shadow-lg">
@@ -647,7 +654,7 @@ export function RealtimeOrdersTable() {
                 <TableRow>
                   <TableCell
                     colSpan={7}
-                    className="h-36 text-center text-xs font-bold uppercase tracking-wider text-slate-400 bg-slate-50/10"
+                    className="h-36 text-center text-xs font-bold uppercase tracking-wider text-slate-400 bg-slate-50/10 align-middle"
                   >
                     No orders found.
                   </TableCell>
@@ -673,7 +680,6 @@ export function RealtimeOrdersTable() {
             {activeDialog === "approve_request" && (
               <>
                 <AlertDialogHeader>
-                  {/* Format judul TEXT UPPERCASE / text jepang */}
                   <AlertDialogTitle className="text-base font-black text-slate-900 tracking-tight flex items-center uppercase">
                     APPROVE CANCEL REQUEST <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">キャンセル承認</span>
                   </AlertDialogTitle>
@@ -773,7 +779,6 @@ export function RealtimeOrdersTable() {
                   </div>
                 </div>
                 <AlertDialogFooter className="gap-2.5 pt-2">
-                  {/* MODIFIKASI: Ditambahkan hover:text-black agar warna teks menjadi hitam saat di-hover */}
                   <AlertDialogCancel className="border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-black h-9 rounded-xl text-xs font-bold uppercase tracking-wider shadow-none">Back</AlertDialogCancel>
                   <AlertDialogAction onClick={confirmDialog} className="bg-red-600 text-white hover:bg-red-700 h-9 rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm">
                     Cancel Order
