@@ -46,7 +46,8 @@ export function useRealtimeOrders(options?: UseRealtimeOptions) {
             carrier,
             tracking_number,
             shipping_address,
-            invoice_url
+            invoice_url,
+            notes
           `)
           .order("created_at", { ascending: false })
           .limit(100);

@@ -561,7 +561,7 @@ export function RealtimeOrdersTable() {
                     </TableCell>
 
                     <TableCell className="max-w-[200px] truncate text-xs font-medium text-slate-400">
-                      {getCancelReasonText(order.cancel_reason) || <span className="text-slate-200">—</span>}
+                      {order.notes || <span className="text-slate-200">—</span>}
                     </TableCell>
 
                     <TableCell className="text-right pr-5">
