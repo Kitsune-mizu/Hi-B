@@ -16,6 +16,7 @@ import {
 import { LogoutButton } from "@/components/auth/logout-button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
+import { useNotificationsSync } from "@/lib/hooks/use-notifications-sync";
 
 interface AccountSidebarProps {
   user: {
@@ -36,8 +37,9 @@ const menuItems = [
 export function AccountSidebar({ user }: AccountSidebarProps) {
   const pathname = usePathname();
   const [unreadCount, setUnreadCount] = useState(0);
+  const { subscribe } = useNotificationsSync();
 
-  useEffect(() => { 
+  useEffect(() => {
     if (!user?.id) {
       setUnreadCount(0);
       return;
@@ -69,6 +71,28 @@ export function AccountSidebar({ user }: AccountSidebarProps) {
       active = false;
     };
   }, [user?.id]);
+
+  // Listen for notification sync events to update unread count
+  useEffect(() => {
+    const unsubscribe = subscribe((event) => {
+      if (event.type === 'mark-all-read' || event.type === 'clear-all') {
+        // Refresh unread count when all notifications are marked as read or cleared
+        if (!user?.id) return;
+        
+        const supabase = createClient();
+        supabase
+          .from("notifications")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", user.id)
+          .eq("read_status", false)
+          .then(({ count }) => {
+            setUnreadCount(count || 0);
+          });
+      }
+    });
+
+    return () => unsubscribe();
+  }, [subscribe, user?.id]);
 
   return (
     <div className="border-slate-200/60 shadow-sm rounded-2xl bg-white p-4 select-none">

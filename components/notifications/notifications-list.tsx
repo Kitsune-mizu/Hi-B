@@ -65,7 +65,7 @@ export function NotificationsList() {
   const [isPending, startTransition] = useTransition();
   const [unreadCount, setUnreadCount] = useState(0);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
-  const { subscribe } = useNotificationsSync();
+  const { subscribe, emitMarkAllRead } = useNotificationsSync();
 
   const fetchNotifications = useCallback(async () => {
     try {
@@ -102,6 +102,13 @@ export function NotificationsList() {
         });
       } else if (event.type === 'clear-all') {
         setNotifications([]);
+        setUnreadCount(0);
+      } else if (event.type === 'mark-all-read') {
+        // Sync with header when header marks all as read
+        const now = new Date().toISOString();
+        setNotifications((prev) =>
+          prev.map((n) => ({ ...n, read_status: true, read_at: now })),
+        );
         setUnreadCount(0);
       }
     });
@@ -172,6 +179,7 @@ export function NotificationsList() {
           );
           setUnreadCount(0);
           toast.success("All notifications marked as read");
+          emitMarkAllRead();
         } else {
           toast.error(result.error || "Failed to mark all as read");
         }

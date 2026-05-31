@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useNotificationsSync } from "@/lib/hooks/use-notifications-sync";
+import { createClient } from "@/lib/supabase/client";
 
 const navItems = [
   { icon: LayoutDashboard, label: "Dashboard", jp: "管理画面", href: "/admin/dashboard" },
@@ -29,6 +31,7 @@ export function AdminSidebar() {
   const pathname = usePathname();
   const [cancelledCount, setCancelledCount] = useState<number | null>(null);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState<number | null>(null);
+  const { subscribe } = useNotificationsSync();
 
   useEffect(() => {
     let mounted = true;
@@ -47,6 +50,30 @@ export function AdminSidebar() {
     fetchStats();
     return () => { mounted = false; };
   }, []);
+
+  // Listen for notification sync events to update unread count
+  useEffect(() => {
+    const unsubscribe = subscribe((event) => {
+      if (event.type === 'mark-all-read' || event.type === 'clear-all') {
+        // Refresh unread count when all notifications are marked as read or cleared
+        const supabase = createClient();
+        supabase.auth.getUser().then(({ data: { user } }) => {
+          if (!user) return;
+          
+          supabase
+            .from("notifications")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", user.id)
+            .eq("read_status", false)
+            .then(({ count }) => {
+              setUnreadNotificationsCount(count || 0);
+            });
+        });
+      }
+    });
+
+    return () => unsubscribe();
+  }, [subscribe]);
 
   return (
     <aside className="w-64 flex-shrink-0 border-r border-slate-200 bg-white flex flex-col sticky top-16 h-[calc(100vh-4rem)]">
@@ -92,7 +119,7 @@ export function AdminSidebar() {
                   </span>
                 )}
 
-                {item.href === "/admin/notifications" && unreadNotificationsCount ? (
+                {item.href === "/admin/notifications" && unreadNotificationsCount && unreadNotificationsCount > 0 ? (
                   <span className={cn("h-2 w-2 rounded-full", isActive ? "bg-red-500" : "bg-red-600")} />
                 ) : null}
               </Button>

@@ -3,7 +3,7 @@
 import { useEffect, useCallback } from 'react';
 
 // Simple event emitter for notification updates
-type NotificationEvent = 'delete' | 'clear-all' | 'mark-read' | 'mark-unread';
+type NotificationEvent = 'delete' | 'clear-all' | 'mark-read' | 'mark-unread' | 'mark-all-read';
 
 interface NotificationUpdateEvent {
   type: NotificationEvent;
@@ -41,10 +41,15 @@ export function useNotificationsSync() {
     notificationEmitter.emit({ type: 'clear-all' });
   }, []);
 
+  const emitMarkAllRead = useCallback(() => {
+    notificationEmitter.emit({ type: 'mark-all-read' });
+  }, []);
+
   return {
     subscribe,
     emitDelete,
     emitClearAll,
+    emitMarkAllRead,
   };
 }
 
@@ -52,4 +57,5 @@ export function useNotificationsSync() {
 export const notificationSync = {
   emitDelete: (id: string) => notificationEmitter.emit({ type: 'delete', notificationId: id }),
   emitClearAll: () => notificationEmitter.emit({ type: 'clear-all' }),
+  emitMarkAllRead: () => notificationEmitter.emit({ type: 'mark-all-read' }),
 };

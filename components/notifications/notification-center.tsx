@@ -29,7 +29,7 @@ export function NotificationCenter() {
   const [loading, setLoading] = useState(true);
 
   const { notifications, unreadCount } = useRealtimeNotifications(userId);
-  const { emitDelete, emitClearAll } = useNotificationsSync();
+  const { emitDelete, emitClearAll, emitMarkAllRead, subscribe } = useNotificationsSync();
   const supabaseRef = useRef(createClient());
 
   useEffect(() => {
@@ -67,6 +67,21 @@ export function NotificationCenter() {
       mounted = false;
     };
   }, []);
+
+  // Listen for sync events from sidebar
+  useEffect(() => {
+    const unsubscribe = subscribe((event) => {
+      if (event.type === 'mark-all-read') {
+        // The useRealtimeNotifications hook will automatically refresh
+        // when the database is updated
+      } else if (event.type === 'clear-all') {
+        // The useRealtimeNotifications hook will automatically refresh
+        // when the database is updated
+      }
+    });
+
+    return () => unsubscribe();
+  }, [subscribe]);
 
   const handleMarkAsRead = async (notificationId: string, isRead: boolean) => {
     try {
@@ -116,6 +131,7 @@ export function NotificationCenter() {
       if (hasFailed) throw new Error("Some notifications failed to update");
 
       toast.success("All notifications marked as read");
+      emitMarkAllRead();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to mark all as read");
     }
@@ -137,7 +153,7 @@ export function NotificationCenter() {
       if (hasFailed) throw new Error("Some notifications failed to dismiss");
 
       toast.success("All notifications dismissed");
-      emitClearAll();
+      // Don't emit clear-all event - header clear all only marks as read, doesn't delete from DB
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to dismiss notifications");
     }
