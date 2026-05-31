@@ -28,6 +28,7 @@ export function NotificationCenter() {
   const [userRole, setUserRole] = useState<string>("customer");
   const [loading, setLoading] = useState(true);
   const [headerNotifications, setHeaderNotifications] = useState<Notification[]>([]);
+  const [clearedNotificationIds, setClearedNotificationIds] = useState<Set<string>>(new Set());
 
   const { notifications } = useRealtimeNotifications(userId);
 
@@ -54,6 +55,14 @@ export function NotificationCenter() {
             user?.role ||
             "customer",
         );
+
+        // Load cleared notification IDs from localStorage
+        if (user?.id) {
+          const stored = localStorage.getItem(`cleared-notifications-${user.id}`);
+          if (stored) {
+            setClearedNotificationIds(new Set(JSON.parse(stored)));
+          }
+        }
       } catch (error) {
         if (mounted) {
           console.error("Error fetching user:", error);
@@ -72,10 +81,11 @@ export function NotificationCenter() {
     };
   }, []);
 
-  // Sync realtime notifications to local header state
+  // Sync realtime notifications to local header state, filtering out cleared ones
   useEffect(() => {
-    setHeaderNotifications(notifications);
-  }, [notifications]);
+    const filtered = notifications.filter((n) => !clearedNotificationIds.has(n.id));
+    setHeaderNotifications(filtered);
+  }, [notifications, clearedNotificationIds]);
 
   // Listen for sync events from sidebar
   useEffect(() => {
@@ -83,13 +93,19 @@ export function NotificationCenter() {
       if (event.type === 'mark-all-read') {
         // The useRealtimeNotifications hook will automatically refresh
         // when the database is updated
+      } else if (event.type === 'clear-all') {
+        // Clear the localStorage when sidebar clears all (notifications are permanently deleted)
+        if (userId) {
+          localStorage.removeItem(`cleared-notifications-${userId}`);
+          setClearedNotificationIds(new Set());
+        }
       }
-      // Note: We don't listen to 'clear-all' event because header should not follow sidebar's clear all
+      // Note: We don't listen to 'clear-all' event for header display update because header should not follow sidebar's clear all
       // Header clear all only clears local display, sidebar clear all deletes from DB
     });
 
     return () => unsubscribe();
-  }, [subscribe]);
+  }, [subscribe, userId]);
 
   const handleMarkAsRead = async (notificationId: string, isRead: boolean) => {
     try {
@@ -117,8 +133,20 @@ export function NotificationCenter() {
       if (!response.ok) throw new Error("Failed to dismiss notification");
       toast.success("Notification dismissed");
       emitDelete(notificationId);
-      // Also remove from local header state
+      // Also remove from local header state and add to cleared list
       setHeaderNotifications((prev) => prev.filter((n) => n.id !== notificationId));
+      
+      // Add to cleared list to persist after reload
+      const newClearedIds = new Set(clearedNotificationIds);
+      newClearedIds.add(notificationId);
+      setClearedNotificationIds(newClearedIds);
+
+      if (userId) {
+        localStorage.setItem(
+          `cleared-notifications-${userId}`,
+          JSON.stringify(Array.from(newClearedIds))
+        );
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Error");
     }
@@ -149,6 +177,18 @@ export function NotificationCenter() {
 
   const handleClearAll = async () => {
     // Clear all notifications from header display only (no database operation)
+    // Store cleared IDs in localStorage to persist after reload
+    const newClearedIds = new Set(clearedNotificationIds);
+    headerNotifications.forEach((n) => newClearedIds.add(n.id));
+    setClearedNotificationIds(newClearedIds);
+
+    if (userId) {
+      localStorage.setItem(
+        `cleared-notifications-${userId}`,
+        JSON.stringify(Array.from(newClearedIds))
+      );
+    }
+
     setHeaderNotifications([]);
     toast.success("All notifications cleared from header");
   };
