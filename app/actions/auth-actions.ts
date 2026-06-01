@@ -457,7 +457,7 @@ export async function signUpUser(
     }
 
     // Log signup attempt
-    await logAuthActivity(email, "signup_attempt", {
+    await logAuthActivity(email, "verification_attempt", {
       userId: data.user.id,
     });
 

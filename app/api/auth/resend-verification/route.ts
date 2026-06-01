@@ -37,8 +37,9 @@ export async function POST(request: NextRequest) {
       console.error("Resend verification error:", error);
       
       // Log the resend attempt
-      await logAuthActivity(email, "resend_verification_failed", {
+      await logAuthActivity(email, "verification_failure", {
         errorMessage: error.message,
+        action: "resend",
       });
 
       return NextResponse.json(
@@ -48,7 +49,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Log successful resend
-    await logAuthActivity(email, "resend_verification_success", {
+    await logAuthActivity(email, "verification_success", {
+      action: "resend",
       timestamp: new Date().toISOString(),
     });
 
