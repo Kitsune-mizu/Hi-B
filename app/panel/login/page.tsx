@@ -9,6 +9,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { signInUser } from "@/app/actions/auth-actions";
 
 export default function AdminPanelLoginPage() {
   const router = useRouter();
@@ -33,54 +34,22 @@ export default function AdminPanelLoginPage() {
 
     try {
       const supabase = createClient();
+      // Use centralized server action to authenticate and enforce verification
+      const result = await signInUser(email, password, 'admin');
 
-      const { data, error } =
-        await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-
-      console.log("[Panel Login] Auth Result:", {
-        data,
-        error,
-      });
-
-      if (error || !data.user) {
-        setErrorMessage("Invalid email or password");
+      if (!result.success) {
+        setErrorMessage(result.error || 'Invalid email or password');
         setIsLoading(false);
+        // If redirect provided, navigate (e.g., to verify page)
+        if (result.redirectTo) {
+          setTimeout(() => router.push(result.redirectTo!), 800);
+        }
         return;
       }
 
-      const {
-        data: profile,
-        error: profileError,
-      } = await supabase
-        .from("users")
-        .select("*")
-        .eq("id", data.user.id)
-        .single();
-
-      console.log("[Panel Login] Profile:", {
-        profile,
-        profileError,
-      });
-
-      if (profileError || profile?.role !== "admin") {
-        await supabase.auth.signOut();
-
-        setErrorMessage(
-          "You are not authorized to access admin panel. Redirecting to customer login..."
-        );
-
-        setIsLoading(false);
-
-        setTimeout(() => {
-          router.push("/auth/login?error=unauthorized");
-        }, 2000);
-
-        return;
-      }
-
+      // Success — redirect to admin dashboard
+      router.push(result.redirectTo || '/admin/dashboard');
+      window.location.href = result.redirectTo || '/admin/dashboard';
       // Dispatch event to force auth context to update immediately
       window.dispatchEvent(new CustomEvent('auth:force-refresh'));
 

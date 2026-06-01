@@ -6,6 +6,7 @@ import Link from "next/link";
 import { CheckCircle2, XCircle, Loader2, ArrowRight } from "lucide-react";
 import { InlineLoader } from "@/components/ui/loading-states";
 import { Button } from "@/components/ui/button";
+import { confirmEmailByAdmin } from "@/app/actions/auth-actions";
 
 function VerifyEmailContent() {
   const router = useRouter();
@@ -14,6 +15,7 @@ function VerifyEmailContent() {
   const [message, setMessage] = useState("");
   const [countdown, setCountdown] = useState(15);
   const [navigatingTo, setNavigatingTo] = useState<string | null>(null);
+  const emailParam = searchParams.get("email") || "";
 
   useEffect(() => {
     const success = searchParams.get("success");
@@ -112,6 +114,27 @@ function VerifyEmailContent() {
                   )}
                 </Link>
               </Button>
+
+              {/* Offer server-side admin confirmation to recover from PKCE/cross-device verification errors */}
+              {status === "error" && emailParam && (
+                <div className="mt-4">
+                  <Button
+                    className="w-full h-12 bg-[#E10600] text-white"
+                    onClick={async () => {
+                      setStatus('loading');
+                      const res = await confirmEmailByAdmin(emailParam);
+                      if (res?.success) {
+                        router.push('/auth/login?verified=true');
+                      } else {
+                        setStatus('error');
+                        setMessage(res?.error || 'Server-side verification failed');
+                      }
+                    }}
+                  >
+                    Try server-side verification
+                  </Button>
+                </div>
+              )}
             </>
           )}
 

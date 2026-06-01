@@ -172,8 +172,8 @@ function LoginForm() {
 
           {error === "unverified" && (
             <div className="mb-6 bg-amber-50 border border-amber-200 p-4 text-sm text-amber-800">
-              Account not verified. Please check your email and click the verification link. 
-              Note: The link is only valid for 5 minutes.
+              Account not verified. Please check your email and click the verification link.
+              If the link expires (after ~5 minutes) the unverified account will be removed and you will need to sign up again.
             </div>
           )}
 

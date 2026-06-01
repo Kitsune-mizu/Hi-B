@@ -21,6 +21,9 @@ do $$
 begin
   -- Check if cron extension is properly loaded
   if not exists (select 1 from pg_extension where extname = 'pg_cron') then
+    -- In hosted Supabase environments pg_cron may not be enabled by default.
+    -- If cron is unavailable, consider enabling it via your DB settings
+    -- or run this cleanup as a scheduled Edge Function instead.
     raise notice 'pg_cron extension not found, please enable it in Supabase';
   end if;
 end $$;
@@ -43,6 +46,8 @@ declare
   v_start        timestamp := now();
   v_warned_count bigint    := 0;
   v_deleted_count bigint   := 0;
+  v_deleted_public bigint  := 0;
+  v_deleted_auth   bigint  := 0;
 begin
   -- ── 1. Warn users who have been unverified for 4–5 minutes ──────────────
   insert into public.verification_logs (user_id, email, status, created_at)
@@ -81,14 +86,21 @@ begin
   where au.email_confirmed_at is null
     and au.created_at < now() - interval '5 minutes'
     and not exists (
-      select 1 from public.users pu
+      select 1
+      from public.users pu
       where pu.id = au.id
         and pu.role = 'admin'
+    )
+    and not exists (
+      select 1
+      from public.verification_logs vl
+      where vl.user_id = au.id
+        and vl.status = 'deleted_unverified'
     );
 
   -- ── 3. Delete from public.users first (if exists) ───────────────────────
-  delete from public.users
-  where id in (
+  delete from public.users u
+  where u.id in (
     select au.id
     from auth.users au
     where au.email_confirmed_at is null
@@ -100,17 +112,24 @@ begin
       )
   );
 
+  get diagnostics v_deleted_public = row_count;
+
   -- ── 4. Delete from auth.users ───────────────────────────────────────────
-  delete from auth.users
-  where email_confirmed_at is null
-    and created_at < now() - interval '5 minutes'
+  delete from auth.users au
+  where au.email_confirmed_at is null
+    and au.created_at < now() - interval '5 minutes'
     and not exists (
       select 1 from public.users pu
-      where pu.id = auth.users.id
+      where pu.id = au.id
         and pu.role = 'admin'
     );
 
-  get diagnostics v_deleted_count = row_count;
+  get diagnostics v_deleted_auth = row_count;
+
+  v_deleted_count := greatest(
+    coalesce(v_deleted_public, 0),
+    coalesce(v_deleted_auth, 0)
+  );
 
   return query
   select

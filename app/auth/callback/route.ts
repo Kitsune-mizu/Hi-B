@@ -26,9 +26,17 @@ export async function GET(request: Request) {
         errorMessage: error.message,
       });
 
+      // Detect PKCE/code verifier errors and provide a clearer, non-sensitive message
+      const errMsg = (error.message || '').toLowerCase();
       const errorUrl = new URL(`${origin}/auth/verify-email`);
-      errorUrl.searchParams.set("error", "verification_failed");
-      errorUrl.searchParams.set("error_description", error.message);
+
+      if (errMsg.includes('pkce') || errMsg.includes('code verifier') || errMsg.includes('code_verifier')) {
+        errorUrl.searchParams.set("error", "verification_failed");
+        errorUrl.searchParams.set("error_description", "Verification failed: link was opened on a different device. Please open the link in the original browser or request a new verification email.");
+      } else {
+        errorUrl.searchParams.set("error", "verification_failed");
+        errorUrl.searchParams.set("error_description", error.message);
+      }
 
       return NextResponse.redirect(errorUrl.toString());
     }

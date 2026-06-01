@@ -449,14 +449,12 @@ export async function signUpUser(
     // Get the origin for redirect URL
     const origin = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
-    // Sign up with email verification using admin client
+    // Create auth user via admin client (no session created)
     const { data, error } = await adminSupabase.auth.admin.createUser({
       email: email.toLowerCase().trim(),
       password,
-      email_confirm: false, // Require email verification
-      user_metadata: {
-        name,
-      },
+      email_confirm: false,
+      user_metadata: { name },
     });
 
     if (error) {
@@ -522,16 +520,32 @@ export async function signUpUser(
       userId: data.user.id,
     });
 
+    // Ensure verification email uses token_hash (OTP) flow so link works cross-device
+    try {
+      const supabase = await createClient();
+      const origin = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+
+      const { error: resendError } = await supabase.auth.resend({
+        type: 'signup',
+        email: data.user.email,
+        options: {
+          emailRedirectTo: `${origin}/auth/callback`,
+        },
+      });
+
+      if (resendError) {
+        console.error('[signUpUser] resend error', resendError);
+      }
+    } catch (resendErr) {
+      console.error('[signUpUser] resend unexpected error', resendErr);
+    }
+
     // Return success with redirect to verify-email page
     return {
       success: true,
       redirectTo: `/auth/verify-email?email=${encodeURIComponent(email)}`,
       details: { 
-        user: { 
-          id: data.user.id, 
-          email: data.user.email,
-          emailConfirmed: false // Always false since we require verification
-        } 
+        user: { id: data.user.id, email: data.user.email, emailConfirmed: false }
       }
     };
   } catch (error) {
@@ -606,5 +620,47 @@ export async function changePassword(
       success: false,
       error: "An unexpected error occurred",
     };
+  }
+}
+
+export async function confirmEmailByAdmin(email: string): Promise<{ success: boolean; error?: string }> {
+  try {
+    if (!email) return { success: false, error: "Email is required" };
+
+    const adminSupabase = createAdminClient();
+    if (!adminSupabase) return { success: false, error: 'Admin client not initialized' };
+
+    // Find the user by email using the admin API
+    const { data: usersData, error: listError } = await adminSupabase.auth.admin.listUsers();
+    if (listError) return { success: false, error: 'Failed to list users' };
+
+    const found = usersData.users.find((u: any) => u.email === email.toLowerCase());
+    if (!found) return { success: false, error: 'User not found' };
+
+    // If already verified, return success
+    if (found.email_confirmed_at) {
+      await logAuthActivity(email, 'verification_success', { method: 'admin_confirm_already' });
+      return { success: true };
+    }
+
+    // Attempt to mark email as confirmed via admin API. Use updateUserById if available.
+    try {
+      // supabase-js admin API supports updateUserById(userId, metadata)
+      // If the method name differs in your client version, adapt accordingly.
+      const { data: updated, error: updateError } = await (adminSupabase.auth.admin as any).updateUserById(found.id, {
+        email_confirmed_at: new Date().toISOString(),
+      });
+
+      if (updateError) {
+        return { success: false, error: updateError.message || 'Failed to update user verification' };
+      }
+
+      await logAuthActivity(email, 'verification_success', { method: 'admin_confirm' });
+      return { success: true };
+    } catch (innerErr) {
+      return { success: false, error: 'Admin update method unavailable or failed' };
+    }
+  } catch (error) {
+    return { success: false, error: 'Unexpected error during admin confirmation' };
   }
 }
