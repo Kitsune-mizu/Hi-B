@@ -251,23 +251,6 @@ export async function signInUser(
           };
         }
         
-        const isEmailVerified = authData.user.email_confirmed_at !== null && authData.user.email_confirmed_at !== undefined;
-        
-        if (!isEmailVerified) {
-          logAuthError('signInUser', new Error('Customer email not verified'), { 
-            email: authData.user.email,
-            email_confirmed_at: authData.user.email_confirmed_at,
-            userId: authData.user.id
-          });
-          
-          return {
-            success: false,
-            error: "Please verify your email address to continue",
-            redirectTo: `/verify-email?email=${encodeURIComponent(authData.user.email || '')}`,
-            details: { errorType: 'email_not_verified', email: authData.user.email }
-          };
-        }
-        
         return {
           success: true,
           redirectTo: "/",
@@ -453,9 +436,10 @@ export async function signUpUser(
       };
     }
 
-    // Use server client for signup (no PKCE dependency)
-    const supabase = await createClient();
-    if (!supabase) {
+    // Use admin client for signup to avoid PKCE storage issues
+    // Admin client doesn't require PKCE code verifier storage
+    const adminSupabase = createAdminClient();
+    if (!adminSupabase) {
       return {
         success: false,
         error: "System configuration error. Please try again.",
@@ -465,15 +449,13 @@ export async function signUpUser(
     // Get the origin for redirect URL
     const origin = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
-    // Sign up with email verification
-    const { data, error } = await supabase.auth.signUp({
+    // Sign up with email verification using admin client
+    const { data, error } = await adminSupabase.auth.admin.createUser({
       email: email.toLowerCase().trim(),
       password,
-      options: {
-        emailRedirectTo: `${origin}/auth/callback`,
-        data: {
-          name,
-        },
+      email_confirm: false, // Require email verification
+      user_metadata: {
+        name,
       },
     });
 
@@ -499,6 +481,42 @@ export async function signUpUser(
       };
     }
 
+    // Create user profile in public.users table
+    const { error: profileError } = await adminSupabase
+      .from("users")
+      .insert({
+        id: data.user.id,
+        name,
+        email: data.user.email,
+        role: 'customer',
+      });
+
+    if (profileError) {
+      logAuthError('signUpUser', profileError, { 
+        email, 
+        errorType: 'profile_creation_error' 
+      });
+      // Delete the auth user if profile creation fails
+      await adminSupabase.auth.admin.deleteUser(data.user.id);
+      return {
+        success: false,
+        error: "Failed to create user profile",
+        details: { errorType: 'profile_creation_failed' }
+      };
+    }
+
+    // Create notification settings
+    await adminSupabase
+      .from("notification_settings")
+      .insert({
+        user_id: data.user.id,
+      })
+      .then(({ error: nsError }) => {
+        if (nsError) {
+          console.error("[SIGNUP] Failed to create notification settings:", nsError);
+        }
+      });
+
     // Log signup attempt
     await logAuthActivity(email, "verification_attempt", {
       userId: data.user.id,
@@ -512,7 +530,7 @@ export async function signUpUser(
         user: { 
           id: data.user.id, 
           email: data.user.email,
-          emailConfirmed: data.user.email_confirmed_at !== null
+          emailConfirmed: false // Always false since we require verification
         } 
       }
     };

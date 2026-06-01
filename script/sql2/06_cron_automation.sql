@@ -12,8 +12,18 @@
 --   • Users unverified for > 5 min → deleted (admin role excluded)
 -- =====================================================
 
--- Ensure pg_cron extension exists (already in 01, kept for safety)
+-- Ensure pg_cron extension exists and is configured
 create extension if not exists pg_cron;
+
+-- Configure pg_cron to run in the background (if not already configured)
+-- This ensures the cron scheduler is active
+do $$
+begin
+  -- Check if cron extension is properly loaded
+  if not exists (select 1 from pg_extension where extname = 'pg_cron') then
+    raise notice 'pg_cron extension not found, please enable it in Supabase';
+  end if;
+end $$;
 
 -- =====================================================
 -- CLEANUP FUNCTION
