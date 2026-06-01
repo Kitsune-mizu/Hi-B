@@ -29,12 +29,16 @@ function VerifyEmailContent() {
     if (success) {
       setStatus("success");
       setMessage("Email successfully verified! Redirecting to login...");
+      // Clear localStorage on success
+      localStorage.removeItem(`verification_start_${email}`);
       setTimeout(() => {
         router.push("/auth/login?verified=true");
       }, 2000);
     } else if (error === "expired") {
       setStatus("expired");
       setMessage(errorDescription || "Verification link has expired. Please sign up again.");
+      // Clear localStorage on expired
+      localStorage.removeItem(`verification_start_${email}`);
     } else if (error) {
       setStatus("failed");
       setMessage(errorDescription || "Email verification failed. Please try again.");
@@ -44,6 +48,24 @@ function VerifyEmailContent() {
       setIsResending(false);
       setStatus("pending");
       setMessage(`Waiting for email verification for ${email}. Open the link in your email.`);
+      
+      // Check if we have a stored start time
+      const storedStart = localStorage.getItem(`verification_start_${email}`);
+      if (storedStart) {
+        const startTime = parseInt(storedStart, 10);
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        const remaining = 300 - elapsed;
+        if (remaining > 0) {
+          setTimeRemaining(remaining);
+        } else {
+          setStatus("expired");
+          setMessage("Verification time has run out. Please sign up again.");
+          localStorage.removeItem(`verification_start_${email}`);
+        }
+      } else {
+        // Store the current time as start time
+        localStorage.setItem(`verification_start_${email}`, Date.now().toString());
+      }
     }
   }, [success, error, errorDescription, email, router]);
 
@@ -57,6 +79,10 @@ function VerifyEmailContent() {
           setStatus("expired");
           setMessage("Verification time has run out. Please sign up again.");
           clearInterval(timer);
+          // Clear localStorage on expired
+          if (email) {
+            localStorage.removeItem(`verification_start_${email}`);
+          }
           return 0;
         }
         return prev - 1;
@@ -64,7 +90,7 @@ function VerifyEmailContent() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [status]);
+  }, [status, email]);
 
   const handleResendEmail = async () => {
     if (!email) {
@@ -84,6 +110,8 @@ function VerifyEmailContent() {
       if (response.ok) {
         toast.success("Verification email has been resent");
         setTimeRemaining(300); // Reset 5 minute timer
+        // Reset localStorage start time
+        localStorage.setItem(`verification_start_${email}`, Date.now().toString());
       } else {
         toast.error("Failed to resend email");
       }

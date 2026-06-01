@@ -114,7 +114,7 @@ export async function signInUser(
       };
     }
 
-    // OPTIMASI: Gunakan admin client langsung untuk bypass RLS dengan performa maksimal
+    // Step 1.5: Check email verification using admin client for accurate verification status
     const adminSupabase = createAdminClient();
     if (!adminSupabase) {
       logAuthError('signInUser', new Error('Admin client not initialized'), { context });
@@ -123,6 +123,49 @@ export async function signInUser(
         success: false,
         error: "Database configuration error",
         details: { errorType: 'admin_client_error' }
+      };
+    }
+
+    // Get fresh user data from auth to check verification status
+    const { data: { users }, error: listError } = await adminSupabase.auth.admin.listUsers();
+    if (listError) {
+      logAuthError('signInUser', listError, { context, errorType: 'list_users_error' });
+      await supabase.auth.signOut();
+      return {
+        success: false,
+        error: "Failed to verify user status",
+        details: { errorType: 'user_list_failed' }
+      };
+    }
+
+    const freshUser = users.find((u: any) => u.id === authData.user.id);
+    if (!freshUser) {
+      await supabase.auth.signOut();
+      return {
+        success: false,
+        error: "User not found",
+        details: { errorType: 'user_not_found' }
+      };
+    }
+
+    // Check if email is verified
+    const isEmailVerified = freshUser.email_confirmed_at !== null && freshUser.email_confirmed_at !== undefined;
+    
+    if (!isEmailVerified) {
+      logAuthError('signInUser', new Error('Email not verified'), { 
+        email: freshUser.email,
+        email_confirmed_at: freshUser.email_confirmed_at,
+        userId: freshUser.id,
+        context
+      });
+      
+      await supabase.auth.signOut();
+      
+      return {
+        success: false,
+        error: "Please verify your email address to continue. Check your inbox for the verification link.",
+        redirectTo: `/auth/verify-email?email=${encodeURIComponent(freshUser.email || '')}`,
+        details: { errorType: 'email_not_verified', email: freshUser.email }
       };
     }
     
@@ -420,7 +463,16 @@ export async function signUpUser(
     }
 
     // Get the origin for redirect URL
-    const origin = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    const origin = process.env.NEXT_PUBLIC_APP_URL;
+
+    if (!origin) {
+      console.error("NEXT_PUBLIC_APP_URL is missing");
+
+      return NextResponse.json(
+        { error: "Server configuration error" },
+        { status: 500 }
+      );
+    }
 
     // Sign up with email verification
     const { data, error } = await supabase.auth.signUp({

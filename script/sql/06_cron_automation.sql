@@ -76,7 +76,21 @@ begin
         and pu.role = 'admin'
     );
 
-  -- ── 3. Delete unverified users ───────────────────────────────────────────
+  -- ── 3. Delete from public.users first (if exists) ───────────────────────
+  delete from public.users
+  where id in (
+    select au.id
+    from auth.users au
+    where au.email_confirmed_at is null
+      and au.created_at < now() - interval '5 minutes'
+      and not exists (
+        select 1 from public.users pu
+        where pu.id = au.id
+          and pu.role = 'admin'
+      )
+  );
+
+  -- ── 4. Delete from auth.users ───────────────────────────────────────────
   delete from auth.users
   where email_confirmed_at is null
     and created_at < now() - interval '5 minutes'
