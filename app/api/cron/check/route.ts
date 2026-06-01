@@ -14,7 +14,7 @@ export async function GET() {
 
     return NextResponse.json({
       success: true,
-      note: 'Run the following SQL in Supabase SQL editor to check pg_cron:\nselect * from pg_extension where extname = ''pg_cron'';\nselect * from cron.job where jobname = ''cleanup-unverified-users'';'
+      note: `Run the following SQL in Supabase SQL editor to check pg_cron:\nselect * from pg_extension where extname = 'pg_cron';\nselect * from cron.job where jobname = 'cleanup-unverified-users';`
     });
   } catch (error) {
     return NextResponse.json({ success: false, error: 'Unexpected error', details: String(error) }, { status: 500 });
