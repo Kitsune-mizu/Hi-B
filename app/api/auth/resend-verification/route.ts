@@ -7,15 +7,37 @@ export async function POST(request: NextRequest) {
   try {
     const { email } = await request.json();
 
-    if (!email) {
+    if (!email || typeof email !== "string") {
       return NextResponse.json(
         { error: "Email is required" },
         { status: 400 }
       );
     }
 
-    // Check if user exists using admin client
+    const normalizedEmail = email.toLowerCase().trim();
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailRegex.test(normalizedEmail)) {
+      return NextResponse.json(
+        { error: "Invalid email address" },
+        { status: 400 }
+      );
+    }
+
+    const origin = process.env.NEXT_PUBLIC_APP_URL;
+
+    if (!origin) {
+      console.error("NEXT_PUBLIC_APP_URL is missing");
+
+      return NextResponse.json(
+        { error: "Server configuration error" },
+        { status: 500 }
+      );
+    }
+
     const adminSupabase = createAdminClient();
+
     if (!adminSupabase) {
       return NextResponse.json(
         { error: "Database configuration error" },
@@ -23,31 +45,49 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { data: users, error: usersError } = await adminSupabase.auth.admin.listUsers();
+    const { data: users, error: usersError } =
+      await adminSupabase.auth.admin.listUsers();
+
     if (usersError) {
+      console.error("Failed to check user status:", usersError);
+
       return NextResponse.json(
-        { error: "Failed to check user status" },
+        { error: "Unable to process request" },
         { status: 500 }
       );
     }
 
-    const user = users.users.find((u: any) => u.email === email.toLowerCase().trim());
+    const user = users.users.find(
+      (u: any) => u.email?.toLowerCase() === normalizedEmail
+    );
+
+    // Anti-enumeration:
+    // Selalu return sukses walaupun email tidak ditemukan
     if (!user) {
       return NextResponse.json(
-        { error: "No account found with this email address. Please sign up first." },
-        { status: 404 }
+        {
+          success: true,
+          message:
+            "If an account exists and requires verification, a verification email has been sent.",
+        },
+        { status: 200 }
       );
     }
 
-    // Check if user is already verified
+    // Jika sudah verified, tetap return sukses agar tidak membocorkan status akun
     if (user.email_confirmed_at) {
       return NextResponse.json(
-        { error: "This email has already been verified. Please log in." },
-        { status: 400 }
+        {
+          success: true,
+          message:
+            "If an account exists and requires verification, a verification email has been sent.",
+        },
+        { status: 200 }
       );
     }
 
     const supabase = await createClient();
+
     if (!supabase) {
       return NextResponse.json(
         { error: "Database configuration error" },
@@ -55,17 +95,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Get the origin for redirect URL
-    const origin = process.env.NEXT_PUBLIC_APP_URL;
-
-    if (!origin) {
-      throw new Error("NEXT_PUBLIC_APP_URL is missing");
-    }
-
-    // Resend verification email using Supabase's built-in function
     const { error } = await supabase.auth.resend({
-      type: 'signup',
-      email: email.toLowerCase().trim(),
+      type: "signup",
+      email: normalizedEmail,
       options: {
         emailRedirectTo: `${origin}/auth/callback`,
       },
@@ -73,31 +105,39 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       console.error("Resend verification error:", error);
-      
-      // Log the resend attempt
-      await logAuthActivity(email, "verification_failure", {
-        errorMessage: error.message,
+
+      await logAuthActivity(normalizedEmail, "verification_failure", {
         action: "resend",
+        errorMessage: error.message,
       });
 
+      // Jangan expose error detail ke client
       return NextResponse.json(
-        { error: error.message || "Failed to resend verification email" },
-        { status: 400 }
+        {
+          success: true,
+          message:
+            "If an account exists and requires verification, a verification email has been sent.",
+        },
+        { status: 200 }
       );
     }
 
-    // Log successful resend
-    await logAuthActivity(email, "verification_success", {
+    await logAuthActivity(normalizedEmail, "verification_success", {
       action: "resend",
       timestamp: new Date().toISOString(),
     });
 
     return NextResponse.json(
-      { success: true, message: "Verification email sent" },
+      {
+        success: true,
+        message:
+          "If an account exists and requires verification, a verification email has been sent.",
+      },
       { status: 200 }
     );
   } catch (err) {
     console.error("Resend verification error:", err);
+
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }
