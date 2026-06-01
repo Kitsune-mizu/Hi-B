@@ -7,7 +7,7 @@ export async function GET() {
     if (!admin) return NextResponse.json({ success: false, error: 'Admin client not initialized' }, { status: 500 });
 
     // Check pg_cron extension
-    const { data: extData, error: extErr } = await admin.rpc('pg_extension', {} as any).catch(() => ({ data: null, error: 'rpc not available' }));
+    const { data: extData, error: extErr } = await admin.rpc('pg_extension', {} as any);
 
     // Fallback raw query using FROM: use .from('pg_extension') - PostgREST may not expose pg_catalog, so use SQL via rpc if available
     // As a conservative approach, attempt a simple query via admin.rpc('sql', ...) is not available here — return guidance for manual SQL instead
