@@ -479,13 +479,15 @@ export async function signUpUser(
       };
     }
 
+    const userEmail = data.user.email ?? email.toLowerCase().trim();
+
     // Create user profile in public.users table
     const { error: profileError } = await adminSupabase
       .from("users")
       .insert({
         id: data.user.id,
         name,
-        email: data.user.email,
+        email: userEmail,
         role: 'customer',
       });
 
@@ -527,7 +529,7 @@ export async function signUpUser(
 
       const { error: resendError } = await supabase.auth.resend({
         type: 'signup',
-        email: data.user.email,
+        email: userEmail,
         options: {
           emailRedirectTo: `${origin}/auth/callback`,
         },
@@ -545,7 +547,7 @@ export async function signUpUser(
       success: true,
       redirectTo: `/auth/verify-email?email=${encodeURIComponent(email)}`,
       details: { 
-        user: { id: data.user.id, email: data.user.email, emailConfirmed: false }
+        user: { id: data.user.id, email: userEmail, emailConfirmed: false }
       }
     };
   } catch (error) {
