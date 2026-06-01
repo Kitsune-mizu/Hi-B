@@ -3,9 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
+import { signUpUser } from "@/app/actions/auth-actions";
 import { cleanupUnverifiedUser } from "@/app/actions/auth-cleanup";
-import { logAuthActivity } from "@/app/actions/auth-validation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,39 +38,14 @@ export default function SignUpPage() {
       // Step 1: Cleanup any expired unverified account with the same email
       await cleanupUnverifiedUser(email);
 
-      // Step 2: Proceed with sign up
-      const supabase = createClient();
-      if (!supabase) {
-        toast.error("System configuration error. Please try again.");
-        setIsLoading(false);
-        return;
-      }
-      
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          // Disable Supabase's automatic email sending if you want full control,
-          // but for this implementation we'll let it create the user and then
-          // we'll send our custom verification token email.
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
-          data: {
-            name,
-          },
-        },
-      });
+      // Step 2: Proceed with sign up using server action
+      const result = await signUpUser(email, password, name);
 
-      if (error) {
-        toast.error(error.message);
-      } else if (data.user) {
-        await logAuthActivity(email, "verification_attempt", {
-          userId: data.user.id,
-          userAgent: window.navigator.userAgent,
-        });
-
+      if (result.error) {
+        toast.error(result.error);
+      } else if (result.success && result.redirectTo) {
         toast.success("Registration successful. Check your email for the 5-minute confirmation link.");
-        // Redirect to verify-email page with email parameter so user can see waiting status
-        router.push(`/auth/verify-email?email=${encodeURIComponent(email)}`);
+        router.push(result.redirectTo);
       }
     } catch (err) {
       console.error("Signup error:", err);

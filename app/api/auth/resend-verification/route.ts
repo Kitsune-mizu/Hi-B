@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { logAuthActivity } from "@/app/actions/auth-validation";
 
 export async function POST(request: NextRequest) {
   try {
@@ -20,22 +21,36 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Get the origin for redirect URL
+    const origin = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+
     // Resend verification email using Supabase's built-in function
     const { error } = await supabase.auth.resend({
       type: 'signup',
       email: email.toLowerCase().trim(),
       options: {
-        emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/auth/callback`,
+        emailRedirectTo: `${origin}/auth/callback`,
       },
     });
 
     if (error) {
       console.error("Resend verification error:", error);
+      
+      // Log the resend attempt
+      await logAuthActivity(email, "resend_verification_failed", {
+        errorMessage: error.message,
+      });
+
       return NextResponse.json(
         { error: error.message || "Failed to resend verification email" },
         { status: 400 }
       );
     }
+
+    // Log successful resend
+    await logAuthActivity(email, "resend_verification_success", {
+      timestamp: new Date().toISOString(),
+    });
 
     return NextResponse.json(
       { success: true, message: "Verification email sent" },

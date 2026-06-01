@@ -5,9 +5,8 @@ import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Loader2, CheckCircle, XCircle, Clock } from "lucide-react";
-  import { InlineLoader } from "@/components/ui/loading-states";
+import { InlineLoader } from "@/components/ui/loading-states";
 import { toast } from "sonner";
-import { checkVerificationStatus } from "@/app/actions/auth-actions";
 
 function VerifyEmailContent() {
   const router = useRouter();
@@ -15,9 +14,7 @@ function VerifyEmailContent() {
   
   const [status, setStatus] = useState<"pending" | "success" | "failed" | "expired" | "loading">("loading");
   const [message, setMessage] = useState("");
-  const [isPolling, setIsPolling] = useState(false);
   const [timeRemaining, setTimeRemaining] = useState(300); // 5 minutes
-  const [pollCount, setPollCount] = useState(0);
   const [navigatingTo, setNavigatingTo] = useState<string | null>(null);
   const [isResending, setIsResending] = useState(false);
   
@@ -31,9 +28,9 @@ function VerifyEmailContent() {
   useEffect(() => {
     if (success) {
       setStatus("success");
-      setMessage("Email successfully verified! Redirecting to home...");
+      setMessage("Email successfully verified! Redirecting to login...");
       setTimeout(() => {
-        router.push("/");
+        router.push("/auth/login?verified=true");
       }, 2000);
     } else if (error === "expired") {
       setStatus("expired");
@@ -41,63 +38,41 @@ function VerifyEmailContent() {
     } else if (error) {
       setStatus("failed");
       setMessage(errorDescription || "Email verification failed. Please try again.");
-    setIsResending(true);
+      setIsResending(true);
     } else if (email) {
-      // User has unverified email - start polling
+      // User has unverified email - show waiting state
       setIsResending(false);
-      setIsPolling(true);
       setStatus("pending");
       setMessage(`Waiting for email verification for ${email}. Open the link in your email.`);
     }
   }, [success, error, errorDescription, email, router]);
 
-  // Polling to check verification status
+  // Countdown timer
   useEffect(() => {
-    if (!isPolling || status !== "pending") return;
+    if (status !== "pending") return;
 
-    const pollInterval = setInterval(async () => {
-      setPollCount((prev) => prev + 1);
-      
-      try {
-        const result = await checkVerificationStatus(email || "");
-        
-        if (result.verified) {
-          setStatus("success");
-          setMessage("Email verified! Redirecting to home...");
-          setIsPolling(false);
-      setIsResending(false);
-          clearInterval(pollInterval);
-          
-          // Auto redirect after 2 seconds
-          setTimeout(() => {
-            router.push("/");
-          }, 2000);
-        }
-      } catch (err) {
-        console.error("Polling error:", err);
-      }
-
-      // Update countdown
+    const timer = setInterval(() => {
       setTimeRemaining((prev) => {
         if (prev <= 0) {
           setStatus("expired");
           setMessage("Verification time has run out. Please sign up again.");
-          setIsPolling(false);
-          clearInterval(pollInterval);
+          clearInterval(timer);
           return 0;
         }
-        return prev - 5; // Poll every 5 seconds
+        return prev - 1;
       });
-    }, 5000); // Poll every 5 seconds
+    }, 1000);
 
-    return () => clearInterval(pollInterval);
-  }, [isPolling, status, email, router]);
+    return () => clearInterval(timer);
+  }, [status]);
 
   const handleResendEmail = async () => {
     if (!email) {
       toast.error("Email not found");
       return;
     }
+    
+    setIsResending(true);
     
     try {
       const response = await fetch("/api/auth/resend-verification", {
@@ -115,6 +90,8 @@ function VerifyEmailContent() {
     } catch (err) {
       console.error("Resend error:", err);
       toast.error("An error occurred");
+    } finally {
+      setIsResending(false);
     }
   };
 
@@ -211,9 +188,6 @@ function VerifyEmailContent() {
               <p className="text-sm text-neutral-500">
                 Time remaining: <span className="font-semibold">{Math.floor(timeRemaining / 60)}:{String(timeRemaining % 60).padStart(2, '0')}</span>
               </p>
-              <p className="text-xs text-neutral-400 mt-2">
-                Polling every 5 seconds... ({pollCount} checks)
-              </p>
             </div>
           )}
 
@@ -255,7 +229,7 @@ function VerifyEmailContent() {
 
             {status === "success" && (
               <p className="text-sm text-center text-muted-foreground">
-                Redirecting to home...
+                Redirecting to login...
               </p>
             )}
 
@@ -340,7 +314,7 @@ function VerifyEmailContent() {
                 <>
                   Open the verification link from the email we sent. The link is valid for 5 minutes.
                   <br />
-                  Verification can be done from any device.
+                  After verification, you'll be redirected to the login page to sign in.
                 </>
               )}
               {status === "expired" && (

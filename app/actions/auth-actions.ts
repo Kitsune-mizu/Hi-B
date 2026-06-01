@@ -388,6 +388,101 @@ export async function checkVerificationStatus(email: string): Promise<{
   }
 }
 
+export async function signUpUser(
+  email: string,
+  password: string,
+  name: string,
+  redirectTo?: string
+): Promise<AuthResult> {
+  try {
+    // Input validation
+    if (!email || !password || !name) {
+      return {
+        success: false,
+        error: "Email, password, and name are required",
+      };
+    }
+
+    if (password.length < 6) {
+      return {
+        success: false,
+        error: "Password must be at least 6 characters",
+      };
+    }
+
+    // Use server client for signup (no PKCE dependency)
+    const supabase = await createClient();
+    if (!supabase) {
+      return {
+        success: false,
+        error: "System configuration error. Please try again.",
+      };
+    }
+
+    // Get the origin for redirect URL
+    const origin = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+
+    // Sign up with email verification
+    const { data, error } = await supabase.auth.signUp({
+      email: email.toLowerCase().trim(),
+      password,
+      options: {
+        emailRedirectTo: `${origin}/auth/callback`,
+        data: {
+          name,
+        },
+      },
+    });
+
+    if (error) {
+      logAuthError('signUpUser', error, { 
+        email: email.toLowerCase(),
+        errorType: 'signup_error'
+      });
+      
+      return {
+        success: false,
+        error: error.message || "Signup failed",
+        details: { errorType: 'signup_failed', serializedError: serializeError(error) }
+      };
+    }
+
+    if (!data.user) {
+      logAuthError('signUpUser', new Error('No user data returned'), { email });
+      return {
+        success: false,
+        error: "Signup failed - no user data",
+        details: { errorType: 'no_user_data' }
+      };
+    }
+
+    // Log signup attempt
+    await logAuthActivity(email, "signup_attempt", {
+      userId: data.user.id,
+    });
+
+    // Return success with redirect to verify-email page
+    return {
+      success: true,
+      redirectTo: `/auth/verify-email?email=${encodeURIComponent(email)}`,
+      details: { 
+        user: { 
+          id: data.user.id, 
+          email: data.user.email,
+          emailConfirmed: data.user.email_confirmed_at !== null
+        } 
+      }
+    };
+  } catch (error) {
+    logAuthError('signUpUser', error, { errorType: 'unexpected_error' });
+    return {
+      success: false,
+      error: "An unexpected error occurred during signup",
+      details: { errorType: 'unexpected_exception', serializedError: serializeError(error) }
+    };
+  }
+}
+
 export async function changePassword(
   newPassword: string
 ): Promise<PasswordChangeResult> {
