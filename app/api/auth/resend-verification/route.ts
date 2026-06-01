@@ -25,16 +25,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const origin = process.env.NEXT_PUBLIC_APP_URL;
-
-    if (!origin) {
-      console.error("NEXT_PUBLIC_APP_URL is missing");
-
-      return NextResponse.json(
-        { error: "Server configuration error" },
-        { status: 500 }
-      );
-    }
+    const origin = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
     const adminSupabase = createAdminClient();
 

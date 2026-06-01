@@ -7,9 +7,10 @@
 -- Idempotent: YES (uses ALTER TABLE IF NOT EXISTS)
 -- =====================================================
 
--- Add image_urls array field to products table
+-- Add image_urls array field and discount_price to products table
 ALTER TABLE public.products 
-ADD COLUMN IF NOT EXISTS image_urls text[];
+ADD COLUMN IF NOT EXISTS image_urls text[],
+ADD COLUMN IF NOT EXISTS discount_price numeric;
 
 -- Migrate existing single image_url to image_urls array
 UPDATE public.products 
@@ -19,6 +20,3 @@ AND (image_urls IS NULL OR array_length(image_urls, 1) IS NULL);
 
 -- Note: We keep image_url for backward compatibility
 -- New code should use image_urls array
-
-ALTER TABLE products
-ADD COLUMN IF NOT EXISTS discount_price numeric;

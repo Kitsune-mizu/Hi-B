@@ -463,16 +463,7 @@ export async function signUpUser(
     }
 
     // Get the origin for redirect URL
-    const origin = process.env.NEXT_PUBLIC_APP_URL;
-
-    if (!origin) {
-      console.error("NEXT_PUBLIC_APP_URL is missing");
-
-      return NextResponse.json(
-        { error: "Server configuration error" },
-        { status: 500 }
-      );
-    }
+    const origin = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
     // Sign up with email verification
     const { data, error } = await supabase.auth.signUp({
