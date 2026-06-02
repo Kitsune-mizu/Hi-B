@@ -563,7 +563,7 @@ export async function signUpUser(
         type: 'signup',
         email: userEmail,
         options: {
-          emailRedirectTo: `${origin}/auth/callback`,
+          emailRedirectTo: `${origin}/auth/callback?email=${encodeURIComponent(userEmail)}`,
         },
       });
 

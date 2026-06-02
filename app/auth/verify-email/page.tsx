@@ -286,21 +286,6 @@ function VerifyEmailContent() {
             {status === "failed" && (
               <>
                 <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={handleResendEmail}
-                  disabled={isResending}
-                >
-                  {isResending ? (
-                    <>
-                      <InlineLoader size="md" />
-                      <span>Resending...</span>
-                    </>
-                  ) : (
-                    "Try Again"
-                  )}
-                </Button>
-                <Button
                   variant="ghost"
                   className="w-full"
                   onClick={handleBackToLogin}

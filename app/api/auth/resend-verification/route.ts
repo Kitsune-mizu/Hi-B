@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
       type: "signup",
       email: normalizedEmail,
       options: {
-        emailRedirectTo: `${origin}/auth/callback`,
+        emailRedirectTo: `${origin}/auth/callback?email=${encodeURIComponent(normalizedEmail)}`,
       },
     });
 
