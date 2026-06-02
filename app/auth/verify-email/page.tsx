@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, CheckCircle, XCircle, Clock } from "lucide-react";
 import { InlineLoader } from "@/components/ui/loading-states";
 import { toast } from "sonner";
+import { checkVerificationStatus } from "@/app/actions/auth-actions";
 
 function VerifyEmailContent() {
   const router = useRouter();
@@ -17,6 +18,7 @@ function VerifyEmailContent() {
   const [timeRemaining, setTimeRemaining] = useState(300); // 5 minutes
   const [navigatingTo, setNavigatingTo] = useState<string | null>(null);
   const [isResending, setIsResending] = useState(false);
+  const [pollAttempts, setPollAttempts] = useState(0);
   
   // Get params from URL
   const success = searchParams.get("success") === "true";
@@ -26,63 +28,105 @@ function VerifyEmailContent() {
 
   // Handle initial state from callback parameters
   useEffect(() => {
+    console.log("[VERIFY-PAGE] Initial state", {
+      success,
+      error,
+      email,
+      hasErrorDescription: !!errorDescription,
+    });
+
     if (success) {
+      console.log("[VERIFY-PAGE] Email verification successful from callback");
       setStatus("success");
       setMessage("Email successfully verified! Redirecting to login...");
-      // Clear localStorage on success
-      localStorage.removeItem(`verification_start_${email}`);
       setTimeout(() => {
+        console.log("[VERIFY-PAGE] Auto-redirecting to login");
         router.push("/auth/login?verified=true");
       }, 2000);
     } else if (error === "expired") {
+      console.log("[VERIFY-PAGE] Email verification expired");
       setStatus("expired");
       setMessage(errorDescription || "Verification link has expired. Please sign up again.");
-      // Clear localStorage on expired
-      localStorage.removeItem(`verification_start_${email}`);
     } else if (error) {
+      console.log("[VERIFY-PAGE] Email verification failed", { error, errorDescription });
       setStatus("failed");
       setMessage(errorDescription || "Email verification failed. Please try again.");
-      setIsResending(true);
     } else if (email) {
       // User has unverified email - show waiting state
-      setIsResending(false);
+      console.log("[VERIFY-PAGE] Showing waiting state for email:", email);
       setStatus("pending");
       setMessage(`Waiting for email verification for ${email}. Open the link in your email.`);
-      
-      // Check if we have a stored start time
-      const storedStart = localStorage.getItem(`verification_start_${email}`);
-      if (storedStart) {
-        const startTime = parseInt(storedStart, 10);
-        const elapsed = Math.floor((Date.now() - startTime) / 1000);
-        const remaining = 300 - elapsed;
-        if (remaining > 0) {
-          setTimeRemaining(remaining);
-        } else {
-          setStatus("expired");
-          setMessage("Verification time has run out. Please sign up again.");
-          localStorage.removeItem(`verification_start_${email}`);
-        }
-      } else {
-        // Store the current time as start time
-        localStorage.setItem(`verification_start_${email}`, Date.now().toString());
-      }
     }
   }, [success, error, errorDescription, email, router]);
 
-  // Countdown timer
+  // Polling timer - check verification status every 3 seconds
+  useEffect(() => {
+    if (status !== "pending" || !email) {
+      console.log("[VERIFY-PAGE] Polling stopped", { status, hasEmail: !!email });
+      return;
+    }
+
+    console.log("[VERIFY-PAGE] Starting verification polling for email:", email);
+
+    const pollInterval = setInterval(async () => {
+      setPollAttempts((prev) => prev + 1);
+      const attempt = pollAttempts + 1;
+
+      console.log("[VERIFY-PAGE] Polling attempt", {
+        attempt,
+        email,
+        timestamp: new Date().toISOString(),
+      });
+
+      try {
+        const result = await checkVerificationStatus(email);
+        
+        console.log("[VERIFY-PAGE] Poll result", {
+          attempt,
+          verified: result.verified,
+          error: result.error,
+        });
+
+        if (result.verified) {
+          console.log("[VERIFY-PAGE] Email verified! (detected via polling)", {
+            email,
+            attempt,
+          });
+
+          setStatus("success");
+          setMessage("Email successfully verified! Redirecting to login...");
+          clearInterval(pollInterval);
+
+          // Auto-redirect after brief delay
+          setTimeout(() => {
+            console.log("[VERIFY-PAGE] Auto-redirecting to login (verified via polling)");
+            router.push("/auth/login?verified=true");
+          }, 1500);
+        }
+      } catch (err) {
+        console.error("[VERIFY-PAGE] Polling error on attempt", { attempt, error: err });
+      }
+    }, 3000); // Poll every 3 seconds
+
+    return () => {
+      console.log("[VERIFY-PAGE] Clearing polling interval");
+      clearInterval(pollInterval);
+    };
+  }, [status, email, pollAttempts]);
+
+  // Countdown timer for showing time remaining
   useEffect(() => {
     if (status !== "pending") return;
+
+    console.log("[VERIFY-PAGE] Starting countdown timer");
 
     const timer = setInterval(() => {
       setTimeRemaining((prev) => {
         if (prev <= 0) {
+          console.log("[VERIFY-PAGE] Verification time expired (5 minutes)");
           setStatus("expired");
           setMessage("Verification time has run out. Please sign up again.");
           clearInterval(timer);
-          // Clear localStorage on expired
-          if (email) {
-            localStorage.removeItem(`verification_start_${email}`);
-          }
           return 0;
         }
         return prev - 1;
@@ -90,14 +134,16 @@ function VerifyEmailContent() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [status, email]);
+  }, [status]);
 
   const handleResendEmail = async () => {
     if (!email) {
+      console.error("[VERIFY-PAGE] Resend clicked but email not available");
       toast.error("Email not found");
       return;
     }
     
+    console.log("[VERIFY-PAGE] Resending verification email", { email });
     setIsResending(true);
     
     try {
@@ -108,15 +154,16 @@ function VerifyEmailContent() {
       });
 
       if (response.ok) {
+        console.log("[VERIFY-PAGE] Verification email resent successfully");
         toast.success("Verification email has been resent");
         setTimeRemaining(300); // Reset 5 minute timer
-        // Reset localStorage start time
-        localStorage.setItem(`verification_start_${email}`, Date.now().toString());
+        setPollAttempts(0); // Reset polling attempts
       } else {
+        console.error("[VERIFY-PAGE] Failed to resend email, response status:", response.status);
         toast.error("Failed to resend email");
       }
     } catch (err) {
-      console.error("Resend error:", err);
+      console.error("[VERIFY-PAGE] Resend error:", err);
       toast.error("An error occurred");
     } finally {
       setIsResending(false);
@@ -124,11 +171,13 @@ function VerifyEmailContent() {
   };
 
   const handleBackToLogin = () => {
+    console.log("[VERIFY-PAGE] User clicked back to login");
     setNavigatingTo("/auth/login");
     router.push("/auth/login");
   };
 
   const handleSignUpAgain = () => {
+    console.log("[VERIFY-PAGE] User clicked sign up again");
     setNavigatingTo("/auth/sign-up");
     router.push("/auth/sign-up");
   };
@@ -215,6 +264,9 @@ function VerifyEmailContent() {
             <div className="text-center">
               <p className="text-sm text-neutral-500">
                 Time remaining: <span className="font-semibold">{Math.floor(timeRemaining / 60)}:{String(timeRemaining % 60).padStart(2, '0')}</span>
+              </p>
+              <p className="text-xs text-neutral-400 mt-2">
+                (Checking for verification every 3 seconds)
               </p>
             </div>
           )}
@@ -327,7 +379,7 @@ function VerifyEmailContent() {
                 <>
                   Open the verification link from the email we sent. The link is valid for 5 minutes.
                   <br />
-                  After verification, you'll be redirected to the login page to sign in.
+                  After verification, you'll be automatically redirected to the login page.
                 </>
               )}
               {status === "expired" && (
@@ -342,6 +394,13 @@ function VerifyEmailContent() {
                   Thank you for verifying your email.
                   <br />
                   You can now log in to your account.
+                </>
+              )}
+              {status === "failed" && (
+                <>
+                  Please check the error message above and try again or request a new verification link.
+                  <br />
+                  If this problem persists, please contact support.
                 </>
               )}
             </p>
