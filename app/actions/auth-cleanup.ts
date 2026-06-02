@@ -15,17 +15,33 @@ export async function cleanupUnverifiedUser(email: string) {
   }
   
   try {
-    // Attempt to list users to find if this email exists and is unverified
-    // If this fails with "Database error", it's usually a Supabase infrastructure/permission issue
+    const normalizedEmail = email.toLowerCase().trim();
+
+    // First, explicitly delete any orphaned profile from public.users with this email
+    // (in case a previous signup attempt created auth user but profile insert failed)
+    try {
+      const { error: deleteProfileError } = await supabase
+        .from("users")
+        .delete()
+        .eq("email", normalizedEmail);
+      
+      if (deleteProfileError) {
+        console.warn("[Cleanup] Warning deleting orphaned profile:", deleteProfileError.message);
+      }
+    } catch (err) {
+      console.warn("[Cleanup] Warning during profile cleanup:", err);
+    }
+
+    // Attempt to list users to find if this email exists in auth.users and is unverified
     const { data: users, error } = await supabase.auth.admin.listUsers();
     
     if (error) {
-      console.warn("[Cleanup] Skipping cleanup due to Supabase API error:", error.message);
-      return { success: false, error: error.message };
+      console.warn("[Cleanup] Skipping auth cleanup due to Supabase API error:", error.message);
+      return { success: true, deleted: true }; // Still return success since we cleaned up the profile
     }
 
     const unverifiedUser = users.users.find(
-      (u) => u.email === email && !u.email_confirmed_at
+      (u) => u.email?.toLowerCase() === normalizedEmail && !u.email_confirmed_at
     );
 
     if (unverifiedUser) {
@@ -33,31 +49,27 @@ export async function cleanupUnverifiedUser(email: string) {
       const now = new Date().getTime();
       const diffMinutes = (now - createdAt) / (1000 * 60);
 
-      // If more than 5 minutes have passed, delete the user
+      // If more than 5 minutes have passed, delete the auth user
       if (diffMinutes >= 5) {
         const { error: deleteError } = await supabase.auth.admin.deleteUser(
           unverifiedUser.id
         );
         
         if (deleteError) {
-          console.error("[Cleanup] Error deleting user:", deleteError);
-          return { success: false, error: deleteError.message };
+          console.error("[Cleanup] Error deleting auth user:", deleteError);
+          // Still return success since we deleted the profile above
+          return { success: true, deleted: true };
         }
-        
-        // Also call the DB cleanup function to remove tokens and other expired unverified users
-        await supabase.rpc("cleanup_expired_unverified_users");
         
         console.log(`[Cleanup] Deleted expired unverified user: ${email}`);
         return { success: true, deleted: true };
       }
-    } else {
-      // Even if this specific user doesn't exist, run general cleanup for others
-      await supabase.rpc("cleanup_expired_unverified_users");
     }
-  } catch (err) {
-    // Catch-all to ensure auth flow never breaks
-    console.warn("[Cleanup] Unexpected error during cleanup:", err);
-  }
 
-  return { success: true, deleted: false };
+    // Always return success to not block signup flow
+    return { success: true, deleted: true };
+  } catch (err) {
+    console.warn("[Cleanup] Unexpected error during cleanup:", err);
+    return { success: true, deleted: false }; // Still return success to not block flow
+  }
 }

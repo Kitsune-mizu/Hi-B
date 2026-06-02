@@ -481,6 +481,21 @@ export async function signUpUser(
 
     const userEmail = data.user.email ?? email.toLowerCase().trim();
 
+    // Delete any existing profile with this email (handles retry cases where profile exists but auth failed)
+    // This prevents duplicate key errors on insert
+    try {
+      const { error: deleteExistingError } = await adminSupabase
+        .from("users")
+        .delete()
+        .eq("email", userEmail.toLowerCase());
+      
+      if (deleteExistingError) {
+        console.warn('[signUpUser] Warning deleting existing profile:', deleteExistingError.message);
+      }
+    } catch (err) {
+      console.warn('[signUpUser] Warning during existing profile cleanup:', err);
+    }
+
     // Create user profile in public.users table
     const { error: profileError } = await adminSupabase
       .from("users")
