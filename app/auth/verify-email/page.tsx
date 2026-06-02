@@ -18,7 +18,6 @@ function VerifyEmailContent() {
   const [timeRemaining, setTimeRemaining] = useState(300); // 5 minutes
   const [navigatingTo, setNavigatingTo] = useState<string | null>(null);
   const [isResending, setIsResending] = useState(false);
-  const [pollAttempts, setPollAttempts] = useState(0);
   
   // Get params from URL
   const success = searchParams.get("success") === "true";
@@ -69,28 +68,15 @@ function VerifyEmailContent() {
     console.log("[VERIFY-PAGE] Starting verification polling for email:", email);
 
     const pollInterval = setInterval(async () => {
-      setPollAttempts((prev) => prev + 1);
-      const attempt = pollAttempts + 1;
-
-      console.log("[VERIFY-PAGE] Polling attempt", {
-        attempt,
-        email,
-        timestamp: new Date().toISOString(),
-      });
-
       try {
         const result = await checkVerificationStatus(email);
         
-        console.log("[VERIFY-PAGE] Poll result", {
-          attempt,
-          verified: result.verified,
-          error: result.error,
-        });
+        console.log("[VERIFY-PAGE] Poll result", result);
 
         if (result.verified) {
           console.log("[VERIFY-PAGE] Email verified! (detected via polling)", {
             email,
-            attempt,
+            timestamp: new Date().toISOString(),
           });
 
           setStatus("success");
@@ -104,7 +90,7 @@ function VerifyEmailContent() {
           }, 1500);
         }
       } catch (err) {
-        console.error("[VERIFY-PAGE] Polling error on attempt", { attempt, error: err });
+        console.error("[VERIFY-PAGE] Polling error", err);
       }
     }, 3000); // Poll every 3 seconds
 
@@ -112,7 +98,7 @@ function VerifyEmailContent() {
       console.log("[VERIFY-PAGE] Clearing polling interval");
       clearInterval(pollInterval);
     };
-  }, [status, email, pollAttempts]);
+  }, [status, email, router]);
 
   // Countdown timer for showing time remaining
   useEffect(() => {
@@ -157,7 +143,6 @@ function VerifyEmailContent() {
         console.log("[VERIFY-PAGE] Verification email resent successfully");
         toast.success("Verification email has been resent");
         setTimeRemaining(300); // Reset 5 minute timer
-        setPollAttempts(0); // Reset polling attempts
       } else {
         console.error("[VERIFY-PAGE] Failed to resend email, response status:", response.status);
         toast.error("Failed to resend email");

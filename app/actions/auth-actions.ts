@@ -390,26 +390,43 @@ export async function checkVerificationStatus(email: string): Promise<{
   try {
     if (!email) return { verified: false, error: 'Email is required' };
 
+    const normalizedEmail = email.trim().toLowerCase();
+
     const adminSupabase = createLoggedSupabaseClient(createAdminClient(), 'checkVerificationStatus');
     if (!adminSupabase) return { verified: false, error: 'Database configuration error' };
 
     const { data: users, error: usersError } = await adminSupabase.auth.admin.listUsers();
     if (usersError) return { verified: false, error: 'Failed to check verification status' };
 
-    const user = users.users.find((u: any) => u.email === email.toLowerCase());
-    if (!user) return { verified: false, error: 'User not found' };
+    const user = users.users.find((u: any) => u.email?.toLowerCase() === normalizedEmail);
+    if (!user) {
+      console.log("[CHECK_VERIFICATION]", {
+        email: normalizedEmail,
+        found: false,
+        reason: 'user_not_found',
+      });
+      return { verified: false, error: 'User not found' };
+    }
 
-    const isVerified = user.email_confirmed_at !== null && user.email_confirmed_at !== undefined;
+    const isVerified = !!user.email_confirmed_at;
+    
+    console.log("[CHECK_VERIFICATION]", {
+      email: normalizedEmail,
+      found: true,
+      verified: isVerified,
+      emailConfirmedAt: user.email_confirmed_at,
+    });
     
     if (isVerified) {
       await logAuthActivity(email, 'verification_success', {
         userId: user.id,
-        verifiedAt: new Date().toISOString(),
+        verifiedAt: user.email_confirmed_at,
       });
     }
 
     return { verified: isVerified };
   } catch (error) {
+    console.error("[CHECK_VERIFICATION] Error:", error);
     return { verified: false, error: 'Verification check failed' };
   }
 }
