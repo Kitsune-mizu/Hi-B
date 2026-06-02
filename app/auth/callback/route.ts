@@ -425,5 +425,63 @@ export async function GET(request: Request) {
 
   // Return to error page on failure
   console.log("[CALLBACK] No token_hash or code provided, invalid request");
+  // Before treating as a hard invalid_request, check admin status for the provided email.
+  // This helps when Supabase returns tokens in the URL fragment (client-side) and the
+  // server cannot see them — but the user may already be verified in Supabase.
+  if (emailParam && emailParam !== "unknown") {
+    try {
+      const statusCheck = await checkUserVerificationStatus(emailParam);
+      if (statusCheck && statusCheck.found && statusCheck.verified) {
+        // If account is older than 5 minutes, delete and show expired
+        const createdAt = new Date(statusCheck.createdAt).getTime();
+        const now = new Date().getTime();
+        const diffMinutes = (now - createdAt) / (1000 * 60);
+
+        console.log("[CALLBACK] Final fallback admin check", {
+          email: emailParam,
+          verified: statusCheck.verified,
+          ageMinutes: diffMinutes.toFixed(2),
+        });
+
+        if (diffMinutes > 5) {
+          console.log("[CALLBACK] Fallback: account older than 5 minutes, deleting user");
+          const { createAdminClient } = await import("@/lib/supabase/admin");
+          const adminSupabase = createAdminClient();
+          if (adminSupabase) {
+            const { error: deleteError } = await adminSupabase.auth.admin.deleteUser(statusCheck.userId);
+            if (deleteError) console.error("[CALLBACK] Error deleting expired user (fallback):", deleteError);
+            else console.log("[CALLBACK] Successfully deleted expired user (fallback):", statusCheck.userId);
+          }
+
+          await supabase.auth.signOut();
+
+          await logAuthActivity(emailParam, "verification_failure", {
+            reason: "expired",
+            timeInMinutes: diffMinutes,
+          });
+
+          const expiredUrl = new URL(`${origin}/auth/verify-email`);
+          expiredUrl.searchParams.set("error", "expired");
+          expiredUrl.searchParams.set("error_description", "Verification link expired (5-minute window exceeded). Please sign up again.");
+          expiredUrl.searchParams.set("email", emailParam);
+
+          return NextResponse.redirect(expiredUrl.toString());
+        }
+
+        // Verified and within time window — treat as success
+        console.log("[CALLBACK] Fallback: user already verified, redirecting to login");
+        await logAuthActivity(emailParam, "verification_success", {
+          userId: statusCheck.userId,
+          verifiedAt: statusCheck.emailConfirmedAt,
+          verificationMethod: "fallback_admin_check",
+        });
+
+        return NextResponse.redirect(`${origin}/auth/login?verified=true`);
+      }
+    } catch (err) {
+      console.error("[CALLBACK] Error during final fallback admin check:", err);
+    }
+  }
+
   return NextResponse.redirect(`${origin}/auth/verify-email?error=invalid_request&email=${encodeURIComponent(emailParam)}`);
 }
