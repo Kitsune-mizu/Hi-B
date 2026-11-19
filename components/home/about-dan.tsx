@@ -48,7 +48,7 @@ export function AboutDan() {
               「山はあなたがどれだけ準備しているかを気にしません — しかし私は気にします。」
             </p>
             <p className="text-slate-400 italic text-xs mt-1.5 font-medium tracking-wide">
-              "The mountain does not care how prepared you are — but I do."
+              &quot;The mountain does not care how prepared you are — but I do.&quot;
             </p>
             <footer className="mt-3 text-[10px] text-slate-400 font-bold tracking-widest uppercase flex items-center gap-2">
               <span className="h-px w-4 bg-slate-300" /> HiB Founder

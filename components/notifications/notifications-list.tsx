@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useTransition, useCallback } from "react";
+import { useState, useEffect, useTransition } from "react";
 import { toast } from "sonner";
 import {
   getUserNotifications,
@@ -67,27 +67,43 @@ export function NotificationsList() {
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const { subscribe, emitMarkAllRead } = useNotificationsSync();
 
-  const fetchNotifications = useCallback(async () => {
-    try {
-      const result = await getUserNotifications(50, 0);
-      if (result.success) {
-        const notificationsData = (result.data ?? []) as Notification[];
-        setNotifications(notificationsData);
-        setUnreadCount(notificationsData.filter((n) => !n.read_status).length);
-      } else {
-        toast.error(result.error || "Failed to load notifications");
-      }
-    } catch (error) {
-      console.error(error);
-      toast.error("Failed to load notifications");
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    fetchNotifications();
-  }, [fetchNotifications]);
+    let active = true;
+
+    const loadNotifications = async () => {
+      try {
+        const result = await getUserNotifications(50, 0);
+
+        if (!active) return;
+
+        if (result.success) {
+          const notificationsData = (result.data ?? []) as Notification[];
+
+          setNotifications(notificationsData);
+          setUnreadCount(
+            notificationsData.filter((n) => !n.read_status).length
+          );
+        } else {
+          toast.error(result.error || "Failed to load notifications");
+        }
+      } catch (error) {
+        if (active) {
+          console.error(error);
+          toast.error("Failed to load notifications");
+        }
+      } finally {
+        if (active) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void loadNotifications();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const unsubscribe = subscribe((event) => {

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { ChevronRight, Heart, Minus, Plus, ShoppingCart, Truck, Shield, RefreshCw, ChevronLeft } from "lucide-react"
@@ -23,15 +23,12 @@ interface ProductDetailsProps {
 
 export function ProductDetails({ product, isInWishlist: initialWishlist, isLoggedIn }: ProductDetailsProps) {
   const [quantity, setQuantity] = useState(1)
-  const [isWishlisted, setIsWishlisted] = useState(initialWishlist)
+  const [wishlistOverride, setWishlistOverride] = useState<boolean | null>(null)
+  const isWishlisted = wishlistOverride ?? initialWishlist
   const [currentImageIndex, setCurrentImageIndex] = useState(0)
   const { addToCart, isLoading: cartLoading, showFloatingItem } = useCartActions()
   const { toggleWishlist } = useWishlistActions()
   const [hideFloating, setHideFloating] = useState(false)
-
-  useEffect(() => {
-    setIsWishlisted(initialWishlist)
-  }, [initialWishlist])
 
   const imageUrls = (
     product.image_urls?.filter(
@@ -52,7 +49,7 @@ export function ProductDetails({ product, isInWishlist: initialWishlist, isLogge
 
   const handleToggleWishlist = () => {
     toggleWishlist(product.id)
-    setIsWishlisted(!isWishlisted)
+    setWishlistOverride(!isWishlisted)
   }
 
   // Logika kalkulasi persentase diskon

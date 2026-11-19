@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -67,27 +67,6 @@ export function ProductEditForm({
     tax_rate: product?.tax_rate?.toString() || "0",
     payment_methods: product?.payment_methods || ["card", "cod"],
   });
-
-  useEffect(() => {
-    if (product && mode === "edit") {
-      setFormData({
-        name: product.name || "",
-        slug: product.slug || "",
-        description: product.description || "",
-        category: product.category || "",
-        brand: product.brand || "",
-        price: product.price?.toString() || "",
-        discount_price: product.discount_price?.toString() || "",
-        stock: product.stock?.toString() || "",
-        image_urls: product.image_urls && product.image_urls.length > 0 
-          ? product.image_urls 
-          : (product.image_url ? [product.image_url] : [""]),
-        tags: product.tags?.join(", ") || "",
-        tax_rate: product.tax_rate?.toString() || "0",
-        payment_methods: product.payment_methods || ["card", "cod"],
-      });
-    }
-  }, [product, mode]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,

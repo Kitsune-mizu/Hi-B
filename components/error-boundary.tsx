@@ -75,7 +75,7 @@ export class ErrorBoundary extends Component<Props, State> {
               </div>
               <CardTitle className="text-xl">Something went wrong</CardTitle>
               <CardDescription>
-                We're sorry, but something unexpected happened. The error has been logged and we'll look into it.
+                We&apos;re sorry, but something unexpected happened. The error has been logged and we&apos;ll look into it.
               </CardDescription>
             </CardHeader>
             <CardContent className="text-center">

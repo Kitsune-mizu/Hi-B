@@ -36,63 +36,107 @@ const menuItems = [
 
 export function AccountSidebar({ user }: AccountSidebarProps) {
   const pathname = usePathname();
-  const [unreadCount, setUnreadCount] = useState(0);
+  const userId = user?.id ?? null;
+
+  const [unreadState, setUnreadState] = useState<{
+    userId: string;
+    count: number;
+  } | null>(null);
+
+  const unreadCount =
+    userId && unreadState?.userId === userId
+      ? unreadState.count
+      : 0;
+      
   const { subscribe } = useNotificationsSync();
 
+  // Fetch unread notification count for the active user.
   useEffect(() => {
-    if (!user?.id) {
-      setUnreadCount(0);
-      return;
-    }
+    if (!userId) return;
 
     let active = true;
-    const supabase = createClient();
 
     const fetchUnreadCount = async () => {
-      const { count, error } = await supabase
-        .from("notifications")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", user.id)
-        .eq("read_status", false);
+      try {
+        const supabase = createClient();
+        if (!supabase) return;
 
-      if (error) {
+        const { count, error } = await supabase
+          .from("notifications")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", userId)
+          .eq("read_status", false);
+
+        if (error) {
+          console.error(
+            "Failed to fetch unread notification count:",
+            error
+          );
+          return;
+        }
+
+        if (active) {
+          setUnreadState({
+            userId,
+            count: count ?? 0,
+          });
+        }
+      } catch (error) {
         console.error("Failed to fetch unread notification count:", error);
-        return;
-      }
-
-      if (active) {
-        setUnreadCount(count || 0);
       }
     };
 
-    fetchUnreadCount();
+    void fetchUnreadCount();
 
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [userId]);
 
-  // Listen for notification sync events to update unread count
+  // Listen for notification synchronization events.
   useEffect(() => {
+    if (!userId) return;
+
+    let active = true;
+
     const unsubscribe = subscribe((event) => {
-      if (event.type === 'mark-all-read' || event.type === 'clear-all') {
-        // Refresh unread count when all notifications are marked as read or cleared
-        if (!user?.id) return;
-        
-        const supabase = createClient();
-        supabase
-          .from("notifications")
-          .select("id", { count: "exact", head: true })
-          .eq("user_id", user.id)
-          .eq("read_status", false)
-          .then(({ count }) => {
-            setUnreadCount(count || 0);
-          });
+      if (event.type !== "mark-all-read" && event.type !== "clear-all") {
+        return;
       }
+
+      const supabase = createClient();
+      if (!supabase) return;
+
+      void (async () => {
+        try {
+          const { count, error } = await supabase
+            .from("notifications")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", userId)
+            .eq("read_status", false);
+
+          if (error) {
+            console.error("Failed to refresh unread count:", error);
+            return;
+          }
+
+          if (active) {
+            setUnreadState({
+              userId,
+              count: count ?? 0,
+            });
+          }
+        } catch (error: unknown) {
+          console.error("Failed to refresh unread count:", error);
+        }
+      })();
     });
 
-    return () => unsubscribe();
-  }, [subscribe, user?.id]);
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [subscribe, userId]);
 
   return (
     <div className="border-slate-200/60 shadow-sm rounded-2xl bg-white p-4 select-none">

@@ -12,51 +12,57 @@ import { checkVerificationStatus } from "@/app/actions/auth-actions";
 function VerifyEmailContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  
-  const [status, setStatus] = useState<"pending" | "success" | "failed" | "expired" | "loading">("loading");
-  const [message, setMessage] = useState("");
-  const [timeRemaining, setTimeRemaining] = useState(300); // 5 minutes
-  const [navigatingTo, setNavigatingTo] = useState<string | null>(null);
-  const [isResending, setIsResending] = useState(false);
-  
+
   // Get params from URL
   const success = searchParams.get("success") === "true";
   const error = searchParams.get("error");
   const errorDescription = searchParams.get("error_description");
   const email = searchParams.get("email");
 
-  // Handle initial state from callback parameters
-  useEffect(() => {
-    console.log("[VERIFY-PAGE] Initial state", {
-      success,
-      error,
-      email,
-      hasErrorDescription: !!errorDescription,
-    });
+  type VerificationStatus =
+    | "pending"
+    | "success"
+    | "failed"
+    | "expired"
+    | "loading";
 
-    if (success) {
-      console.log("[VERIFY-PAGE] Email verification successful from callback");
-      setStatus("success");
-      setMessage("Email successfully verified! Redirecting to login...");
-      setTimeout(() => {
-        console.log("[VERIFY-PAGE] Auto-redirecting to login");
-        router.push("/auth/login?verified=true");
-      }, 2000);
-    } else if (error === "expired") {
-      console.log("[VERIFY-PAGE] Email verification expired");
-      setStatus("expired");
-      setMessage(errorDescription || "Verification link has expired. Please sign up again.");
-    } else if (error) {
-      console.log("[VERIFY-PAGE] Email verification failed", { error, errorDescription });
-      setStatus("failed");
-      setMessage(errorDescription || "Email verification failed. Please try again.");
-    } else if (email) {
-      // User has unverified email - show waiting state
-      console.log("[VERIFY-PAGE] Showing waiting state for email:", email);
-      setStatus("pending");
-      setMessage(`Waiting for email verification for ${email}. Open the link in your email.`);
-    }
-  }, [success, error, errorDescription, email, router]);
+  const initialStatus: VerificationStatus = success
+    ? "success"
+    : error === "expired"
+      ? "expired"
+      : error
+        ? "failed"
+        : email
+          ? "pending"
+          : "loading";
+
+  const initialMessage = success
+    ? "Email successfully verified! Redirecting to login..."
+    : error === "expired"
+      ? errorDescription || "Verification link has expired. Please sign up again."
+      : error
+        ? errorDescription || "Email verification failed. Please try again."
+        : email
+          ? `Waiting for email verification for ${email}. Open the link in your email.`
+          : "";
+
+  const [status, setStatus] = useState<VerificationStatus>(initialStatus);
+  const [message, setMessage] = useState(initialMessage);
+  const [timeRemaining, setTimeRemaining] = useState(300);
+  const [navigatingTo, setNavigatingTo] = useState<string | null>(null);
+  const [isResending, setIsResending] = useState(false);
+
+    // Redirect after successful verification
+  useEffect(() => {
+    if (status !== "success") return;
+
+    const timeout = window.setTimeout(() => {
+      console.log("[VERIFY-PAGE] Auto-redirecting to login");
+      router.push("/auth/login?verified=true");
+    }, 2000);
+
+    return () => window.clearTimeout(timeout);
+  }, [status, router]);
 
   // Polling timer - check verification status every 3 seconds
   useEffect(() => {
@@ -349,7 +355,7 @@ function VerifyEmailContent() {
                 <>
                   Open the verification link from the email we sent. The link is valid for 5 minutes.
                   <br />
-                  After verification, you'll be automatically redirected to the login page.
+                  After verification, you&apos;ll be automatically redirected to the login page.
                 </>
               )}
               {status === "expired" && (

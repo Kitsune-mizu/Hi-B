@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useRealtimeOrders } from "@/lib/hooks/use-realtime";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -100,8 +100,28 @@ export function RealtimeOrdersTable() {
   const { orders, isLoading } = useRealtimeOrders();
   const searchParams = useSearchParams();
 
-  const [query, setQuery] = useState("");
-  const [filterView, setFilterView] = useState<"all" | "archive">("all");
+  const searchParam = searchParams.get("search");
+
+  const [query, setQuery] = useState(() => searchParam ?? "");
+  const [manualFilterView, setManualFilterView] =
+    useState<"all" | "archive">("all");
+
+  const matchedSearchOrder = useMemo(() => {
+    if (!searchParam || query !== searchParam) return null;
+
+    return orders.find((order: any) =>
+      [order.id, order.order_number].some((value) =>
+        String(value || "").toLowerCase().includes(searchParam.toLowerCase())
+      )
+    ) ?? null;
+  }, [searchParam, query, orders]);
+
+  const filterView = matchedSearchOrder
+    ? ["delivered", "cancelled"].includes(matchedSearchOrder.status)
+      ? "archive"
+      : "all"
+    : manualFilterView;
+
   const [updating, setUpdating] = useState<string | null>(null);
   const [processing, setProcessing] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -117,33 +137,6 @@ export function RealtimeOrdersTable() {
 
   const [dialogReason, setDialogReason] = useState("");
   const [dialogShortcut, setDialogShortcut] = useState("");
-
-  useEffect(() => {
-    const searchParam = searchParams.get("search");
-
-    if (searchParam) {
-      setQuery(searchParam);
-
-      const matchedOrder = orders.find((order: any) => {
-        return [
-          order.id,
-          order.order_number,
-        ].some((value) =>
-          String(value || "")
-            .toLowerCase()
-            .includes(searchParam.toLowerCase()),
-        );
-      });
-
-      if (matchedOrder) {
-        const isArchived = ["delivered", "cancelled"].includes(
-          matchedOrder.status,
-        );
-
-        setFilterView(isArchived ? "archive" : "all");
-      }
-    }
-  }, [searchParams, orders]);
 
   const filteredOrders = useMemo(() => {
     let result = [...orders];
@@ -435,7 +428,7 @@ export function RealtimeOrdersTable() {
               variant={filterView === "all" ? "secondary" : "ghost"}
               size="sm"
               onClick={() => {
-                setFilterView("all");
+                setManualFilterView("all");
                 setSelectedForDelete(new Set());
               }}
               disabled={!!query}
@@ -449,7 +442,7 @@ export function RealtimeOrdersTable() {
               variant={filterView === "archive" ? "secondary" : "ghost"}
               size="sm"
               onClick={() => {
-                setFilterView("archive");
+                setManualFilterView("archive");
                 setSelectedForDelete(new Set());
               }}
               disabled={!!query}
@@ -468,7 +461,16 @@ export function RealtimeOrdersTable() {
           <Input
             placeholder="Search order ID, number, status..."
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              if (matchedSearchOrder) {
+                setManualFilterView(
+                  ["delivered", "cancelled"].includes(matchedSearchOrder.status)
+                    ? "archive"
+                    : "all"
+                );
+              }
+              setQuery(event.target.value);
+            }}
             className="max-w-md h-10 text-xs font-medium bg-white border-slate-200 focus-visible:ring-1 focus-visible:ring-slate-400 rounded-xl shadow-none"
           />
 

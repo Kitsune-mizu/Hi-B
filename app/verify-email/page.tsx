@@ -11,35 +11,40 @@ import { confirmEmailByAdmin } from "@/app/actions/auth-actions";
 function VerifyEmailContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
-  const [message, setMessage] = useState("");
-  const [countdown, setCountdown] = useState(15);
-  const [navigatingTo, setNavigatingTo] = useState<string | null>(null);
+
+  const successParam = searchParams.get("success") === "true";
+  const errorParam = searchParams.get("error");
+  const errorDescription = searchParams.get("error_description");
   const emailParam = searchParams.get("email") || "";
 
-  useEffect(() => {
-    const success = searchParams.get("success");
-    const error = searchParams.get("error");
-    const errorDescription = searchParams.get("error_description");
+  const hasVerificationParams = successParam || Boolean(errorParam);
 
-    if (success === "true") {
-      setStatus("success");
-      setMessage("Your email has been successfully verified. You can now access all features.");
-    } else if (error) {
+  const initialStatus: "loading" | "success" | "error" =
+    successParam ? "success" : errorParam ? "error" : "loading";
+
+  const initialMessage = successParam
+    ? "Your email has been successfully verified. You can now access all features."
+    : errorParam
+      ? errorDescription ||
+        "Verification failed. The link may have expired or is invalid."
+      : "";
+
+  const [status, setStatus] = useState<"loading" | "success" | "error">(initialStatus);
+  const [message, setMessage] = useState(initialMessage);
+  const [countdown, setCountdown] = useState(15);
+  const [navigatingTo, setNavigatingTo] = useState<string | null>(null);
+
+  // Handle direct access without verification parameters.
+  useEffect(() => {
+    if (hasVerificationParams) return;
+
+    const timeout = window.setTimeout(() => {
       setStatus("error");
-      setMessage(errorDescription || "Verification failed. The link may have expired or is invalid.");
-    } else {
-      // If accessed directly without params, show loading or error
-      setStatus("loading");
-      const timeout = setTimeout(() => {
-        if (status === "loading") {
-          setStatus("error");
-          setMessage("Invalid verification request.");
-        }
-      }, 2000);
-      return () => clearTimeout(timeout);
-    }
-  }, [searchParams]);
+      setMessage("Invalid verification request.");
+    }, 2000);
+
+    return () => window.clearTimeout(timeout);
+  }, [hasVerificationParams]);
 
   useEffect(() => {
     if (status === "loading") return;

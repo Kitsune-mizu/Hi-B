@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Heart, ShoppingCart, Eye, ChevronDown, Loader2 } from "lucide-react";
@@ -33,38 +33,47 @@ export function ProductCard({
   onToggleWishlist,
   isInWishlist = false,
   showActions = true,
-}: ProductCardProps) {
+  }: ProductCardProps) {
+
   const outOfStock = isOutOfStock(product);
-  const [imageSrc, setImageSrc] = useState<string>(getProductImage(product));
+
   const [showFloatingItem, setShowFloatingItem] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isAdding, setIsAdding] = useState(false);
+  const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
 
-  const allImages = product.image_urls && product.image_urls.length > 0 
-    ? product.image_urls 
-    : (product.image_url ? [product.image_url] : []);
+  const allImages = useMemo(
+    () =>
+      product.image_urls && product.image_urls.length > 0
+        ? product.image_urls
+        : product.image_url
+          ? [product.image_url]
+          : [],
+    [product.image_urls, product.image_url]
+  );
 
+  const safeImageIndex =
+    allImages.length > 0 ? currentImageIndex % allImages.length : 0;
+
+  const activeImageSrc =
+    allImages[safeImageIndex] || getProductImage(product);
+
+  const imageSrc =
+    failedImageSrc === activeImageSrc
+      ? "/placeholder.png"
+      : activeImageSrc;
+
+  // Automatically rotate product images while hovering.
   useEffect(() => {
-    setImageSrc(getProductImage(product));
-  }, [product]);
+    if (!isHovering || allImages.length <= 1) return;
 
-  useEffect(() => {
-    if (isHovering && allImages.length > 1) {
-      const interval = setInterval(() => {
-        setCurrentImageIndex((prev) => (prev + 1) % allImages.length);
-      }, 2000);
-      return () => clearInterval(interval);
-    } else {
-      setCurrentImageIndex(0);
-    }
+    const interval = window.setInterval(() => {
+      setCurrentImageIndex((prev) => (prev + 1) % allImages.length);
+    }, 2000);
+
+    return () => window.clearInterval(interval);
   }, [isHovering, allImages]);
-
-  useEffect(() => {
-    if (allImages.length > 0) {
-      setImageSrc(allImages[currentImageIndex]);
-    }
-  }, [currentImageIndex, allImages]);
 
   const hasDiscount = product.discount_price && product.discount_price < product.price;
   const discountPercentage = hasDiscount 
@@ -103,7 +112,10 @@ export function ProductCard({
       <div 
         className="group relative bg-white border border-slate-200/60 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-md hover:border-slate-200 flex flex-col h-full"
         onMouseEnter={() => setIsHovering(true)}
-        onMouseLeave={() => setIsHovering(false)}
+        onMouseLeave={() => {
+          setIsHovering(false);
+          setCurrentImageIndex(0);
+        }}
       >
         
         {/* Image Media Container */}
@@ -119,7 +131,7 @@ export function ProductCard({
                 quality={85}
                 unoptimized
                 onError={() => {
-                  setImageSrc("/placeholder.png");
+                  setFailedImageSrc(activeImageSrc);
                 }}
               />
             ) : (

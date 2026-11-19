@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRealtimeNotifications } from "@/lib/hooks/use-realtime";
 import { useNotificationsSync } from "@/lib/hooks/use-notifications-sync";
@@ -27,10 +27,13 @@ export function NotificationCenter() {
   const [userId, setUserId] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<string>("customer");
   const [loading, setLoading] = useState(true);
-  const [headerNotifications, setHeaderNotifications] = useState<Notification[]>([]);
   const [clearedNotificationIds, setClearedNotificationIds] = useState<Set<string>>(new Set());
 
   const { notifications } = useRealtimeNotifications(userId);
+  const headerNotifications = useMemo(
+    () => notifications.filter((n) => !clearedNotificationIds.has(n.id)),
+    [notifications, clearedNotificationIds]
+  );
 
   // Calculate unread count from header notifications
   const headerUnreadCount = headerNotifications.filter((n) => !n.read_status).length;
@@ -81,12 +84,6 @@ export function NotificationCenter() {
     };
   }, []);
 
-  // Sync realtime notifications to local header state, filtering out cleared ones
-  useEffect(() => {
-    const filtered = notifications.filter((n) => !clearedNotificationIds.has(n.id));
-    setHeaderNotifications(filtered);
-  }, [notifications, clearedNotificationIds]);
-
   // Listen for sync events from sidebar
   useEffect(() => {
     const unsubscribe = subscribe((event) => {
@@ -133,8 +130,6 @@ export function NotificationCenter() {
       if (!response.ok) throw new Error("Failed to dismiss notification");
       toast.success("Notification dismissed");
       emitDelete(notificationId);
-      // Also remove from local header state and add to cleared list
-      setHeaderNotifications((prev) => prev.filter((n) => n.id !== notificationId));
       
       // Add to cleared list to persist after reload
       const newClearedIds = new Set(clearedNotificationIds);
@@ -189,7 +184,6 @@ export function NotificationCenter() {
       );
     }
 
-    setHeaderNotifications([]);
     toast.success("All notifications cleared from header");
   };
 

@@ -43,7 +43,7 @@ export function CartItems({ items }: CartItemsProps) {
         </div>
         <h3 className="text-base font-bold text-slate-900 mb-1">Your cart is empty</h3>
         <p className="text-slate-400 text-sm font-medium mb-4">
-          Looks like you haven't added any gears to your cart yet.
+          Looks like you haven&apos;t added any gears to your cart yet.
         </p>
         <Button asChild variant="outline" className="border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 font-bold rounded-xl text-xs h-10 shadow-sm px-6 uppercase tracking-wider transition-all">
           <Link href="/products">Continue Shopping</Link>

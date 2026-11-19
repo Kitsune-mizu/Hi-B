@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
@@ -69,10 +69,6 @@ interface CheckoutFormProps {
 }
 
 interface CheckoutFormData {
-  name: string;
-  email: string;
-  phone: string;
-  fullAddress: string;
   paymentMethod: "card" | "cod";
   shippingMethod: ShippingMethod;
   carrier: Carrier;
@@ -86,21 +82,6 @@ export function CheckoutForm({
 }: CheckoutFormProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Validation check for required fields
-  const isFormValid = () => {
-    return !!(
-      formData.name &&
-      formData.email &&
-      formData.fullAddress &&
-      formData.phone &&
-      validateEmail(formData.email) &&
-      validatePhone(formData.phone) &&
-      formData.shippingMethod &&
-      formData.carrier &&
-      formData.paymentMethod
-    );
-  };
 
   // FIX PARSER ALAMAT (Sesuai Permintaan Susunan 4 Baris dengan Koma & Titik)
   const getMultiLineAddress = () => {
@@ -132,58 +113,52 @@ export function CheckoutForm({
     return finalAddress ? finalAddress + "." : "";
   };
 
+  const profileName = user?.name || "";
+  const profileEmail = user?.email || "";
+  const profilePhone = user?.phone || "";
+  const profileAddress = getMultiLineAddress();
+
   const [formData, setFormData] = useState<CheckoutFormData>({
-    name: user?.name || "",
-    email: user?.email || "",
-    phone: user?.phone || "",
-    fullAddress: getMultiLineAddress(),
     paymentMethod: "card",
     shippingMethod: SHIPPING_METHODS.STANDARD,
     carrier: getDefaultCarrier(SHIPPING_METHODS.STANDARD),
     notes: "",
   });
 
-  useEffect(() => {
-    setFormData((prev) => ({
-      ...prev,
-      name: user?.name || "",
-      email: user?.email || "",
-      phone: user?.phone || "",
-      fullAddress: getMultiLineAddress(),
-    }));
-  }, [user]);
-
-  useEffect(() => {
-    const availableCarriers = SHIPPING_OPTIONS[formData.shippingMethod];
-    const isCarrierValid = availableCarriers.some(
-      (option) => option.value === formData.carrier,
+  // Validation check for required fields
+  const isFormValid = () => {
+    return !!(
+      profileName &&
+      profileEmail &&
+      profileAddress &&
+      profilePhone &&
+      validateEmail(profileEmail) &&
+      validatePhone(profilePhone) &&
+      formData.shippingMethod &&
+      formData.carrier &&
+      formData.paymentMethod
     );
-
-    if (!isCarrierValid) {
-      setFormData((prev) => ({
-        ...prev,
-        carrier: getDefaultCarrier(prev.shippingMethod),
-      }));
-    }
-  }, [formData.shippingMethod, formData.carrier]);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.name || !formData.email || !formData.fullAddress) {
+    if (!profileName || !profileEmail || !profileAddress) {
       toast.error("Required profile information is incomplete. Please update your profile.");
       return;
     }
 
-    if (!validateEmail(formData.email)) {
+    if (!validateEmail(profileEmail)) {
       toast.error("Please enter a valid email address.");
       return;
     }
 
-    if (formData.phone && !validatePhone(formData.phone)) {
+    if (profilePhone && !validatePhone(profilePhone)) {
       toast.error("Please enter a valid phone number.");
       return;
     }
+
+    const flatAddressForDB = profileAddress.replace(/\n/g, ", ");
 
     const rateLimitCheck = await checkRateLimit("checkout");
     if (!rateLimitCheck.allowed) {
@@ -214,7 +189,6 @@ export function CheckoutForm({
       return;
     }
 
-    const flatAddressForDB = formData.fullAddress.replace(/\n/g, ", ");
     const cartSignature = JSON.stringify(
       cartItems
         .map(({ id, quantity }) => ({ id, quantity }))
@@ -261,7 +235,7 @@ export function CheckoutForm({
       paymentMethod: formData.paymentMethod,
       shippingMethod: formData.shippingMethod,
       carrier: formData.carrier,
-      shippingAddress: `${formData.name}\n${flatAddressForDB}\n${formData.phone}`,
+      shippingAddress: `${profileName}\n${flatAddressForDB}\n${profilePhone}`,
       idempotencyKey,
       notes: formData.notes,
     });
@@ -297,7 +271,7 @@ export function CheckoutForm({
               <Input
                 id="name"
                 name="name"
-                value={formData.name}
+                value={profileName}
                 disabled
                 className="h-10 rounded-xl border-slate-200 bg-slate-50 text-slate-400 text-sm shadow-none cursor-not-allowed select-none"
               />
@@ -311,7 +285,7 @@ export function CheckoutForm({
                 id="email"
                 name="email"
                 type="email"
-                value={formData.email}
+                value={profileEmail}
                 disabled
                 className="h-10 rounded-xl border-slate-200 bg-slate-50 text-slate-400 text-sm shadow-none cursor-not-allowed select-none"
               />
@@ -326,7 +300,7 @@ export function CheckoutForm({
               id="phone"
               name="phone"
               type="tel"
-              value={formData.phone}
+              value={profilePhone}
               disabled
               className="h-10 rounded-xl border-slate-200 bg-slate-50 text-slate-400 text-sm shadow-none cursor-not-allowed select-none"
             />
@@ -351,7 +325,7 @@ export function CheckoutForm({
             <Textarea
               id="fullAddress"
               name="fullAddress"
-              value={formData.fullAddress}
+              value={profileAddress}
               disabled
               className="bg-slate-50 border-slate-200 text-slate-800 text-sm rounded-xl p-4 resize-none shadow-none cursor-not-allowed select-none font-sans leading-relaxed min-h-[140px]"
               rows={4}
@@ -377,10 +351,13 @@ export function CheckoutForm({
             value={formData.shippingMethod}
             onValueChange={(value) => {
               const shippingMethod = value as ShippingMethod;
+
               setFormData((prev) => ({
                 ...prev,
                 shippingMethod,
+                carrier: getDefaultCarrier(shippingMethod),
               }));
+
               onShippingMethodChange(shippingMethod);
             }}
             className="space-y-3"

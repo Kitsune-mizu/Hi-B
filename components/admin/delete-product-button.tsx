@@ -74,7 +74,7 @@ export function DeleteProductButton({
               DELETE PRODUCT <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">商品削除</span>
             </AlertDialogTitle>
             <AlertDialogDescription className="text-slate-400 text-xs font-medium leading-relaxed">
-              Are you sure you want to completely erase <span className="font-bold text-slate-900">"{productName}"</span> from the database? This action is absolute and cannot be undone.
+              Are you sure you want to completely erase <span className="font-bold text-slate-900">&quot;{productName}&quot;</span> from the database? This action is absolute and cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-3 pt-2">

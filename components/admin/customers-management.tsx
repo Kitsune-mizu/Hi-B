@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -29,6 +29,8 @@ interface Customer {
   orders: { count: number }[];
 }
 
+const PAGE_SIZE = 20;
+
 export function CustomersManagement() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -37,39 +39,56 @@ export function CustomersManagement() {
   const [currentPage, setCurrentPage] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
-  const pageSize = 20;
-
-  const fetchCustomers = async (searchTerm: string = "", page: number = 0) => {
+  const fetchCustomers = useCallback(
+  async (searchTerm: string = "", page: number = 0) => {
     try {
       setIsLoading(true);
+
       const params = new URLSearchParams({
         search: searchTerm,
-        limit: pageSize.toString(),
-        offset: (page * pageSize).toString(),
+        limit: PAGE_SIZE.toString(),
+        offset: (page * PAGE_SIZE).toString(),
       });
 
       const response = await fetch(`/api/admin/customers?${params}`);
-      if (!response.ok) throw new Error("Failed to fetch customers");
 
-      const data = await response.json();
-      setCustomers(data.customers);
-      setTotalCount(data.total);
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+        if (!response.ok) {
+          throw new Error("Failed to fetch customers");
+        }
 
-  const debouncedSearch = debounce((searchTerm: string) => {
-    setCurrentPage(0);
-    fetchCustomers(searchTerm, 0);
-  }, 500);
+        const data = await response.json();
+
+        setCustomers(data.customers);
+        setTotalCount(data.total);
+        setError(null);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Unknown error");
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    []
+  );
+
+  const debouncedSearch = useMemo(
+    () =>
+      debounce((searchTerm: string) => {
+        setCurrentPage(0);
+        void fetchCustomers(searchTerm, 0);
+      }, 500),
+    [fetchCustomers]
+  );
 
   useEffect(() => {
-    fetchCustomers("", 0);
-  }, []);
+    const timer = window.setTimeout(() => {
+      void fetchCustomers("", 0);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timer);
+      debouncedSearch.cancel();
+    };
+  }, [fetchCustomers, debouncedSearch]);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearch(e.target.value);
@@ -81,7 +100,7 @@ export function CustomersManagement() {
     fetchCustomers(search, newPage);
   };
 
-  const totalPages = Math.ceil(totalCount / pageSize);
+  const totalPages = Math.ceil(totalCount / PAGE_SIZE);
 
   return (
     <div className="space-y-6 p-4 sm:p-6 max-w-7xl mx-auto select-none">

@@ -33,54 +33,78 @@ export function useWishlistActions() {
   /**
    * Fetch user's current wishlist on mount with retry logic
    */
-  const fetchWishlistIds = useCallback(async (attempt = 1) => {
+  const fetchWishlistIds = useCallback(async () => {
     if (!isAuthenticated) {
-      setIsInitialized(true);
       return;
     }
 
-    try {
-      console.log("[v0] Fetching wishlist - attempt", attempt);
-      const result = (await getWishlistIdsAction()) as {
-        data?: string[];
-        error?: string;
-      };
+    for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+      try {
+        console.log("[v0] Fetching wishlist - attempt", attempt);
 
-      if (result.data) {
-        setWishlistIds(result.data);
-        setRetryCount(0);
-        console.log("[v0] Wishlist fetched successfully:", result.data.length, "items");
-      } else if (result.error && attempt < MAX_RETRIES) {
-        console.warn(`[v0] Wishlist fetch failed (${attempt}/${MAX_RETRIES}):`, result.error);
-        // Retry with exponential backoff
-        await new Promise((resolve) =>
-          setTimeout(resolve, RETRY_DELAY * Math.pow(2, attempt - 1))
+        const result = (await getWishlistIdsAction()) as {
+          data?: string[];
+          error?: string;
+        };
+
+        if (result.data) {
+          setWishlistIds(result.data);
+          setRetryCount(0);
+
+          console.log(
+            "[v0] Wishlist fetched successfully:",
+            result.data.length,
+            "items",
+          );
+
+          setIsInitialized(true);
+          return;
+        }
+
+        if (!result.error || attempt >= MAX_RETRIES) {
+          console.error(
+            "[v0] Final wishlist fetch failed:",
+            result.error,
+          );
+          toast.error("Failed to load wishlist");
+          setIsInitialized(true);
+          return;
+        }
+
+        console.warn(
+          `[v0] Wishlist fetch failed (${attempt}/${MAX_RETRIES}):`,
+          result.error,
         );
-        setRetryCount(attempt);
-        await fetchWishlistIds(attempt + 1);
-      } else {
-        console.error("[v0] Final wishlist fetch failed:", result.error);
-        toast.error("Failed to load wishlist");
+      } catch (error) {
+        console.error("[v0] Wishlist fetch error:", error);
+
+        if (attempt >= MAX_RETRIES) {
+          setIsInitialized(true);
+          toast.error("Failed to load wishlist after retries");
+          return;
+        }
       }
-      setIsInitialized(true);
-    } catch (error) {
-      console.error("[v0] Wishlist fetch error:", error);
-      if (attempt < MAX_RETRIES) {
-        await new Promise((resolve) =>
-          setTimeout(resolve, RETRY_DELAY * Math.pow(2, attempt - 1))
-        );
-        setRetryCount(attempt);
-        await fetchWishlistIds(attempt + 1);
-      } else {
-        setIsInitialized(true);
-        toast.error("Failed to load wishlist after retries");
-      }
+
+      // Exponential backoff before the next attempt.
+      await new Promise((resolve) =>
+        setTimeout(resolve, RETRY_DELAY * Math.pow(2, attempt - 1)),
+      );
+
+      setRetryCount(attempt);
     }
+
+    setIsInitialized(true);
   }, [isAuthenticated]);
 
   useEffect(() => {
-    fetchWishlistIds();
-  }, [isAuthenticated, fetchWishlistIds]);
+    const timeoutId = window.setTimeout(() => {
+      void fetchWishlistIds();
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [fetchWishlistIds]);
 
   /**
    * Toggle product in wishlist (add/remove) with retry logic
@@ -144,7 +168,7 @@ export function useWishlistActions() {
         }
       });
     },
-    [isAuthenticated, router]
+    [isAuthenticated, isVerified, loading, router]
   );
 
   return {
@@ -152,7 +176,7 @@ export function useWishlistActions() {
     wishlistIds,
     isLoading: isPending,
     loadingId,
-    isInitialized: isInitialized && !isPending,
+    isInitialized: (!isAuthenticated || isInitialized) && !isPending,
     retryCount,
     isInWishlist: useCallback(
       (productId: string) => wishlistIds.includes(productId),
