@@ -362,7 +362,7 @@ export async function validateUserSession(userId: string): Promise<{
 
     const { data: profile, error: profileError } = await adminSupabase
       .from("users")
-      .select("role, email_confirmed_at, name, email")
+      .select("role, name")
       .eq("id", userId)
       .single();
 

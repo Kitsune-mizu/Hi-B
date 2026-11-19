@@ -28,6 +28,7 @@ export async function GET(
           id,
           quantity,
           price,
+          product_name_snapshot,
           products (id, name)
         ),
         users:user_id (
@@ -106,7 +107,7 @@ function generateInvoiceHTML(order: any): string {
       return `
         <tr>
           <td style="padding: 14px 12px; border-bottom: 1px solid #f1f5f9; text-align: left; font-size: 13px; font-weight: 600; color: #1e293b;">
-            ${escapeHtml(item.products?.name || "Product")}
+            ${escapeHtml(item.product_name_snapshot || item.products?.name || "Product")}
           </td>
           <td style="padding: 14px 12px; border-bottom: 1px solid #f1f5f9; text-align: center; font-size: 13px; font-family: monospace; color: #64748b;">
             ${escapeHtml(item.quantity)}

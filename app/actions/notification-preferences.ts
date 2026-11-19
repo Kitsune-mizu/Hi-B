@@ -14,39 +14,136 @@ export interface NotificationPreferences {
   user_id: string;
 
   // Email notifications
-  email_new_order: boolean;
-  email_order_confirmed: boolean;
-  email_order_preparing: boolean;
-  email_order_shipped: boolean;
-  email_order_delivered: boolean;
-  email_product_update: boolean;
-  email_low_stock: boolean;
-  email_promotional: boolean;
+  email_new_order: boolean | null;
+  email_order_confirmed: boolean | null;
+  email_order_preparing: boolean | null;
+  email_order_shipped: boolean | null;
+  email_order_delivered: boolean | null;
+  email_product_update: boolean | null;
+  email_low_stock: boolean | null;
+  email_promotional: boolean | null;
 
   // In-app notifications
-  app_new_order: boolean;
-  app_order_confirmed: boolean;
-  app_order_preparing: boolean;
-  app_order_shipped: boolean;
-  app_order_delivered: boolean;
-  app_product_update: boolean;
-  app_low_stock: boolean;
-  app_promotional: boolean;
+  app_new_order: boolean | null;
+  app_order_confirmed: boolean | null;
+  app_order_preparing: boolean | null;
+  app_order_shipped: boolean | null;
+  app_order_delivered: boolean | null;
+  app_product_update: boolean | null;
+  app_low_stock: boolean | null;
+  app_promotional: boolean | null;
 
   // Push notifications
-  push_orders: boolean;
-  push_promotions: boolean;
+  push_orders: boolean | null;
+  push_promotions: boolean | null;
 
   // Frequency settings
   email_frequency:
     | "immediate"
     | "daily"
     | "weekly"
-    | "never";
+    | "never"
+    | null;
 
   // Communication preferences
-  newsletter_subscribed: boolean;
-  communication_language: string;
+  newsletter_subscribed: boolean | null;
+  communication_language: string | null;
+}
+
+type BooleanPreferenceKey =
+  | "email_new_order"
+  | "email_order_confirmed"
+  | "email_order_preparing"
+  | "email_order_shipped"
+  | "email_order_delivered"
+  | "email_product_update"
+  | "email_low_stock"
+  | "email_promotional"
+  | "app_new_order"
+  | "app_order_confirmed"
+  | "app_order_preparing"
+  | "app_order_shipped"
+  | "app_order_delivered"
+  | "app_product_update"
+  | "app_low_stock"
+  | "app_promotional"
+  | "push_orders"
+  | "push_promotions"
+  | "newsletter_subscribed";
+
+type PreferenceUpdateKey =
+  | BooleanPreferenceKey
+  | "email_frequency"
+  | "communication_language";
+
+export type NotificationPreferenceUpdates = Partial<
+  Pick<NotificationPreferences, PreferenceUpdateKey>
+>;
+
+const booleanPreferenceKeys: BooleanPreferenceKey[] = [
+  "email_new_order",
+  "email_order_confirmed",
+  "email_order_preparing",
+  "email_order_shipped",
+  "email_order_delivered",
+  "email_product_update",
+  "email_low_stock",
+  "email_promotional",
+  "app_new_order",
+  "app_order_confirmed",
+  "app_order_preparing",
+  "app_order_shipped",
+  "app_order_delivered",
+  "app_product_update",
+  "app_low_stock",
+  "app_promotional",
+  "push_orders",
+  "push_promotions",
+  "newsletter_subscribed",
+];
+
+const emailFrequencies = ["immediate", "daily", "weekly", "never"] as const;
+
+function getSafePreferenceUpdates(
+  updates: NotificationPreferenceUpdates,
+): NotificationPreferenceUpdates | null {
+  if (!updates || typeof updates !== "object" || Array.isArray(updates)) {
+    return null;
+  }
+
+  const safeUpdates: NotificationPreferenceUpdates = {};
+
+  for (const key of booleanPreferenceKeys) {
+    if (!Object.prototype.hasOwnProperty.call(updates, key)) continue;
+    const value = updates[key];
+    if (value !== null && typeof value !== "boolean") return null;
+    safeUpdates[key] = value;
+  }
+
+  if (Object.prototype.hasOwnProperty.call(updates, "email_frequency")) {
+    const value = updates.email_frequency;
+    if (
+      value !== null &&
+      (typeof value !== "string" ||
+        !(emailFrequencies as readonly string[]).includes(value))
+    ) {
+      return null;
+    }
+    safeUpdates.email_frequency = value;
+  }
+
+  if (
+    Object.prototype.hasOwnProperty.call(
+      updates,
+      "communication_language",
+    )
+  ) {
+    const value = updates.communication_language;
+    if (value !== null && typeof value !== "string") return null;
+    safeUpdates.communication_language = value;
+  }
+
+  return safeUpdates;
 }
 
 export interface Notification {
@@ -106,10 +203,9 @@ export async function getNotificationPreferences(): Promise<
       .from("notification_settings")
       .select("*")
       .eq("user_id", user.id)
-      .single();
+      .maybeSingle();
 
-    // PGRST116 = no rows found
-    if (error && error.code !== "PGRST116") {
+    if (error) {
       console.error(
         "[notifications] Fetch preferences error:",
         error,
@@ -121,43 +217,55 @@ export async function getNotificationPreferences(): Promise<
       ) as ActionResponse<NotificationPreferences>;
     }
 
-    // Create default preferences if none exist
-    if (!data) {
-      console.log(
-        "[notifications] Creating default notification preferences",
-      );
-
-      const {
-        data: newData,
-        error: insertError,
-      } = await supabase
-        .from("notification_settings")
-        .insert({
-          user_id: user.id,
-        })
-        .select()
-        .single();
-
-      if (insertError || !newData) {
-        console.error(
-          "[notifications] Insert preferences error:",
-          insertError,
-        );
-
-        return errorResponse(
-          "Failed to create preferences",
-          ERROR_CODES.DATABASE_ERROR,
-        ) as ActionResponse<NotificationPreferences>;
-      }
-
-      return successResponse(
-        newData as NotificationPreferences,
-      );
+    if (data) {
+      return successResponse(data as NotificationPreferences);
     }
 
-    return successResponse(
-      data as NotificationPreferences,
-    );
+    // Create an unset preference row; nullable columns deliberately have no defaults.
+    const {
+      data: newData,
+      error: insertError,
+    } = await supabase
+      .from("notification_settings")
+      .insert({ user_id: user.id })
+      .select()
+      .single();
+
+    if (insertError?.code === "23505") {
+      const { data: concurrentData, error: retryError } = await supabase
+        .from("notification_settings")
+        .select("*")
+        .eq("user_id", user.id)
+        .single();
+
+      if (!retryError && concurrentData) {
+        return successResponse(
+          concurrentData as NotificationPreferences,
+        );
+      }
+
+      console.error(
+        "[notifications] Fetch preferences after concurrent creation failed:",
+        retryError,
+      );
+      return errorResponse(
+        "Failed to fetch preferences",
+        ERROR_CODES.DATABASE_ERROR,
+      ) as ActionResponse<NotificationPreferences>;
+    }
+
+    if (insertError || !newData) {
+      console.error(
+        "[notifications] Insert preferences error:",
+        insertError,
+      );
+      return errorResponse(
+        "Failed to create preferences",
+        ERROR_CODES.DATABASE_ERROR,
+      ) as ActionResponse<NotificationPreferences>;
+    }
+
+    return successResponse(newData as NotificationPreferences);
   } catch (error) {
     console.error(
       "[notifications] Get preferences exception:",
@@ -175,7 +283,7 @@ export async function getNotificationPreferences(): Promise<
  * Update notification preferences
  */
 export async function updateNotificationPreferences(
-  updates: Partial<NotificationPreferences>,
+  updates: NotificationPreferenceUpdates,
 ): Promise<ActionResponse<NotificationPreferences>> {
   try {
     const { supabase, user } =
@@ -197,24 +305,29 @@ export async function updateNotificationPreferences(
       user.id,
     );
 
-    // Remove protected fields
-    const {
-      user_id: _userId,
-      id: _id,
-      ...safeUpdates
-    } = updates as Partial<NotificationPreferences> & {
-      user_id?: string;
-      id?: string;
-    };
+    const safeUpdates = getSafePreferenceUpdates(updates);
+    if (!safeUpdates) {
+      return errorResponse(
+        "Invalid notification preference value",
+        ERROR_CODES.VALIDATION_ERROR,
+      ) as ActionResponse<NotificationPreferences>;
+    }
+
+    if (Object.keys(safeUpdates).length === 0) {
+      return errorResponse(
+        "At least one preference must be provided",
+        ERROR_CODES.VALIDATION_ERROR,
+      ) as ActionResponse<NotificationPreferences>;
+    }
 
     const { data, error } = await supabase
       .from("notification_settings")
       .update(safeUpdates)
       .eq("user_id", user.id)
       .select()
-      .single();
+      .maybeSingle();
 
-    if (error || !data) {
+    if (error) {
       console.error(
         "[notifications] Update preferences error:",
         error,
@@ -226,13 +339,57 @@ export async function updateNotificationPreferences(
       ) as ActionResponse<NotificationPreferences>;
     }
 
+    if (data) {
+      console.log(
+        "[notifications] Preferences updated successfully",
+      );
+      return successResponse(data as NotificationPreferences);
+    }
+
+    const { data: insertedData, error: insertError } = await supabase
+      .from("notification_settings")
+      .insert({ user_id: user.id, ...safeUpdates })
+      .select()
+      .single();
+
+    if (insertError?.code === "23505") {
+      const { data: retryData, error: retryError } = await supabase
+        .from("notification_settings")
+        .update(safeUpdates)
+        .eq("user_id", user.id)
+        .select()
+        .single();
+
+      if (!retryError && retryData) {
+        return successResponse(retryData as NotificationPreferences);
+      }
+
+      console.error(
+        "[notifications] Concurrent preference update failed:",
+        retryError,
+      );
+      return errorResponse(
+        "Failed to update preferences",
+        ERROR_CODES.DATABASE_ERROR,
+      ) as ActionResponse<NotificationPreferences>;
+    }
+
+    if (insertError || !insertedData) {
+      console.error(
+        "[notifications] Create preferences during update failed:",
+        insertError,
+      );
+      return errorResponse(
+        "Failed to update preferences",
+        ERROR_CODES.DATABASE_ERROR,
+      ) as ActionResponse<NotificationPreferences>;
+    }
+
     console.log(
       "[notifications] Preferences updated successfully",
     );
 
-    return successResponse(
-      data as NotificationPreferences,
-    );
+    return successResponse(insertedData as NotificationPreferences);
   } catch (error) {
     console.error(
       "[notifications] Update preferences exception:",

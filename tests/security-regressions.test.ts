@@ -25,19 +25,16 @@ test("admin layout requires the database profile role", async () => {
 });
 
 test("signup trigger never promotes users from raw metadata", async () => {
-  const triggerFiles = [
-    "../script/sql/04_functions.sql",
-    "../script/sql2/04_functions_triggers_grants.sql",
-  ];
+  const migration = await source(
+    "../supabase/migrations/20261119090300_trusted_functions_and_triggers.sql",
+  );
+  const signupAction = await source("../app/actions/auth-actions.ts");
+  const roleGuard = migration.match(
+    /create or replace function private\.guard_user_role\(\)([\s\S]*?)\$\$;/i,
+  )?.[1];
 
-  for (const file of triggerFiles) {
-    const sql = await source(file);
-    const triggerBody = sql.match(
-      /create or replace function private\.handle_new_user\(\)([\s\S]*?)\$\$;/i,
-    )?.[1];
-
-    assert.ok(triggerBody, `handle_new_user() was not found in ${file}`);
-    assert.doesNotMatch(triggerBody, /raw_user_meta_data\s*->>\s*'role'/i);
-    assert.match(triggerBody, /new\.email,\s*'customer'\s*\)/i);
-  }
+  assert.ok(roleGuard, "guard_user_role() was not found");
+  assert.doesNotMatch(roleGuard, /raw_user_meta_data\s*->>\s*'role'/i);
+  assert.match(roleGuard, /new\.role := 'customer'/i);
+  assert.match(signupAction, /role:\s*'customer'/);
 });

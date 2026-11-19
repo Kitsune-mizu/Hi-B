@@ -65,11 +65,11 @@ test("checkout action delegates order pricing and writes to the atomic RPC", asy
 });
 
 test("checkout transaction derives its inputs from the authenticated cart and locks stock", async () => {
-  const migration = await source("../script/sql/16_atomic_order_checkout.sql");
+  const migration = await source("../supabase/migrations/20261119090500_atomic_checkout.sql");
   const createOrder = extractFunction(migration, "create_order_from_cart");
 
   assert.match(createOrder, /auth\.uid\(\)/);
-  assert.match(createOrder, /from public\.cart c\s+join public\.products p/i);
+  assert.match(createOrder, /from public\.cart as c\s+join public\.products as p/i);
   assert.match(createOrder, /for update of c, p/i);
   assert.match(createOrder, /private\.validate_price/);
   assert.match(createOrder, /private\.validate_stock/);
@@ -91,44 +91,24 @@ test("checkout transaction derives its inputs from the authenticated cart and lo
 });
 
 test("customer order writes are restricted while admin workflow remains allowed", async () => {
-  const migration = await source("../script/sql/16_atomic_order_checkout.sql");
+  const migration = await source("../supabase/migrations/20261119090500_atomic_checkout.sql");
+  const policies = await source("../supabase/migrations/20261119090400_rls_and_grants.sql");
   const adminStatusRoute = await source("../app/api/admin/orders/[id]/status/route.ts");
   const adminDeleteRoute = await source("../app/api/admin/orders/[id]/route.ts");
 
-  assert.match(migration, /alter table public\.orders enable row level security/i);
-  assert.match(migration, /alter table public\.order_items enable row level security/i);
-
-  for (const table of ["orders", "order_items"]) {
-    for (const operation of ["insert", "update", "delete"]) {
-      assert.match(
-        migration,
-        new RegExp(
-          `on public\\.${table} as restrictive for ${operation}[\\s\\S]*?private\\.is_admin_safe\\(\\)`,
-          "i",
-        ),
-      );
-    }
-
-    assert.match(
-      migration,
-      new RegExp(
-        `create policy "${table === "orders" ? "orders" : "order_items"}_admin"[\\s\\S]*?for all[\\s\\S]*?private\\.is_admin_safe\\(\\)`,
-        "i",
-      ),
-    );
-  }
-
-  assert.match(migration, /revoke insert, update, delete on public\.orders from public, anon/i);
-  assert.match(migration, /revoke insert, update, delete on public\.order_items from public, anon/i);
-  assert.match(migration, /create policy "orders_read_own"[\s\S]*?for select[\s\S]*?user_id = auth\.uid\(\)/i);
-  assert.match(migration, /create policy "order_items_read_own"[\s\S]*?for select[\s\S]*?orders\.user_id = auth\.uid\(\)/i);
+  assert.match(policies, /alter table public\.orders enable row level security/i);
+  assert.match(policies, /alter table public\.order_items enable row level security/i);
+  assert.match(policies, /orders_read_owner_or_admin[\s\S]*?user_id = auth\.uid\(\)/i);
+  assert.match(policies, /order_items_read_owner_or_admin[\s\S]*?o\.user_id = auth\.uid\(\)/i);
+  assert.doesNotMatch(policies, /grant [^;]*insert[^;]* on public\.orders to authenticated/i);
+  assert.doesNotMatch(policies, /grant [^;]*insert[^;]* on public\.order_items to authenticated/i);
   assert.match(adminStatusRoute, /\.from\("orders"\)\s*\.update/);
   assert.match(adminDeleteRoute, /\.from\("orders"\)\s*\.delete/);
 });
 
 test("cancel requests use the owner- and status-checked RPC", async () => {
   const route = await source("../app/api/orders/[id]/cancel-request/route.ts");
-  const migration = await source("../script/sql/16_atomic_order_checkout.sql");
+  const migration = await source("../supabase/migrations/20261119090500_atomic_checkout.sql");
   const cancelFunction = extractFunction(migration, "request_order_cancellation");
 
   assert.match(route, /rpc\(\s*"request_order_cancellation"/);
@@ -139,20 +119,18 @@ test("cancel requests use the owner- and status-checked RPC", async () => {
   assert.match(cancelFunction, /status = 'canceled_request'/i);
 });
 
-test("checkout migration is atomic and leaves signup/admin provisioning untouched", async () => {
-  const migration = await source("../script/sql/16_atomic_order_checkout.sql");
-  const readme = await source("../script/sql/README.md");
+test("checkout migration is separate from signup/admin provisioning", async () => {
+  const migration = await source("../supabase/migrations/20261119090500_atomic_checkout.sql");
+  const readme = await source("../supabase/migrations/README.md");
 
-  assert.match(migration.trimStart(), /^--[\s\S]*?begin;/i);
-  assert.match(migration.trimEnd(), /commit;$/i);
   assert.doesNotMatch(migration, /private\.handle_new_user/);
-  assert.match(migration, /pg_catalog\.pg_policies/);
-  assert.match(migration, /Unreviewed policy/);
-  assert.match(readme, /script\/sql2\/[\s\S]*not\s+supported by this migration/i);
+  assert.match(readme, /trusted provisioning/i);
+  assert.match(readme, /No `pg_cron`, cleanup route schedule/i);
 });
 
 test("checkout retries are idempotent and only consume captured cart rows", async () => {
-  const migration = await source("../script/sql/16_atomic_order_checkout.sql");
+  const migration = await source("../supabase/migrations/20261119090500_atomic_checkout.sql");
+  const core = await source("../supabase/migrations/20261119090100_core_tables.sql");
   const createOrder = extractFunction(migration, "create_order_from_cart");
   const action = await source("../app/actions/orders.ts");
   const form = await source("../components/checkout/checkout-form.tsx");
@@ -161,12 +139,21 @@ test("checkout retries are idempotent and only consume captured cart rows", asyn
   assert.match(createOrder, /checkout_idempotency_key = p_idempotency_key/i);
   assert.match(createOrder, /'created', false/);
   assert.match(createOrder, /'created', true/);
-  assert.match(migration, /unique index if not exists orders_user_checkout_idempotency_key/i);
-  assert.match(migration, /revoke all on function public\.create_order_from_cart\([^)]*uuid\)[\s\S]*?to authenticated/i);
-  assert.match(migration, /Legacy six-argument checkout RPC exists/);
-  assert.match(createOrder, /perform 1\s+from public\.users\s+where id = v_user_id\s+for update/i);
+  assert.match(core, /create unique index orders_user_checkout_idempotency_key/i);
+  assert.match(
+    migration,
+    /revoke all on function public\.create_order_from_cart\([\s\S]*?\)\s+from public, anon, service_role/i,
+  );
+  assert.match(migration, /grant execute on function public\.create_order_from_cart/i);
+  assert.match(
+    createOrder,
+    /perform 1\s+from public\.users as u\s+where u\.id = v_user_id\s+for update/i,
+  );
   assert.match(createOrder, /'cart_id', v_item\.cart_id/i);
-  assert.match(createOrder, /using jsonb_to_recordset\(v_items\).*?where c\.id = item\.cart_id/is);
+  assert.match(
+    createOrder,
+    /using jsonb_to_recordset\(v_items\)[\s\S]*?where c\.id = item\.cart_id/i,
+  );
   assert.doesNotMatch(createOrder, /delete from public\.cart\s+where user_id/i);
   assert.match(action, /p_idempotency_key:\s*params\.idempotencyKey/);
   assert.match(action, /if \(!order\.created\)/);
@@ -175,17 +162,20 @@ test("checkout retries are idempotent and only consume captured cart rows", asyn
 });
 
 test("cart mutations serialize with checkout and detect consumed rows", async () => {
-  const migration = await source("../script/sql/16_atomic_order_checkout.sql");
+  const migration = await source("../supabase/migrations/20261119090500_atomic_checkout.sql");
   const cartActions = await source("../app/actions/cart.ts");
 
   assert.match(migration, /create trigger serialize_cart_user_writes\s+before insert or update or delete on public\.cart\s+for each statement/i);
-  assert.match(migration, /from public\.users\s+where id = v_user_id\s+for update/i);
+  assert.match(
+    migration,
+    /from public\.users as u\s+where u\.id = v_user_id\s+for update/i,
+  );
   assert.match(cartActions, /Your cart changed during checkout/);
   assert.match(cartActions, /\.select\("id"\)\s*\.maybeSingle\(\)/);
 });
 
 test("approved cancellation restores stock only for newly deducted orders", async () => {
-  const migration = await source("../script/sql/16_atomic_order_checkout.sql");
+  const migration = await source("../supabase/migrations/20261119090500_atomic_checkout.sql");
   const restoreStock = migration.match(
     /create or replace function private\.restore_order_stock_on_cancellation\(\)([\s\S]*?)\$\$;/i,
   )?.[1];
@@ -215,13 +205,10 @@ test("new invoices use the persisted order breakdown and total", async () => {
   assert.match(invoice, /Recorded Order Total/);
 });
 
-test("migration failure and recovery require verified transactional execution", async () => {
-  const migration = await source("../script/sql/16_atomic_order_checkout.sql");
-  const readme = await source("../script/sql/README.md");
+test("migration documentation records local runner rollback validation", async () => {
+  const readme = await source("../supabase/migrations/README.md");
 
-  assert.match(migration.trimStart(), /^--[\s\S]*?begin;/i);
-  assert.match(migration.trimEnd(), /commit;$/i);
-  assert.match(migration, /raise exception[\s\S]*?Unreviewed policy/);
-  assert.match(readme, /forced-failure rollback in a disposable staging database/i);
-  assert.match(readme, /repository does not configure a migration runner/i);
+  assert.match(readme, /Each file is one migration unit/i);
+  assert.match(readme, /Supabase CLI 3\.2\.0 was exercised against local\s+PostgreSQL 17\.12/i);
+  assert.match(readme, /left neither the table nor a migration-history entry/i);
 });

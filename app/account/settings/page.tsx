@@ -21,7 +21,7 @@ export default async function CustomerSettingsPage() {
 
   // Fetch payment methods server-side
   const { data: paymentMethods } = await supabase
-    .from("payment_methods")
+    .from("saved_payment_methods")
     .select(`
       id,
       user_id,

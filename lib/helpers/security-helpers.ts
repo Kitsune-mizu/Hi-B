@@ -1,7 +1,6 @@
 "use server";
 
 import { headers } from "next/headers";
-import { createClient } from "@/lib/supabase/server";
 
 /**
  * Rate limiting helper untuk mencegah abuse
@@ -112,38 +111,4 @@ export async function hashForLogging(data: string): Promise<string> {
     hash = hash & hash; // Convert to 32-bit integer
   }
   return `hash_${Math.abs(hash).toString(16)}`;
-}
-
-/**
- * Log security event untuk audit trail
- */
-export async function logSecurityEvent(
-  eventType: string,
-  details: Record<string, any>,
-  severity: "low" | "medium" | "high" = "low",
-): Promise<void> {
-  try {
-    const supabase = await createClient();
-    const ip = await getClientIp();
-
-    // Sanitize details for logging
-    const sanitizedDetails = {
-      ...details,
-      email: details.email ? await hashForLogging(details.email) : undefined,
-      phone: details.phone ? await hashForLogging(details.phone) : undefined,
-    };
-
-    // Log to audit table jika ada
-    await supabase.from("audit_logs").insert({
-      event_type: eventType,
-      severity,
-      details: sanitizedDetails,
-      ip_address: ip,
-      created_at: new Date().toISOString(),
-    });
-
-    console.log(`[Security] ${eventType} (${severity}):`, sanitizedDetails);
-  } catch (error) {
-    console.error("[v0] Failed to log security event:", error);
-  }
 }
