@@ -3,8 +3,12 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { generateOrderId } from "@/lib/order-id";
-import { notifyAdminsNewOrder } from "@/lib/helpers/notification-helpers";
+import {
+  notifyAdminsNewOrder,
+  notifyAdminsOrderCancelRequest,
+} from "@/lib/helpers/notification-helpers";
 import { sendOrderConfirmationEmail } from "@/lib/helpers/email-helpers";
+import type { Json } from "@/lib/database-types";
 import {
   isValidShippingMethod,
   isValidCarrier,
@@ -13,20 +17,70 @@ import {
   type Carrier,
 } from "@/lib/constants/shipping";
 
-interface OrderItem {
-  product_id: string;
-  quantity: number;
-  price: number;
-}
-
 interface CreateOrderParams {
-  totalPrice: number;
   paymentMethod: "card" | "cod";
   shippingMethod: ShippingMethod;
   carrier: Carrier;
   shippingAddress: string;
-  items: OrderItem[];
+  idempotencyKey: string;
   notes?: string;
+}
+
+interface CreatedOrderItem {
+  name: string;
+  quantity: number;
+  price: number;
+}
+
+interface CreatedOrder {
+  id: string;
+  orderNumber: string;
+  totalPrice: number;
+  items: CreatedOrderItem[];
+  created: boolean;
+}
+
+function isJsonObject(
+  value: Json | null,
+): value is { [key: string]: Json | undefined } {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseCreatedOrder(value: Json | null): CreatedOrder | null {
+  if (!isJsonObject(value)) return null;
+
+  const {
+    order_id: id,
+    order_number: orderNumber,
+    total_price: totalPrice,
+    items,
+    created,
+  } = value;
+  if (
+    typeof id !== "string" ||
+    typeof orderNumber !== "string" ||
+    typeof totalPrice !== "number" ||
+    !Array.isArray(items) ||
+    typeof created !== "boolean"
+  ) {
+    return null;
+  }
+
+  const parsedItems: CreatedOrderItem[] = [];
+  for (const item of items) {
+    if (!isJsonObject(item)) return null;
+    const { product_name: name, quantity, unit_price: price } = item;
+    if (
+      typeof name !== "string" ||
+      typeof quantity !== "number" ||
+      typeof price !== "number"
+    ) {
+      return null;
+    }
+    parsedItems.push({ name, quantity, price });
+  }
+
+  return { id, orderNumber, totalPrice, items: parsedItems, created };
 }
 
 export async function createOrderAction(params: CreateOrderParams) {
@@ -37,187 +91,106 @@ export async function createOrderAction(params: CreateOrderParams) {
     return { error: "Not authenticated" };
   }
 
-  // =========================
-  // VALIDATION
-  // =========================
-
-  if (!params.items || params.items.length === 0) {
-    return { error: "No items provided" };
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      params.idempotencyKey,
+    )
+  ) {
+    return { error: "Invalid checkout request. Please try again." };
   }
 
-  if (!["card", "cod"].includes(params.paymentMethod)) {
+  if (params.paymentMethod !== "card" && params.paymentMethod !== "cod") {
     return { error: "Invalid payment method" };
   }
 
-  // Validate shipping address format
-  const addressLines = params.shippingAddress.split('\n');
-  if (addressLines.length < 2) {
+  if (
+    typeof params.shippingAddress !== "string" ||
+    params.shippingAddress.split("\n").length < 2
+  ) {
     return { error: "Invalid shipping address format" };
   }
 
-  // Validate total price is reasonable
-  if (params.totalPrice <= 0 || params.totalPrice > 1000000) {
-    return { error: "Invalid total price" };
+  if (typeof params.notes !== "undefined" && params.notes.length > 500) {
+    return { error: "Order notes cannot exceed 500 characters" };
   }
 
-  // Validate shipping method
   if (!isValidShippingMethod(params.shippingMethod)) {
     return { error: `Invalid shipping method: ${params.shippingMethod}` };
   }
 
-  // Validate carrier
   if (!isValidCarrier(params.carrier)) {
     return { error: `Invalid carrier: ${params.carrier}` };
   }
 
-  // Validate carrier belongs to shipping method
   if (!isValidCarrierForMethod(params.carrier, params.shippingMethod)) {
     return {
       error: `Carrier ${params.carrier} is not available for ${params.shippingMethod} shipping`,
     };
   }
 
-  const orderStatus = "pending" as const;
   const orderNumber = generateOrderId();
+  const { data, error: orderError } = await supabase.rpc(
+    "create_order_from_cart",
+    {
+      p_order_number: orderNumber,
+      p_payment_method: params.paymentMethod,
+      p_shipping_method: params.shippingMethod,
+      p_carrier: params.carrier,
+      p_shipping_address: params.shippingAddress,
+      p_notes: params.notes || null,
+      p_idempotency_key: params.idempotencyKey,
+    },
+  );
 
-  // =========================
-  // CREATE ORDER
-  // =========================
+  if (orderError) {
+    console.error("Create order transaction failed:", orderError.message);
+    return { error: orderError.message || "Failed to create order" };
+  }
 
-  const { data: order, error: orderError } = await supabase
-    .from("orders")
-    .insert({
-      user_id: user.id,
-      total_price: params.totalPrice,
-      payment_method: params.paymentMethod,
-      shipping_method: params.shippingMethod,
-      carrier: params.carrier,
-      shipping_address: params.shippingAddress,
-      status: orderStatus,
-      order_number: orderNumber,
-      notes: params.notes || null,
-    })
-    .select("id")
+  const order = parseCreatedOrder(data);
+  if (!order) {
+    console.error("Create order transaction returned an invalid result");
+    return {
+      error:
+        "The order may have been placed. Check your order history before trying again.",
+    };
+  }
+
+  if (!order.created) {
+    revalidatePath("/", "layout");
+    return {
+      success: true,
+      orderId: order.id,
+    };
+  }
+
+  const { data: customerProfile, error: profileError } = await supabase
+    .from("users")
+    .select("name, email")
+    .eq("id", user.id)
     .single();
 
-  if (orderError || !order) {
-    console.error("Create order error:", orderError);
-    return { error: orderError?.message || "Failed to create order" };
+  if (profileError) {
+    console.error("Failed to load order customer profile:", profileError.message);
   }
-
-  // =========================
-  // CREATE ORDER ITEMS
-  // =========================
-
-  const orderItems = params.items.map((item) => ({
-    order_id: order.id,
-    product_id: item.product_id,
-    quantity: item.quantity,
-    price: item.price,
-  }));
-
-  const { error: itemsError } = await supabase
-    .from("order_items")
-    .insert(orderItems);
-
-  if (itemsError) {
-    // rollback order
-    await supabase.from("orders").delete().eq("id", order.id);
-    return { error: itemsError.message };
-  }
-
-  // =========================
-  // UPDATE STOCK
-  // =========================
-
-  for (const item of params.items) {
-    const { data: product } = await supabase
-      .from("products")
-      .select("stock")
-      .eq("id", item.product_id)
-      .single();
-
-    if (product) {
-      const newStock = Math.max(0, product.stock - item.quantity);
-      const { error: stockError } = await supabase
-        .from("products")
-        .update({ stock: newStock })
-        .eq("id", item.product_id);
-
-      if (stockError) {
-        console.error("Stock update failed:", stockError.message);
-      }
-    }
-  }
-
-  // =========================
-  // CLEAR CART
-  // =========================
-
-  await supabase.from("cart").delete().eq("user_id", user.id);
-
-  // =========================
-  // ADMIN NOTIFICATION
-  // =========================
 
   try {
-    const { data: customerProfile } = await supabase
-      .from("users")
-      .select("name")
-      .eq("id", user.id)
-      .single();
-
     await notifyAdminsNewOrder(
       order.id,
       customerProfile?.name || "Customer",
-      params.totalPrice
+      order.totalPrice,
     );
   } catch (error) {
     console.error("Failed to notify admins:", error);
   }
 
-  // =========================
-  // EMAIL ITEMS
-  // =========================
-
-  let emailItems: { name: string; quantity: number; price: number }[] = [];
-
   try {
-    const productIds = params.items.map((item) => item.product_id);
-    const { data: products } = await supabase
-      .from("products")
-      .select("id, name")
-      .in("id", productIds);
-
-    emailItems = params.items.map((item) => {
-      const product = products?.find((p) => p.id === item.product_id);
-      return {
-        name: product?.name || "Product",
-        quantity: item.quantity,
-        price: item.price,
-      };
-    });
-  } catch (error) {
-    console.error("Failed mapping email items:", error);
-  }
-
-  // =========================
-  // SEND EMAIL
-  // =========================
-
-  try {
-    const { data: userProfile } = await supabase
-      .from("users")
-      .select("name, email")
-      .eq("id", user.id)
-      .single();
-
-    if (userProfile?.email) {
-      await sendOrderConfirmationEmail(userProfile.email, {
-        orderNumber,
-        customerName: userProfile.name || "Customer",
-        totalPrice: params.totalPrice,
-        items: emailItems,
+    if (customerProfile?.email) {
+      await sendOrderConfirmationEmail(customerProfile.email, {
+        orderNumber: order.orderNumber,
+        customerName: customerProfile.name || "Customer",
+        totalPrice: order.totalPrice,
+        items: order.items,
         orderId: order.id,
       });
     }
@@ -225,20 +198,16 @@ export async function createOrderAction(params: CreateOrderParams) {
     console.error("Failed to send email:", error);
   }
 
-  // =========================
-  // USER NOTIFICATION
-  // =========================
-
-  await supabase.from("notifications").insert({
+  const { error: notificationError } = await supabase.from("notifications").insert({
     user_id: user.id,
-    message: `Your order #${orderNumber} has been placed successfully!`,
+    message: `Your order #${order.orderNumber} has been placed successfully!`,
     link: `/account/orders/${order.id}`,
     type: "order",
   });
 
-  // =========================
-  // REVALIDATE
-  // =========================
+  if (notificationError) {
+    console.error("Failed to create order notification:", notificationError.message);
+  }
 
   revalidatePath("/", "layout");
 
@@ -256,56 +225,45 @@ export async function cancelOrderAction(id: string) {
     return { error: "Not authenticated" };
   }
 
-  const { data: order } = await supabase
-    .from("orders")
-    .select("id, status")
-    .eq("id", id)
-    .eq("user_id", user.id)
-    .single();
-
-  if (!order) {
-    return { error: "Order not found" };
-  }
-
-  if (!["pending", "confirmed"].includes(order.status)) {
-    return { error: "Order cannot be cancelled at this stage" };
-  }
-
-  const { error } = await supabase
-    .from("orders")
-    .update({ status: "cancelled" })
-    .eq("id", id);
+  const reason = "Customer requested order cancellation.";
+  const { error } = await supabase.rpc("request_order_cancellation", {
+    p_order_id: id,
+    p_reason: reason,
+  });
 
   if (error) {
     return { error: error.message };
   }
 
-  // =========================
-  // ADMIN NOTIFICATION
-  // =========================
+  const { data: customerProfile, error: profileError } = await supabase
+    .from("users")
+    .select("name")
+    .eq("id", user.id)
+    .single();
 
-  try {
-    const { data: customerProfile } = await supabase
-      .from("users")
-      .select("name")
-      .eq("id", user.id)
-      .single();
-
-    // Catatan: Jika notifyAdminsOrderCancelled membutuhkan import, pastikan helper ini diimport kembali di atas jika diperlukan
-  } catch (error) {
-    console.error("Failed to notify admins of cancellation:", error);
+  if (profileError) {
+    console.error("Failed to load cancellation customer profile:", profileError.message);
   }
 
-  // =========================
-  // USER NOTIFICATION
-  // =========================
+  try {
+    await notifyAdminsOrderCancelRequest(
+      id,
+      customerProfile?.name || "Customer",
+      reason,
+    );
+  } catch (notifyError) {
+    console.error("Failed to notify admins of cancellation:", notifyError);
+  }
 
-  await supabase.from("notifications").insert({
+  const { error: notificationError } = await supabase.from("notifications").insert({
     user_id: user.id,
-    message: `Your order #${id.slice(0, 8)} has been cancelled.`,
+    message: `Your cancellation request was sent. Reason: ${reason}`,
     link: `/account/orders/${id}`,
-    type: "order",
+    type: "order_cancelled",
   });
+  if (notificationError) {
+    console.error("Failed to create cancellation notification:", notificationError.message);
+  }
 
   revalidatePath("/", "layout");
 

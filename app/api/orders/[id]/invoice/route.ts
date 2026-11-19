@@ -28,7 +28,7 @@ export async function GET(
           id,
           quantity,
           price,
-          products (id, name, price, tax_rate)
+          products (id, name)
         ),
         users:user_id (
           email,
@@ -48,12 +48,18 @@ export async function GET(
 
     // Generate invoice HTML
     const invoiceHtml = generateInvoiceHTML(order);
+    const fileOrderNumber = String(order.order_number || order.id).replace(
+      /[^a-zA-Z0-9._-]/g,
+      "_",
+    );
 
     // Return as HTML/PDF-ready content
     return new NextResponse(invoiceHtml, {
       headers: {
         "Content-Type": "text/html; charset=utf-8",
-        "Content-Disposition": `attachment; filename="invoice-${order.order_number || order.id}.html"`,
+        "Content-Disposition": `attachment; filename="invoice-${fileOrderNumber}.html"`,
+        "Content-Security-Policy":
+          "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
       },
     });
   } catch (error) {
@@ -67,54 +73,63 @@ export async function GET(
   }
 }
 
+function escapeHtml(value: unknown): string {
+  const escapes: Record<string, string> = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  };
+
+  return String(value ?? "").replace(/[&<>"']/g, (character) => escapes[character]);
+}
+
 function generateInvoiceHTML(order: any): string {
   const orderNumber =
     order.order_number || `ORD-${order.id.slice(0, 8).toUpperCase()}`;
   const userInfo =
     order.users && Array.isArray(order.users) ? order.users[0] : order.users;
 
-  let subtotal = 0;
-  let taxTotal = 0;
+  const hasStoredBreakdown =
+    order.subtotal != null &&
+    order.tax_rate != null &&
+    order.tax_amount != null &&
+    order.shipping_amount != null;
+  const subtotal = hasStoredBreakdown ? Number(order.subtotal) : 0;
+  const taxTotal = hasStoredBreakdown ? Number(order.tax_amount) : 0;
 
   const itemsHTML = order.order_items
     .map((item: any) => {
-      const itemSubtotal = item.price * item.quantity;
-      const taxRate = item.products?.tax_rate || 0;
-      const itemTax = (itemSubtotal * taxRate) / 100;
-      subtotal += itemSubtotal;
-      taxTotal += itemTax;
+      const itemSubtotal = Number(item.price) * item.quantity;
 
       return `
         <tr>
           <td style="padding: 14px 12px; border-bottom: 1px solid #f1f5f9; text-align: left; font-size: 13px; font-weight: 600; color: #1e293b;">
-            ${item.products?.name || "Product"}
+            ${escapeHtml(item.products?.name || "Product")}
           </td>
           <td style="padding: 14px 12px; border-bottom: 1px solid #f1f5f9; text-align: center; font-size: 13px; font-family: monospace; color: #64748b;">
-            ${item.quantity}
+            ${escapeHtml(item.quantity)}
           </td>
           <td style="padding: 14px 12px; border-bottom: 1px solid #f1f5f9; text-align: right; font-size: 13px; font-family: monospace; color: #1e293b;">
-            $${item.price.toFixed(2)}
+            $${Number(item.price).toFixed(2)}
           </td>
-          <td style="padding: 14px 12px; border-bottom: 1px solid #f1f5f9; text-align: right; font-size: 13px; font-family: monospace; color: #64748b;">
-            ${taxRate.toFixed(0)}%
-          </td>
+          ${hasStoredBreakdown ? `<td style="padding: 14px 12px; border-bottom: 1px solid #f1f5f9; text-align: right; font-size: 13px; font-family: monospace; color: #64748b;">${Number(order.tax_rate).toFixed(0)}%</td>` : ""}
           <td style="padding: 14px 12px; border-bottom: 1px solid #f1f5f9; text-align: right; font-size: 13px; font-weight: 700; font-family: monospace; color: #1e293b;">
-            $${(itemSubtotal + itemTax).toFixed(2)}
+            $${itemSubtotal.toFixed(2)}
           </td>
         </tr>
       `;
     })
     .join("");
 
-  const shippingCost = order.shipping ?? (subtotal >= 100 ? 0 : 9.99);
-  const finalGrandTotal = subtotal + taxTotal + shippingCost;
-
   return `
     <!DOCTYPE html>
     <html>
     <head>
       <meta charset="utf-8">
-      <title>Invoice ${orderNumber}</title>
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+      <title>Invoice ${escapeHtml(orderNumber)}</title>
       <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -337,8 +352,8 @@ function generateInvoiceHTML(order: any): string {
           </div>
           <div class="invoice-details">
             <div class="invoice-title">INVOICE <span>/</span> <span class="jp-label">領収書</span></div>
-            <div class="invoice-number">#${orderNumber}</div>
-            <div class="invoice-date">${formatDate(order.created_at)}</div>
+            <div class="invoice-number">#${escapeHtml(orderNumber)}</div>
+            <div class="invoice-date">${escapeHtml(formatDate(order.created_at))}</div>
           </div>
         </div>
 
@@ -353,10 +368,10 @@ function generateInvoiceHTML(order: any): string {
             <h3>BILL TO <span>/</span> <span class="jp-label">請求先</span></h3>
             <div class="address-card">
               <p>
-                <strong>${userInfo?.name || "Customer"}</strong><br>
-                ${userInfo?.email || ""}<br>
-                ${userInfo?.phone || ""}<br>
-                ${userInfo?.address || "No address specified"}
+                <strong>${escapeHtml(userInfo?.name || "Customer")}</strong><br>
+                ${escapeHtml(userInfo?.email || "")}<br>
+                ${escapeHtml(userInfo?.phone || "")}<br>
+                ${escapeHtml(userInfo?.address || "No address specified")}
               </p>
             </div>
           </div>
@@ -368,8 +383,8 @@ function generateInvoiceHTML(order: any): string {
               <th style="width: 45%;">DESCRIPTION</th>
               <th style="text-align: center; width: 10%;">QTY</th>
               <th style="text-align: right; width: 15%;">UNIT PRICE</th>
-              <th style="text-align: right; width: 12%;">TAX RATE</th>
-              <th style="text-align: right; width: 18%;">TOTAL</th>
+              ${hasStoredBreakdown ? '<th style="text-align: right; width: 12%;">TAX RATE</th>' : ""}
+              <th style="text-align: right; width: ${hasStoredBreakdown ? "18%" : "30%"};">${hasStoredBreakdown ? "LINE SUBTOTAL" : "LINE TOTAL"}</th>
             </tr>
           </thead>
           <tbody>
@@ -379,33 +394,25 @@ function generateInvoiceHTML(order: any): string {
 
         <div class="totals-container">
           <table class="totals-table">
-            <tr>
-              <td class="label">Subtotal</td>
-              <td>$${subtotal.toFixed(2)}</td>
-            </tr>
-            <tr>
-              <td class="label">Tax (VAT)</td>
-              <td>$${taxTotal.toFixed(2)}</td>
-            </tr>
-            <tr>
-              <td class="label">Shipping</td>
-              <td>${shippingCost === 0 ? "FREE" : `$${shippingCost.toFixed(2)}`}</td>
-            </tr>
-            <tr class="total-row">
-              <td class="label">Grand Total</td>
-              <td class="final-total">$${finalGrandTotal.toFixed(2)}</td>
-            </tr>
+            ${
+              hasStoredBreakdown
+                ? `<tr><td class="label">Subtotal</td><td>$${subtotal.toFixed(2)}</td></tr>
+            <tr><td class="label">Tax (VAT)</td><td>$${taxTotal.toFixed(2)}</td></tr>
+            <tr><td class="label">Shipping</td><td>${Number(order.shipping_amount) === 0 ? "FREE" : `$${Number(order.shipping_amount).toFixed(2)}`}</td></tr>
+            <tr class="total-row"><td class="label">Grand Total</td><td class="final-total">$${Number(order.total_price).toFixed(2)}</td></tr>`
+                : `<tr class="total-row"><td class="label">Recorded Order Total</td><td class="final-total">$${Number(order.total_price).toFixed(2)}</td></tr>`
+            }
           </table>
         </div>
 
         <div class="footer-summary">
           <div class="meta-item">
             <p>Payment Method / 支払い方法</p>
-            <span>${order.payment_method === "cod" ? "Cash on Delivery" : order.payment_method ? order.payment_method.toUpperCase() : "CREDIT CARD"}</span>
+            <span>${escapeHtml(order.payment_method === "cod" ? "Cash on Delivery" : order.payment_method ? order.payment_method.toUpperCase() : "CREDIT CARD")}</span>
           </div>
           <div class="meta-item">
             <p>Order Status / 注文ステータス</p>
-            <span class="status-badge">${order.status}</span>
+            <span class="status-badge">${escapeHtml(order.status)}</span>
           </div>
         </div>
       </div>

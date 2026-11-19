@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { signUpUser } from "@/app/actions/auth-actions";
-import { cleanupUnverifiedUser } from "@/app/actions/auth-cleanup";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,10 +34,6 @@ export default function SignUpPage() {
     setIsLoading(true);
 
     try {
-      // Step 1: Cleanup any expired unverified account with the same email
-      await cleanupUnverifiedUser(email);
-
-      // Step 2: Proceed with sign up using server action
       const result = await signUpUser(email, password, name);
 
       if (result.error) {

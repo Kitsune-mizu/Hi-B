@@ -2,10 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
-import {
-  notifyAdminsOrderCancelRequest,
-  createNotification,
-} from "@/lib/helpers/notification-helpers";
+import { notifyAdminsOrderCancelRequest } from "@/lib/helpers/notification-helpers";
 
 export async function POST(
   request: Request,
@@ -35,65 +32,62 @@ export async function POST(
         ? body.reason.trim()
         : "Customer requested order cancellation.";
 
-    const { data: order, error: orderError } = await supabase
-      .from("orders")
-      .select("id, status")
-      .eq("id", id)
-      .eq("user_id", user.id)
-      .single();
+    const { error: cancelError } = await supabase.rpc(
+      "request_order_cancellation",
+      {
+        p_order_id: id,
+        p_reason: reason,
+      },
+    );
 
-    if (orderError || !order) {
+    if (cancelError?.code === "P0002") {
       return NextResponse.json(
         { error: "Order not found or access denied" },
         { status: 404 },
       );
     }
 
-    if (!["pending", "confirmed"].includes(order.status)) {
+    if (cancelError?.code === "P0001") {
       return NextResponse.json(
-        {
-          error:
-            "Order cannot be cancelled at this stage. Please contact support.",
-        },
+        { error: cancelError.message },
         { status: 400 },
       );
     }
 
-    const cancelMeta = JSON.stringify({
-      from: order.status,
-      reason,
-    });
-
-    const { error: updateError } = await supabase
-      .from("orders")
-      .update({
-        status: "canceled_request",
-        cancel_reason: cancelMeta,
-      })
-      .eq("id", id);
-
-    if (updateError) {
-      throw updateError;
+    if (cancelError) {
+      throw cancelError;
     }
 
-    const { data: customerProfile } = await supabase
+    const { data: customerProfile, error: profileError } = await supabase
       .from("users")
       .select("name")
       .eq("id", user.id)
       .single();
 
-    await notifyAdminsOrderCancelRequest(
-      id,
-      customerProfile?.name || "Customer",
-      reason,
-    );
+    if (profileError) {
+      console.error("Failed to load cancellation customer profile:", profileError.message);
+    }
 
-    await createNotification({
-      userId: user.id,
+    try {
+      await notifyAdminsOrderCancelRequest(
+        id,
+        customerProfile?.name || "Customer",
+        reason,
+      );
+    } catch (notificationError) {
+      console.error("Failed to notify admins of cancellation:", notificationError);
+    }
+
+    const { error: notificationError } = await supabase.from("notifications").insert({
+      user_id: user.id,
       type: "order_cancelled",
       message: `Your cancellation request was sent. Reason: ${reason}`,
       link: `/account/orders/${id}`,
     });
+
+    if (notificationError) {
+      console.error("Failed to create cancellation notification:", notificationError.message);
+    }
 
     return NextResponse.json({
       success: true,

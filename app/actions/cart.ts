@@ -86,15 +86,24 @@ export async function addToCartAction(
       );
     }
 
-    const { error: updateError } = await supabase
+    const { data: updatedItem, error: updateError } = await supabase
       .from("cart")
       .update({ quantity: newQuantity })
-      .eq("id", existingItem.id);
+      .eq("id", existingItem.id)
+      .select("id")
+      .maybeSingle();
 
     if (updateError) {
       return errorResponse(
         ERROR_MESSAGES.NETWORK_ERROR,
         ERROR_CODES.DATABASE_ERROR
+      );
+    }
+
+    if (!updatedItem) {
+      return errorResponse(
+        "Your cart changed during checkout. Please review it and try again.",
+        ERROR_CODES.NOT_FOUND
       );
     }
   } else {
@@ -182,16 +191,25 @@ export async function updateCartQuantityAction(
     );
   }
 
-  const { error: updateError } = await supabase
+  const { data: updatedItem, error: updateError } = await supabase
     .from("cart")
     .update({ quantity })
     .eq("id", cartItemId)
-    .eq("user_id", user!.id);
+    .eq("user_id", user!.id)
+    .select("id")
+    .maybeSingle();
 
   if (updateError) {
     return errorResponse(
       ERROR_MESSAGES.NETWORK_ERROR,
       ERROR_CODES.DATABASE_ERROR
+    );
+  }
+
+  if (!updatedItem) {
+    return errorResponse(
+      "Your cart changed during checkout. Please review it and try again.",
+      ERROR_CODES.NOT_FOUND
     );
   }
 

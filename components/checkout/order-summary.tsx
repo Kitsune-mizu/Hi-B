@@ -5,6 +5,7 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { formatPrice } from "@/lib/format";
 import { ShieldCheck, Lock, Truck } from "lucide-react";
+import { getCheckoutUnitPrice } from "@/lib/helpers/checkout-pricing";
 
 interface OrderItem {
   id: string;
@@ -53,6 +54,10 @@ export function OrderSummary({
           {items.map((item) => {
             if (!item.products) return null;
             const product = item.products;
+            const unitPrice = getCheckoutUnitPrice(
+              product.price,
+              product.discount_price,
+            );
 
             return (
               <div key={item.id} className="flex gap-4 group">
@@ -83,10 +88,10 @@ export function OrderSummary({
                       Qty: {item.quantity}
                     </p>
                     <div className="text-right">
-                      {product.discount_price && product.discount_price < product.price ? (
+                      {unitPrice < product.price ? (
                         <div className="flex flex-col items-end">
                           <p className="text-sm font-bold text-neutral-900">
-                            {formatPrice(product.discount_price * item.quantity)}
+                            {formatPrice(unitPrice * item.quantity)}
                           </p>
                           <p className="text-xs text-neutral-400 line-through">
                             {formatPrice(product.price * item.quantity)}

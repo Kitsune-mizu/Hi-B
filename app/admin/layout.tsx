@@ -18,21 +18,20 @@ export default async function AdminLayout({
   
   if (!user) redirect("/auth/login");
 
-  // Strict role check - redirect user to home
-  const metadataRole = user.app_metadata?.role || user.user_metadata?.role;
-  
-  if (metadataRole !== "admin") {
-    const { data: dbProfile } = await supabase
-      .from("users")
-      .select("*")
-      .eq("id", user.id)
-      .single();
-    
-    // Redirect ke home jika bukan admin
-    if (dbProfile?.role !== "admin") redirect("/");
+  const { data: dbProfile, error: profileError } = await supabase
+    .from("users")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profileError) {
+    console.error("[AdminLayout] Failed to verify admin role:", profileError.message);
+    redirect("/");
   }
-  
-  let userProfile = { id: user.id, name: user.user_metadata?.name || "Admin", role: "admin" };
+
+  if (dbProfile?.role !== "admin") redirect("/");
+
+  const userProfile = { id: user.id, name: user.user_metadata?.name || "Admin", role: "admin" };
 
   return (
     // min-h-screen so the page always fills the viewport

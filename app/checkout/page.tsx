@@ -2,9 +2,12 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
-import { CheckoutForm } from "@/components/checkout/checkout-form";
-import { OrderSummary } from "@/components/checkout/order-summary";
-import { calculateTotal } from "@/lib/helpers/tax-helpers";
+import { CheckoutContent } from "@/components/checkout/checkout-content";
+import type { CheckoutCartItem } from "@/components/checkout/checkout-form";
+import {
+  DEFAULT_CHECKOUT_TAX_RATE,
+  getCheckoutUnitPrice,
+} from "@/lib/helpers/checkout-pricing";
 import type { ProfileEntry } from "@/lib/database-types";
 
 export const metadata = {
@@ -72,31 +75,34 @@ export default async function CheckoutPage() {
     redirect("/cart");
   }
 
-  const cartCount = cartItems.length;
-
-  // Calculate totals
-  // FIX 1: Handle `products` if returned as an array by Supabase
-  const subtotal = cartItems.reduce((sum, item) => {
+  const checkoutCartItems: CheckoutCartItem[] = cartItems.map((item) => {
     const productData = Array.isArray(item.products)
       ? item.products[0]
       : item.products;
-    const product = productData as unknown as { price: number; discount_price?: number | null } | null;
-    const price = product?.discount_price && product.discount_price < product.price
-      ? product.discount_price
-      : product?.price || 0;
+
+    return {
+      id: item.id,
+      product_id: item.product_id,
+      quantity: item.quantity,
+      products: productData
+        ? (productData as unknown as CheckoutCartItem["products"])
+        : null,
+    };
+  });
+
+  const cartCount = checkoutCartItems.length;
+
+  const subtotal = checkoutCartItems.reduce((sum, item) => {
+    const product = item.products;
+    const price = product
+      ? getCheckoutUnitPrice(product.price, product.discount_price)
+      : 0;
     return sum + price * item.quantity;
   }, 0);
 
-  // Use tax-helpers for calculation
-  const { taxAmount, shippingCost, totalPrice } = calculateTotal(
-    subtotal,
-    undefined, // Default state for tax
-    subtotal >= 100 ? "standard" : "standard" // Logic for free shipping
+  const taxAmount = Number(
+    (subtotal * DEFAULT_CHECKOUT_TAX_RATE).toFixed(2),
   );
-
-  // Override shipping cost if subtotal >= 100 (Free Shipping)
-  const finalShipping = subtotal >= 100 ? 0 : shippingCost;
-  const finalTotal = subtotal + taxAmount + finalShipping;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -110,29 +116,12 @@ export default async function CheckoutPage() {
             </h1>
           </div>
 
-          <div className="grid lg:grid-cols-3 gap-12">
-            {/* Checkout Form */}
-            <div className="lg:col-span-2 space-y-8">
-              <CheckoutForm
-                user={user}
-                cartItems={cartItems as any}
-                total={finalTotal}
-              />
-            </div>
-
-            {/* Order Summary */}
-            <div className="lg:col-span-1">
-              <div className="sticky top-24">
-                <OrderSummary
-                  items={cartItems as any}
-                  subtotal={subtotal}
-                  shipping={finalShipping}
-                  tax={taxAmount}
-                  total={finalTotal}
-                />
-              </div>
-            </div>
-          </div>
+          <CheckoutContent
+            user={user}
+            cartItems={checkoutCartItems}
+            subtotal={subtotal}
+            taxAmount={taxAmount}
+          />
         </div>
       </main>
       <Footer />

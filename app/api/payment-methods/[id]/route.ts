@@ -32,8 +32,6 @@ export async function PATCH(
     // =========================
     const body = await request.json();
 
-    console.log("PAYMENT METHOD UPDATE BODY:", body);
-
     const {
       is_default,
       is_active,
@@ -81,11 +79,6 @@ export async function PATCH(
 
     updatePayload.updated_at = new Date().toISOString();
 
-    console.log(
-      "PAYMENT METHOD UPDATE PAYLOAD:",
-      updatePayload,
-    );
-
     // =========================
     // UPDATE PAYMENT METHOD
     // =========================
@@ -120,8 +113,6 @@ export async function PATCH(
         { status: 404 },
       );
     }
-
-    console.log("PAYMENT METHOD UPDATED:", data);
 
     return NextResponse.json(data);
   } catch (error: any) {

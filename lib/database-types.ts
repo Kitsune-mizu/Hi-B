@@ -41,6 +41,7 @@ export interface Database {
           category: string | null
           price: number
           stock: number
+          discount_price: number | null
           image_url: string | null
           tags: string[] | null
           tax_rate: number
@@ -48,7 +49,9 @@ export interface Database {
           created_at: string
           updated_at: string
         }
-        Insert: Omit<Database['public']['Tables']['products']['Row'], 'id' | 'created_at' | 'updated_at'>
+        Insert: Omit<Database['public']['Tables']['products']['Row'], 'id' | 'created_at' | 'updated_at' | 'discount_price'> & {
+          discount_price?: number | null
+        }
         Update: Partial<Database['public']['Tables']['products']['Insert']>
       }
       orders: {
@@ -57,9 +60,18 @@ export interface Database {
           user_id: string | null
           order_number: string | null
           total_price: number
+          subtotal: number | null
+          tax_rate: number | null
+          tax_amount: number | null
+          shipping_amount: number | null
+          checkout_idempotency_key: string | null
+          stock_deducted_at: string | null
+          stock_restored_at: string | null
           payment_method: 'card' | 'cod' | null
           shipping_method: 'standard' | 'express' | 'overnight' | null
+          carrier: string
           shipping_address: string | null
+          notes: string | null
           status: 'pending' | 'processing' | 'confirmed' | 'preparing' | 'shipped' | 'delivered' | 'cancelled' | 'canceled_request'
           cancel_reason: string | null
           processed_at: string | null
@@ -67,7 +79,16 @@ export interface Database {
           created_at: string
           updated_at: string
         }
-        Insert: Omit<Database['public']['Tables']['orders']['Row'], 'id' | 'created_at' | 'updated_at'>
+        Insert: Omit<Database['public']['Tables']['orders']['Row'], 'id' | 'created_at' | 'updated_at' | 'subtotal' | 'tax_rate' | 'tax_amount' | 'shipping_amount' | 'checkout_idempotency_key' | 'stock_deducted_at' | 'stock_restored_at' | 'notes'> & {
+          subtotal?: number | null
+          tax_rate?: number | null
+          tax_amount?: number | null
+          shipping_amount?: number | null
+          checkout_idempotency_key?: string | null
+          stock_deducted_at?: string | null
+          stock_restored_at?: string | null
+          notes?: string | null
+        }
         Update: Partial<Database['public']['Tables']['orders']['Insert']>
       }
       order_items: {
@@ -195,6 +216,25 @@ export interface Database {
       user_owns_cart_item: {
         Args: {
           cart_item_id: string
+        }
+        Returns: boolean
+      }
+      create_order_from_cart: {
+        Args: {
+          p_order_number: string
+          p_payment_method: string
+          p_shipping_method: string
+          p_carrier: string
+          p_shipping_address: string
+          p_notes: string | null
+          p_idempotency_key: string
+        }
+        Returns: Json
+      }
+      request_order_cancellation: {
+        Args: {
+          p_order_id: string
+          p_reason: string
         }
         Returns: boolean
       }

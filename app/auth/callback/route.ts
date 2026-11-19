@@ -65,13 +65,11 @@ export async function GET(request: Request) {
     hasTokenHash: !!token_hash,
     type,
     email: emailParam,
-    token_hash,
   });
 
   // Handle email verification using verifyOtp (doesn't require PKCE storage)
   if (token_hash && type === "email") {
     console.log("[CALLBACK] Processing token_hash verification", {
-      token_hash,
       type: "email",
     });
 
@@ -129,50 +127,7 @@ export async function GET(request: Request) {
           errorType,
         });
 
-        // Check 5-minute window
-        const createdAt = new Date(statusCheck.createdAt).getTime();
-        const now = new Date().getTime();
-        const diffMinutes = (now - createdAt) / (1000 * 60);
-
-        console.log("[CALLBACK] Account age check (from admin):", {
-          createdAt: statusCheck.createdAt,
-          ageMinutes: diffMinutes.toFixed(2),
-          withinWindow: diffMinutes <= 5,
-        });
-
-        if (diffMinutes > 5) {
-          // Account is too old, delete it
-          console.log("[CALLBACK] Account older than 5 minutes, deleting user despite verification");
-          const { createAdminClient } = await import("@/lib/supabase/admin");
-          const adminSupabase = createAdminClient();
-          
-          if (adminSupabase) {
-            const { error: deleteError } = await adminSupabase.auth.admin.deleteUser(statusCheck.userId);
-            if (deleteError) {
-              console.error("[CALLBACK] Error deleting expired user:", deleteError);
-            } else {
-              console.log("[CALLBACK] Successfully deleted expired user:", statusCheck.userId);
-            }
-          }
-
-          await supabase.auth.signOut();
-
-          await logAuthActivity(emailParam, "verification_failure", {
-            reason: "expired",
-            timeInMinutes: diffMinutes,
-          });
-
-          const expiredUrl = new URL(`${origin}/auth/verify-email`);
-          expiredUrl.searchParams.set("error", "expired");
-          expiredUrl.searchParams.set("error_description", "Verification link expired (5-minute window exceeded). Please sign up again.");
-          expiredUrl.searchParams.set("email", emailParam);
-
-          console.log("[CALLBACK] Redirecting to expired page");
-          return NextResponse.redirect(expiredUrl.toString());
-        }
-
-        // User is verified and within time window - treat as success
-        console.log("[CALLBACK] User is verified, redirecting to login");
+        console.log("[CALLBACK] User is already verified, redirecting to login");
 
         await logAuthActivity(emailParam, "verification_success", {
           userId: statusCheck.userId,
@@ -242,56 +197,6 @@ export async function GET(request: Request) {
       emailConfirmedAt,
     });
 
-    // Check 5-minute window for verification
-    const createdAt = new Date(data.user.created_at).getTime();
-    const now = new Date().getTime();
-    const diffMinutes = (now - createdAt) / (1000 * 60);
-
-    console.log("[CALLBACK] Account age check", {
-      createdAt: data.user.created_at,
-      ageMinutes: diffMinutes.toFixed(2),
-      withinWindow: diffMinutes <= 5,
-    });
-
-    if (diffMinutes > 5) {
-      // Expired - delete user and redirect to error
-      console.log("[CALLBACK] Account older than 5 minutes, deleting user");
-      const { createAdminClient } = await import("@/lib/supabase/admin");
-      const adminSupabase = createAdminClient();
-      
-      if (!adminSupabase) {
-        console.error("[CALLBACK] Admin client not available for deletion");
-        const expiredUrl = new URL(`${origin}/auth/verify-email`);
-        expiredUrl.searchParams.set("error", "system_error");
-        expiredUrl.searchParams.set("error_description", "System configuration error");
-        expiredUrl.searchParams.set("email", emailParam);
-        return NextResponse.redirect(expiredUrl.toString());
-      }
-
-      const { error: deleteError } = await adminSupabase.auth.admin.deleteUser(data.user.id);
-      if (deleteError) {
-        console.error("[CALLBACK] Error deleting expired user:", deleteError);
-      } else {
-        console.log("[CALLBACK] Successfully deleted expired user:", data.user.id);
-      }
-
-      await supabase.auth.signOut();
-
-      // Log failed verification attempt
-      await logAuthActivity(data.user.email || "", "verification_failure", {
-        reason: "expired",
-        timeInMinutes: diffMinutes,
-      });
-
-      const expiredUrl = new URL(`${origin}/auth/verify-email`);
-      expiredUrl.searchParams.set("error", "expired");
-      expiredUrl.searchParams.set("error_description", "Verification link expired (5-minute window exceeded). Please sign up again.");
-      expiredUrl.searchParams.set("email", emailParam);
-
-      console.log("[CALLBACK] Redirecting to expired page");
-      return NextResponse.redirect(expiredUrl.toString());
-    }
-
     // Verification successful - log it
     console.log("[CALLBACK] Verification successful via token_hash", {
       userId: data.user.id,
@@ -312,7 +217,7 @@ export async function GET(request: Request) {
   // Fallback for old code-based verification (for backward compatibility)
   if (code) {
     console.log("[CALLBACK] Processing code-based verification (backward compatibility)", {
-      code,
+      hasCode: true,
     });
 
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
@@ -371,43 +276,6 @@ export async function GET(request: Request) {
       return NextResponse.redirect(errorUrl.toString());
     }
 
-    // Check 5-minute window for verification
-    const createdAt = new Date(data.user.created_at).getTime();
-    const now = new Date().getTime();
-    const diffMinutes = (now - createdAt) / (1000 * 60);
-
-    if (diffMinutes > 5) {
-      // Expired - delete user and redirect to error
-      console.log("[CALLBACK] Code flow - Account older than 5 minutes, deleting");
-      const { createAdminClient } = await import("@/lib/supabase/admin");
-      const adminSupabase = createAdminClient();
-      
-      if (!adminSupabase) {
-        const expiredUrl = new URL(`${origin}/auth/verify-email`);
-        expiredUrl.searchParams.set("error", "system_error");
-        expiredUrl.searchParams.set("error_description", "System configuration error");
-        expiredUrl.searchParams.set("email", emailParam);
-        return NextResponse.redirect(expiredUrl.toString());
-      }
-
-      await adminSupabase.auth.admin.deleteUser(data.user.id);
-      await supabase.auth.signOut();
-
-      // Log failed verification attempt
-      await logAuthActivity(data.user.email || "", "verification_failure", {
-        reason: "expired_code",
-        timeInMinutes: diffMinutes,
-      });
-
-      const expiredUrl = new URL(`${origin}/auth/verify-email`);
-      expiredUrl.searchParams.set("error", "expired");
-      expiredUrl.searchParams.set("error_description", "Verification link expired (5-minute window exceeded). Please sign up again.");
-      expiredUrl.searchParams.set("email", emailParam);
-
-      console.log("[CALLBACK] Code flow - Redirecting to expired");
-      return NextResponse.redirect(expiredUrl.toString());
-    }
-
     // Verification successful
     console.log("[CALLBACK] Code flow - Verification successful", {
       userId: data.user.id,
@@ -432,43 +300,11 @@ export async function GET(request: Request) {
     try {
       const statusCheck = await checkUserVerificationStatus(emailParam);
       if (statusCheck && statusCheck.found && statusCheck.verified) {
-        // If account is older than 5 minutes, delete and show expired
-        const createdAt = new Date(statusCheck.createdAt).getTime();
-        const now = new Date().getTime();
-        const diffMinutes = (now - createdAt) / (1000 * 60);
-
         console.log("[CALLBACK] Final fallback admin check", {
           email: emailParam,
           verified: statusCheck.verified,
-          ageMinutes: diffMinutes.toFixed(2),
         });
 
-        if (diffMinutes > 5) {
-          console.log("[CALLBACK] Fallback: account older than 5 minutes, deleting user");
-          const { createAdminClient } = await import("@/lib/supabase/admin");
-          const adminSupabase = createAdminClient();
-          if (adminSupabase) {
-            const { error: deleteError } = await adminSupabase.auth.admin.deleteUser(statusCheck.userId);
-            if (deleteError) console.error("[CALLBACK] Error deleting expired user (fallback):", deleteError);
-            else console.log("[CALLBACK] Successfully deleted expired user (fallback):", statusCheck.userId);
-          }
-
-          await supabase.auth.signOut();
-
-          await logAuthActivity(emailParam, "verification_failure", {
-            reason: "expired",
-            timeInMinutes: diffMinutes,
-          });
-
-          const expiredUrl = new URL(`${origin}/auth/verify-email`);
-          expiredUrl.searchParams.set("error", "expired");
-          expiredUrl.searchParams.set("error_description", "Verification link expired (5-minute window exceeded). Please sign up again.");
-          expiredUrl.searchParams.set("email", emailParam);
-
-          return NextResponse.redirect(expiredUrl.toString());
-        }
-
-        // Verified and within time window — treat as success
         console.log("[CALLBACK] Fallback: user already verified, redirecting to login");
         await logAuthActivity(emailParam, "verification_success", {
           userId: statusCheck.userId,

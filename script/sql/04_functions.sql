@@ -343,7 +343,7 @@ begin
     new.id,
     coalesce(trim(new.raw_user_meta_data ->> 'name'), split_part(new.email, '@', 1)),
     new.email,
-    coalesce(new.raw_user_meta_data ->> 'role', 'customer')
+    'customer'
   )
   on conflict (id) do update set
     email      = excluded.email,

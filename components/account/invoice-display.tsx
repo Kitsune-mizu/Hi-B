@@ -55,11 +55,18 @@ export function InvoiceDisplay({ orderId, orderNumber }: InvoiceDisplayProps) {
       }
 
       const html = await response.text();
-      const newWindow = window.open();
-      if (newWindow) {
-        newWindow.document.write(html);
-        newWindow.document.close();
+      const invoiceUrl = window.URL.createObjectURL(
+        new Blob([html], { type: "text/html;charset=utf-8" }),
+      );
+      const newWindow = window.open(invoiceUrl, "_blank");
+
+      if (!newWindow) {
+        window.URL.revokeObjectURL(invoiceUrl);
+        throw new Error("Please allow pop-ups to view the invoice.");
       }
+
+      newWindow.opener = null;
+      window.setTimeout(() => window.URL.revokeObjectURL(invoiceUrl), 60_000);
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Failed to view invoice",

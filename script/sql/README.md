@@ -22,6 +22,36 @@ Setiap file bersifat **idempotent** (aman dijalankan berulang kali).
 > Nomor 7 hanya untuk lingkungan dev/staging.  
 > Nomor 8 untuk membuat akun admin produksi.
 
+## Forward Migration: Atomic Checkout
+
+`16_atomic_order_checkout.sql` is a forward migration for the `script/sql/` lineage
+only. It requires the public core tables, `private` validators/admin helper, and `auth.uid()`;
+`products.discount_price` (migration 11) and `orders.notes` (migration 15) must exist.
+The SQL preflight aborts on missing prerequisites, unknown order/order-item policies, or
+untrusted owners for relevant `SECURITY DEFINER` functions. It must be run as a migration
+role with `SUPERUSER` or `BYPASSRLS`. The script wraps its DDL in `BEGIN`/`COMMIT`, but
+the repository does not configure a migration runner. Verify whole-script transactional
+behavior and forced-failure rollback in a disposable staging database before use; do not
+assume a SQL editor or external runner executes the file atomically.
+The preflight also aborts if the legacy six-argument checkout RPC remains, so an
+operator must inspect and retire that overload explicitly rather than leaving a callable
+non-idempotent checkout path.
+
+The migration adds checkout idempotency and stock-restoration markers, serializes
+authenticated cart mutations against checkout, deletes only the cart rows included in
+the order, and restores stock once when an admin approves a cancellation. Old orders
+without `stock_deducted_at` are deliberately not restocked. Existing signup triggers,
+admin roles, and user rows are not changed by migration 16.
+
+Before applying, verify the target database migration history, enumerate custom policies
+and function owners, inspect existing admin roles, and test the complete checkout/admin
+workflow on a disposable copy. `script/sql2/` is a separate SQL lineage and is not
+supported by this migration; do not combine or apply the two folders together.
+Do not run this migration against an active database without explicit approval.
+
+The checkout calculation preserves the current default tax (8%), the existing standard
+and express shipping rates, and free shipping at a subtotal of 100 or more.
+
 ---
 
 ## Cara Membuat Akun Admin (Produksi)

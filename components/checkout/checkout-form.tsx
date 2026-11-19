@@ -48,7 +48,7 @@ import {
 } from "@/lib/constants/shipping";
 import { cn } from "@/lib/utils";
 
-interface CartItem {
+export interface CheckoutCartItem {
   id: string;
   quantity: number;
   product_id: string;
@@ -64,8 +64,8 @@ interface CartItem {
 
 interface CheckoutFormProps {
   user: User | null;
-  cartItems: CartItem[];
-  total: number;
+  cartItems: CheckoutCartItem[];
+  onShippingMethodChange: (method: ShippingMethod) => void;
 }
 
 interface CheckoutFormData {
@@ -82,7 +82,7 @@ interface CheckoutFormData {
 export function CheckoutForm({
   user,
   cartItems,
-  total,
+  onShippingMethodChange,
 }: CheckoutFormProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -193,17 +193,14 @@ export function CheckoutForm({
 
     setIsSubmitting(true);
 
-    const orderItems = cartItems
+    const stockItems = cartItems
       .filter((item) => item.products)
       .map((item) => ({
         product_id: item.product_id,
         quantity: item.quantity,
-        price: item.products!.discount_price && item.products!.discount_price < item.products!.price 
-          ? item.products!.discount_price 
-          : item.products!.price,
       }));
 
-    const stockValidation = await validateStock(orderItems);
+    const stockValidation = await validateStock(stockItems);
     if (!stockValidation.isValid) {
       if (stockValidation.insufficientItems && stockValidation.insufficientItems.length > 0) {
         const itemsList = stockValidation.insufficientItems
@@ -218,14 +215,54 @@ export function CheckoutForm({
     }
 
     const flatAddressForDB = formData.fullAddress.replace(/\n/g, ", ");
+    const cartSignature = JSON.stringify(
+      cartItems
+        .map(({ id, quantity }) => ({ id, quantity }))
+        .sort((left, right) => left.id.localeCompare(right.id)),
+    );
+    const idempotencyStorageKey = `checkout-idempotency:${user?.id ?? "anonymous"}`;
+    let idempotencyKey: string;
+
+    try {
+      const savedRequest = sessionStorage.getItem(idempotencyStorageKey);
+      let savedValue: { cartSignature?: unknown; key?: unknown } | null = null;
+      if (savedRequest) {
+        try {
+          savedValue = JSON.parse(savedRequest) as {
+            cartSignature?: unknown;
+            key?: unknown;
+          };
+        } catch {
+          savedValue = null;
+        }
+      }
+
+      idempotencyKey =
+        savedValue?.cartSignature === cartSignature &&
+        typeof savedValue.key === "string" &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+          savedValue.key,
+        )
+          ? savedValue.key
+          : crypto.randomUUID();
+
+      sessionStorage.setItem(
+        idempotencyStorageKey,
+        JSON.stringify({ cartSignature, key: idempotencyKey }),
+      );
+    } catch (error) {
+      console.error("Could not persist checkout retry key:", error);
+      toast.error("Checkout could not start safely. Please enable session storage and retry.");
+      setIsSubmitting(false);
+      return;
+    }
 
     const result = await createOrderAction({
-      totalPrice: total,
       paymentMethod: formData.paymentMethod,
       shippingMethod: formData.shippingMethod,
       carrier: formData.carrier,
       shippingAddress: `${formData.name}\n${flatAddressForDB}\n${formData.phone}`,
-      items: orderItems,
+      idempotencyKey,
       notes: formData.notes,
     });
 
@@ -338,12 +375,14 @@ export function CheckoutForm({
         <CardContent className="p-6">
           <RadioGroup
             value={formData.shippingMethod}
-            onValueChange={(value) =>
+            onValueChange={(value) => {
+              const shippingMethod = value as ShippingMethod;
               setFormData((prev) => ({
                 ...prev,
-                shippingMethod: value as ShippingMethod,
-              }))
-            }
+                shippingMethod,
+              }));
+              onShippingMethodChange(shippingMethod);
+            }}
             className="space-y-3"
           >
             <div className={cn(

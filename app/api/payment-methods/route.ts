@@ -113,11 +113,6 @@ export async function POST(request: Request) {
     // =========================
     const body = await request.json();
 
-    console.log(
-      "CREATE PAYMENT METHOD BODY:",
-      body,
-    );
-
     const {
       method_type,
       card_number,
@@ -233,11 +228,6 @@ export async function POST(request: Request) {
       is_active: true,
     };
 
-    console.log(
-      "CREATE PAYMENT METHOD PAYLOAD:",
-      payload,
-    );
-
     // =========================
     // INSERT PAYMENT METHOD
     // =========================
@@ -263,11 +253,6 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
-
-    console.log(
-      "PAYMENT METHOD CREATED:",
-      data,
-    );
 
     return NextResponse.json(data, {
       status: 201,
