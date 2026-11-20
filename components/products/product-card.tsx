@@ -262,32 +262,31 @@ export function ProductCard({
           </div>
 
           {/* Pricing and Category Tag Element */}
-          <div className="flex items-center justify-between mt-4 pt-2 border-t border-dashed border-slate-100">
-            <div className="flex items-baseline gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 mt-4 pt-2 border-t border-dashed border-slate-100">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
               {hasDiscount ? (
                 <>
-                  <span className="text-sm font-black text-red-600 tracking-tight">
+                  <span className="whitespace-nowrap text-sm font-black text-red-600 tracking-tight">
                     {formatCurrency(product.discount_price!)}
                   </span>
-                  <span className="text-[11px] font-medium text-slate-400 line-through">
+                  <span className="whitespace-nowrap text-[11px] font-medium text-slate-400 line-through">
                     {formatCurrency(product.price)}
                   </span>
                 </>
               ) : (
-                <span className="text-sm font-black text-slate-900 tracking-tight">
+                <span className="whitespace-nowrap text-sm font-black text-slate-900 tracking-tight">
                   {formatCurrency(product.price)}
                 </span>
               )}
             </div>
-            
+
             {product.tags && product.tags.length > 0 && (
-              <span className="text-[10px] font-semibold text-slate-400 bg-slate-50 px-1.5 py-0.5 rounded border border-slate-100">
+              <span className="max-w-full shrink-0 whitespace-normal break-words text-[10px] font-semibold text-slate-400 bg-slate-50 px-1.5 py-0.5 rounded border border-slate-100">
                 {product.tags[0]}
               </span>
             )}
           </div>
         </div>
-
       </div>
     </>
   );

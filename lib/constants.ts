@@ -115,12 +115,15 @@ export const PRODUCT_CATEGORIES = {
 
 // Product Brands
 export const PRODUCT_BRANDS = [
-  "Eiger",
-  "Rei",
-  "The North Face",
+  "TSUKIKAGE",
+  "YORUMORI",
+  "ASTRALUNE",
+  "NEBULORA",
+  "VERDANTH",
+  "THUNDERWOOD",
+  "HOSHIKAGE",
+  "MYSTHAVEN",
   "Hikaru Bouken",
-  "Alpine",
-  "Consina",
 ] as const;
 
 export type ProductBrand = typeof PRODUCT_BRANDS[number];

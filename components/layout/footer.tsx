@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Mail, Phone, MapPin, ArrowUpRight } from "lucide-react";
-import { HikaruLogoMinimal } from "@/components/ui/hikaru-logo";
 
 export function Footer() {
   return (
@@ -128,10 +127,17 @@ export function Footer() {
               &copy; {new Date().getFullYear()} Hikaru Bouken. All rights reserved.
             </p>
             <div className="flex items-center gap-6">
-              <Link href="#" className="text-xs font-semibold text-slate-500 hover:text-white transition-colors">
+              <Link
+                href="/privacy-policy"
+                className="text-xs font-semibold text-slate-500 hover:text-white transition-colors"
+              >
                 Privacy Policy
               </Link>
-              <Link href="#" className="text-xs font-semibold text-slate-500 hover:text-white transition-colors">
+
+              <Link
+                href="/terms-of-service"
+                className="text-xs font-semibold text-slate-500 hover:text-white transition-colors"
+              >
                 Terms of Service
               </Link>
               <span className="text-slate-800 font-bold text-sm select-none" aria-hidden="true">道</span>
