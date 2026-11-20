@@ -20,7 +20,7 @@ export function getClientEnv(): ClientEnv {
   });
 
   if (!result.success) {
-    console.error(result.error.format());
+    console.error(z.treeifyError(result.error));
 
     throw new Error(
       "Client environment validation failed."

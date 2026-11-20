@@ -77,7 +77,7 @@ export function validateUser(data: unknown): { user: any; error: string | null }
     return { user, error: null };
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return { user: null, error: error.errors[0]?.message || "Invalid user data" };
+      return { user: null, error: error.issues[0]?.message || "Invalid user data" };
     }
     return { user: null, error: "Validation failed" };
   }
@@ -92,7 +92,7 @@ export function validateProduct(data: unknown): { product: any; error: string | 
     return { product, error: null };
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return { product: null, error: error.errors[0]?.message || "Invalid product data" };
+      return { product: null, error: error.issues[0]?.message || "Invalid product data" };
     }
     return { product: null, error: "Validation failed" };
   }
@@ -107,7 +107,7 @@ export function validateOrder(data: unknown): { order: any; error: string | null
     return { order, error: null };
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return { order: null, error: error.errors[0]?.message || "Invalid order data" };
+      return { order: null, error: error.issues[0]?.message || "Invalid order data" };
     }
     return { order: null, error: "Validation failed" };
   }

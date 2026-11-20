@@ -33,7 +33,10 @@ function ChangePasswordForm() {
     setIsLoading(true);
 
     try {
-      const result = await changePassword(newPassword);
+      const result = await changePassword(
+        currentPassword,
+        newPassword,
+      );
 
       if (!result.success) {
         toast.error(result.error || "Failed to change password");

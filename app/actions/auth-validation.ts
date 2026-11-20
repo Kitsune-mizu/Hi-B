@@ -8,7 +8,7 @@ export type LoginAuditType = "login_attempt" | "login_success" | "login_failure"
 
 // Validation schemas
 const emailSchema = z.string().email("Invalid email address");
-const metadataSchema = z.record(z.any()).optional();
+const metadataSchema = z.record(z.string(), z.any()).optional();
 
 /**
  * Enhanced auth activity logging with error handling

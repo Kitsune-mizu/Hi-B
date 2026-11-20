@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { USER_ROLES } from "@/lib/constants";
 import { createLoggedSupabaseClient } from "@/lib/supabase/logger";
 import { logAuthActivity } from "@/app/actions/auth-validation";
+import { cookies } from "next/headers";
+import { verifyRecoveryCookieValue } from "@/lib/recovery-cookie";
 
 export type AuthResult = {
   success: boolean;
@@ -592,9 +594,96 @@ export async function signUpUser(
   }
 }
 
+
 export async function changePassword(
-  newPassword: string
+  currentPassword: string,
+  newPassword: string,
 ): Promise<PasswordChangeResult> {
+  try {
+    if (!currentPassword) {
+      return {
+        success: false,
+        error: "Current password is required.",
+      };
+    }
+
+    if (!newPassword || newPassword.length < 8) {
+      return {
+        success: false,
+        error: "New password must be at least 8 characters long.",
+      };
+    }
+
+    if (currentPassword === newPassword) {
+      return {
+        success: false,
+        error: "New password must be different from current password.",
+      };
+    }
+
+    const supabase = await createClient();
+
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+
+    if (userError || !user) {
+      return {
+        success: false,
+        error: "User not authenticated.",
+      };
+    }
+
+    // Supabase Auth verifies the current password before updating.
+    const { error: updateError } = await supabase.auth.updateUser({
+      password: newPassword,
+      current_password: currentPassword,
+    });
+
+    if (updateError) {
+      console.error("[changePassword] Update failed:", updateError.message);
+
+      return {
+        success: false,
+        error: updateError.message,
+      };
+    }
+
+    // Record password change history.
+    const adminSupabase = createAdminClient();
+
+    if (adminSupabase) {
+      const { error: historyError } = await adminSupabase
+        .from("password_history")
+        .insert({
+          user_id: user.id,
+        });
+
+      if (historyError) {
+        console.error("[PASSWORD_HISTORY_ERROR]", historyError);
+      }
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error("[changePassword] Unexpected error:", error);
+
+    return {
+      success: false,
+      error: "An unexpected error occurred.",
+    };
+  }
+}
+
+/**
+ * Reset password after a verified Supabase recovery callback.
+ */
+export async function resetPasswordAfterRecovery(
+  newPassword: string,
+): Promise<PasswordChangeResult> {
+  const RECOVERY_COOKIE = "hibi_password_recovery";
+
   try {
     if (!newPassword || newPassword.length < 8) {
       return {
@@ -603,26 +692,30 @@ export async function changePassword(
       };
     }
 
+    // Verify the signed recovery cookie against the authenticated user.
+    const cookieStore = await cookies();
+    const recoveryCookie = cookieStore.get(RECOVERY_COOKIE)?.value;
+
     const supabase = await createClient();
-    if (!supabase) {
-      return {
-        success: false,
-        error: "System configuration error. Please try again.",
-      };
-    }
 
     const {
       data: { user },
+      error: userError,
     } = await supabase.auth.getUser();
 
-    if (!user) {
+    if (
+      userError ||
+      !user ||
+      !verifyRecoveryCookieValue(recoveryCookie, user.id)
+    ) {
+      cookieStore.delete(RECOVERY_COOKIE);
+
       return {
         success: false,
-        error: "User not authenticated",
+        error: "Invalid or expired recovery session. Please request a new reset link.",
       };
     }
 
-    // Update password
     const { error: updateError } = await supabase.auth.updateUser({
       password: newPassword,
     });
@@ -630,30 +723,80 @@ export async function changePassword(
     if (updateError) {
       return {
         success: false,
-        error: updateError.message || "Failed to update password",
+        error: updateError.message || "Failed to reset password",
       };
     }
 
-    // Insert password history using admin client (non-blocking)
+    // Record password change history.
     const adminSupabase = createAdminClient();
-    adminSupabase
-      .from("password_history")
-      .insert({
-        user_id: user.id,
-      })
-      .then(({ error: historyError }) => {
-        if (historyError) {
-          console.error("[PASSWORD_HISTORY_ERROR]", historyError);
-        }
-      });
+
+    if (adminSupabase) {
+      const { error: historyError } = await adminSupabase
+        .from("password_history")
+        .insert({
+          user_id: user.id,
+        });
+
+      if (historyError) {
+        console.error("[PASSWORD_HISTORY_ERROR]", historyError);
+      }
+    }
+
+    // Clear the recovery marker and end this temporary session.
+    cookieStore.delete(RECOVERY_COOKIE);
+
+    const { error: signOutError } = await supabase.auth.signOut({
+      scope: "local",
+    });
+
+    if (signOutError) {
+      console.error("[RESET_PASSWORD_SIGNOUT_ERROR]", signOutError);
+    }
 
     return { success: true };
   } catch (error) {
-    console.error("[changePassword] Unexpected error:", error);
+    console.error("[resetPasswordAfterRecovery] Unexpected error:", error);
+
     return {
       success: false,
-      error: "An unexpected error occurred",
+      error: "An unexpected error occurred while resetting your password.",
     };
+  }
+}
+
+export async function checkPasswordRecoverySession(): Promise<{
+  valid: boolean;
+}> {
+  const RECOVERY_COOKIE = "hibi_password_recovery";
+
+  try {
+    const cookieStore = await cookies();
+    const recoveryCookie = cookieStore.get(RECOVERY_COOKIE)?.value;
+
+    if (!recoveryCookie) {
+      return { valid: false };
+    }
+
+    const supabase = await createClient();
+
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
+
+    if (
+      error ||
+      !user ||
+      !verifyRecoveryCookieValue(recoveryCookie, user.id)
+    ) {
+      cookieStore.delete(RECOVERY_COOKIE);
+      return { valid: false };
+    }
+
+    return { valid: true };
+  } catch (error) {
+    console.error("[checkPasswordRecoverySession]", error);
+    return { valid: false };
   }
 }
 

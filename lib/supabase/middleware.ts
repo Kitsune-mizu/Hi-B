@@ -93,6 +93,8 @@ export async function updateSession(request: NextRequest) {
     // Define path categories
     const isAdminPath = pathname.startsWith("/admin");
     const isAuthPath = pathname.startsWith("/auth");
+    const isAuthCallbackPath = pathname === "/auth/callback";
+    const isPasswordResetPath = pathname === "/auth/reset-password";
     const isPanelPath = pathname.startsWith("/panel");
     const isPanelLoginPath = pathname === "/panel/login";
     const isAuthLoginPath = pathname === "/auth/login";
@@ -185,7 +187,14 @@ export async function updateSession(request: NextRequest) {
     // ────────────────────────────────────────────────────────────────────────────
     // 3. Redirect authenticated users away from auth pages (except change-password)
     // ────────────────────────────────────────────────────────────────────────────
-    if (isAuthPath && user && !pathname.includes("/logout") && pathname !== "/auth/change-password") {
+      if (
+        isAuthPath &&
+        user &&
+        !pathname.includes("/logout") &&
+        pathname !== "/auth/change-password" &&
+        !isAuthCallbackPath &&
+        !isPasswordResetPath
+        ) {
       const role = user.app_metadata?.role || user.user_metadata?.role;
       let userRole = role;
 
@@ -220,7 +229,7 @@ export async function updateSession(request: NextRequest) {
       }
 
       // Special case: if admin is on customer login page, redirect to admin dashboard
-      if (userRole === "admin" && pathname === "/auth/login") {
+      if (userRole === "admin" && isAuthLoginPath) {
         const url = request.nextUrl.clone();
         url.pathname = "/admin/dashboard";
         return NextResponse.redirect(url);

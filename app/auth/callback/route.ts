@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { logAuthActivity } from "@/app/actions/auth-validation";
+import { createRecoveryCookieValue } from "@/lib/recovery-cookie";
 
 /**
  * Helper function to check if a user's email is actually verified in Supabase
@@ -60,12 +61,63 @@ export async function GET(request: Request) {
 
   const supabase = await createClient();
 
+  const RECOVERY_COOKIE = "hibi_password_recovery";
+
+  const createRecoveryRedirect = (userId: string) => {
+    const response = NextResponse.redirect(
+      new URL("/auth/reset-password", origin),
+    );
+
+    response.cookies.set(
+      RECOVERY_COOKIE,
+      createRecoveryCookieValue(userId),
+      {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: 600,
+      },
+    );
+
+    return response;
+  };
+
   console.log("[CALLBACK] Verification callback received", {
     hasCode: !!code,
     hasTokenHash: !!token_hash,
     type,
     email: emailParam,
   });
+
+  // Handle password recovery token.
+  if (token_hash && type === "recovery") {
+    const { data, error } = await supabase.auth.verifyOtp({
+      token_hash,
+      type: "recovery",
+    });
+
+    if (error || !data.user || !data.session) {
+      console.error(
+        "[CALLBACK] Recovery verification failed:",
+        error?.message,
+      );
+
+      const response = NextResponse.redirect(
+        new URL(
+          "/auth/forgot-password?error=invalid_recovery_link",
+          origin,
+        ),
+      );
+
+      response.cookies.delete(RECOVERY_COOKIE);
+      return response;
+    }
+
+    console.log("[CALLBACK] Password recovery verified:", data.user.id);
+
+    return createRecoveryRedirect(data.user.id);
+  }
 
   // Handle email verification using verifyOtp (doesn't require PKCE storage)
   if (token_hash && type === "email") {
@@ -274,6 +326,18 @@ export async function GET(request: Request) {
       errorUrl.searchParams.set("error_description", "No user data returned");
       errorUrl.searchParams.set("email", emailParam);
       return NextResponse.redirect(errorUrl.toString());
+    }
+
+    // Recovery must use the explicitly verified recovery token_hash flow.
+    if (next === "/auth/reset-password") {
+      await supabase.auth.signOut({ scope: "local" });
+
+      return NextResponse.redirect(
+        new URL(
+          "/auth/forgot-password?error=unsupported_recovery_link",
+          origin,
+        ),
+      );
     }
 
     // Verification successful

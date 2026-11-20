@@ -28,7 +28,7 @@ export function getServerEnv(): ServerEnv {
   const result = serverEnvSchema.safeParse(process.env);
   
   if (!result.success) {
-    const missingVars = result.error.errors.map(err => `${err.path.join('.')}: ${err.message}`).join('\n');
+    const missingVars = result.error.issues.map(err => `${err.path.join('.')}: ${err.message}`).join('\n');
     throw new Error(`Server environment validation failed:\n${missingVars}\n\nPlease check your .env.local file.`);
   }
   

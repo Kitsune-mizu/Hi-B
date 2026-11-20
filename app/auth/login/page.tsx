@@ -213,7 +213,7 @@ function LoginForm() {
                 </Label>
                 <div className="flex gap-2">
                   <Link
-                    href="/auth/change-password"
+                    href="/auth/forgot-password"
                     className="text-xs text-neutral-500 hover:text-[#E10600] transition-colors"
                   >
                     Forgot password?
