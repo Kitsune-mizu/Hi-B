@@ -44,6 +44,30 @@ export async function updateProfileAction(params: UpdateProfileParams) {
 
   if (error) return { error: error.message };
 
+  // Synchronize profile data with Supabase Auth metadata.
+  const { error: metadataError } = await supabase.auth.updateUser({
+    data: {
+      name: params.name || null,
+      phone: params.phone || null,
+      address: params.address || null,
+      country: params.country || null,
+      province: params.province || null,
+      city: params.city || null,
+      district: params.district || null,
+      subdistrict: params.subdistrict || null,
+      street: params.street || null,
+    },
+  });
+
+  if (metadataError) {
+    console.error("[Profile] Auth metadata update failed:", metadataError);
+
+    return {
+      error: `Profile saved, but session synchronization failed: ${metadataError.message}`,
+      profileSaved: true,
+    };
+  }
+
   revalidatePath("/account");
   return { success: true };
 }

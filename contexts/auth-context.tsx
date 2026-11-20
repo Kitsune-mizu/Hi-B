@@ -199,12 +199,32 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setLoading(false);
     };
 
+    // Listen for profile updates from useSessionSync.
+    const handleSessionSync = (event: Event) => {
+      const name = (
+        event as CustomEvent<{ name?: string | null }>
+      ).detail?.name;
+
+      if (name === undefined) return;
+
+      setUser((currentUser) => {
+        if (!currentUser) return currentUser;
+
+        return {
+          ...currentUser,
+          name,
+        };
+      });
+    };
+
     window.addEventListener('auth:force-refresh', handleForceRefresh);
+    window.addEventListener("auth:sync-session", handleSessionSync);
 
     return () => {
       isMounted = false;
       subscription.unsubscribe();
       window.removeEventListener('auth:force-refresh', handleForceRefresh);
+      window.removeEventListener("auth:sync-session", handleSessionSync);
     };
   }, []);
 
