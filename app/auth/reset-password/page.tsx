@@ -106,6 +106,16 @@ function ResetPasswordForm() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const shouldReturnToSettings =
+  sessionStatus === "ready" && !isSuccess;
+
+  const backHref = shouldReturnToSettings
+    ? "/account/settings"
+    : "/auth/login";
+
+  const backLabel = shouldReturnToSettings
+    ? "Back to Settings"
+    : "Back to Login";
 
   useEffect(() => {
     let isMounted = true;
@@ -220,10 +230,10 @@ function ResetPasswordForm() {
         <div className="w-full max-w-md">
           <MobileBrandLogo />
 
-          <Link href="/auth/login" className="inline-flex mb-8">
+          <Link href={backHref} className="inline-flex mb-8">
             <Button variant="ghost" size="sm" className="gap-2">
               <ArrowLeft className="h-4 w-4" />
-              Back to Login
+              {backLabel}
             </Button>
           </Link>
 

@@ -95,6 +95,7 @@ export async function updateSession(request: NextRequest) {
     const isAuthPath = pathname.startsWith("/auth");
     const isAuthCallbackPath = pathname === "/auth/callback";
     const isPasswordResetPath = pathname === "/auth/reset-password";
+    const isForgotPasswordPath = pathname === "/auth/forgot-password";
     const isPanelPath = pathname.startsWith("/panel");
     const isPanelLoginPath = pathname === "/panel/login";
     const isAuthLoginPath = pathname === "/auth/login";
@@ -193,7 +194,8 @@ export async function updateSession(request: NextRequest) {
         !pathname.includes("/logout") &&
         pathname !== "/auth/change-password" &&
         !isAuthCallbackPath &&
-        !isPasswordResetPath
+        !isPasswordResetPath &&
+        !isForgotPasswordPath
         ) {
       const role = user.app_metadata?.role || user.user_metadata?.role;
       let userRole = role;

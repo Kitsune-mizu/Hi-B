@@ -13,6 +13,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { createBrowserClient } from "@supabase/ssr";
+import { useSearchParams } from "next/navigation";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
@@ -109,6 +110,18 @@ function ForgotPasswordForm() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const searchParams = useSearchParams();
+
+  const isFromSettings =
+    searchParams.get("returnTo") === "/account/settings";
+
+  const backHref = isFromSettings
+    ? "/account/settings"
+    : "/auth/login";
+
+  const backLabel = isFromSettings
+    ? "Back to Settings"
+    : "Back to Login";
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -190,10 +203,10 @@ function ForgotPasswordForm() {
         <div className="w-full max-w-md">
           <MobileBrandLogo />
 
-          <Link href="/auth/login" className="inline-flex mb-8">
+          <Link href={backHref} className="inline-flex">
             <Button variant="ghost" size="sm" className="gap-2">
               <ArrowLeft className="h-4 w-4" />
-              Back to Login
+              {backLabel}
             </Button>
           </Link>
 
@@ -319,15 +332,27 @@ function ForgotPasswordForm() {
               </form>
 
               <div className="mt-8 text-center">
-                <p className="text-sm text-neutral-500">
-                  Remember your password?{" "}
-                  <Link
-                    href="/auth/login"
-                    className="text-[#E10600] font-medium hover:underline"
-                  >
-                    Sign In
-                  </Link>
-                </p>
+                {isFromSettings ? (
+                  <p className="text-sm text-neutral-500">
+                    You’re already signed in.{" "}
+                    <Link
+                      href="/account/settings"
+                      className="text-[#E10600] font-medium hover:underline"
+                    >
+                      Return to Settings
+                    </Link>
+                  </p>
+                ) : (
+                  <p className="text-sm text-neutral-500">
+                    Remember your password?{" "}
+                    <Link
+                      href="/auth/login"
+                      className="text-[#E10600] font-medium hover:underline"
+                    >
+                      Sign In
+                    </Link>
+                  </p>
+                )}
               </div>
             </>
           )}

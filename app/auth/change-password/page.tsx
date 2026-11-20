@@ -234,7 +234,7 @@ function ChangePasswordForm() {
             <p className="text-sm text-neutral-500">
               Need help?{" "}
               <Link
-                href="/auth/forgot-password"
+                href="/auth/forgot-password?returnTo=/account/settings"
                 className="text-[#E10600] font-medium hover:underline"
               >
                 Reset your password
