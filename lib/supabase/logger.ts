@@ -4,7 +4,7 @@
 // Comprehensive logging for all Supabase operations
 // to help diagnose schema and auth issues
 
-export interface QueryLog {
+interface QueryLog {
   timestamp: string;
   operation: string;
   table?: string;
@@ -276,25 +276,4 @@ function createLoggedQueryBuilder(queryBuilder: any, method: string, table: stri
   (wrappedQueryBuilder as any)[wrappedSymbol] = true;
   
   return wrappedQueryBuilder;
-}
-
-// Export logger instance for direct access
-export { supabaseLogger };
-
-// Helper functions for accessing logs
-export function getRecentSupabaseLogs(count?: number) {
-  return supabaseLogger.getRecentLogs(count);
-}
-
-export function getSupabaseErrorLogs(count?: number) {
-  return supabaseLogger.getErrorLogs(count);
-}
-
-export function clearSupabaseLogs() {
-  supabaseLogger.clearLogs();
-}
-
-// Server-side log export function
-export function exportSupabaseLogs() {
-  return supabaseLogger.exportLogs();
 }

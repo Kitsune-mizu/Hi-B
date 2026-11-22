@@ -9,6 +9,33 @@ import {
   type ActionResponse,
 } from "@/lib/server-action-response";
 
+export interface Notification {
+  id: string;
+  user_id: string;
+  title?: string;
+  message: string;
+  type?: string;
+  category?: string;
+  priority?: string;
+  read_status: boolean;
+  read_at?: string | null;
+  created_at: string;
+  link?: string | null;
+}
+
+async function getAuthenticatedUser() {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  return {
+    supabase,
+    user,
+  };
+}
+
 export interface NotificationPreferences {
   id: string;
   user_id: string;
@@ -146,36 +173,6 @@ function getSafePreferenceUpdates(
   return safeUpdates;
 }
 
-export interface Notification {
-  id: string;
-  user_id: string;
-  title?: string;
-  message: string;
-  type?: string;
-  category?: string;
-  priority?: string;
-  read_status: boolean;
-  read_at?: string | null;
-  created_at: string;
-  link?: string | null;
-}
-
-async function getAuthenticatedUser() {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  return {
-    supabase,
-    user,
-  };
-}
-
-/**
- * Get notification preferences for the current user
- */
 export async function getNotificationPreferences(): Promise<
   ActionResponse<NotificationPreferences>
 > {
@@ -279,9 +276,6 @@ export async function getNotificationPreferences(): Promise<
   }
 }
 
-/**
- * Update notification preferences
- */
 export async function updateNotificationPreferences(
   updates: NotificationPreferenceUpdates,
 ): Promise<ActionResponse<NotificationPreferences>> {

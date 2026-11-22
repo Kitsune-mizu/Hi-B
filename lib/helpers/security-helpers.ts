@@ -80,26 +80,6 @@ export async function checkRateLimit(
 }
 
 /**
- * Input sanitization
- */
-export async function sanitizeInput(input: string): Promise<string> {
-  return input
-    .trim()
-    .replace(/[<>\"']/g, "") // Remove potentially harmful characters
-    .substring(0, 1000); // Limit length
-}
-
-/**
- * Validate CSRF token (implement with NextAuth or custom middleware)
- */
-export async function validateCSRFToken(token: string): Promise<boolean> {
-  // This should be implemented with your session management
-  // For now, basic validation
-  // PERBAIKAN: Gunakan `!!` untuk memastikan hasil kembaliannya murni boolean
-  return !!token && token.length > 20;
-}
-
-/**
  * Hash sensitive data for logging
  */
 export async function hashForLogging(data: string): Promise<string> {

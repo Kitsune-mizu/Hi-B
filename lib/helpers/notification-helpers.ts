@@ -57,7 +57,7 @@ function getNotificationPriority(
 /**
  * Create a notification for a user
  */
-export async function createNotification(
+async function createNotification(
   data: NotificationData,
 ) {
   const supabase = createAdminClient();
@@ -116,7 +116,7 @@ export async function createNotification(
 /**
  * Create notification for new order (for admin)
  */
-export async function createNewOrderNotification(
+async function createNewOrderNotification(
   adminId: string,
   orderId: string,
   customerName: string,
@@ -129,39 +129,6 @@ export async function createNewOrderNotification(
       2,
     )}`,
     link: `/admin/orders?search=${orderId}`,
-  });
-}
-
-/**
- * Create notification for order cancelled (for admin)
- */
-export async function createOrderCancelledAdminNotification(
-  adminId: string,
-  orderId: string,
-  customerName: string,
-) {
-  return createNotification({
-    userId: adminId,
-    type: "order_cancelled",
-    message: `注文キャンセル: ${customerName} has cancelled an order`,
-    link: `/admin/orders?search=${orderId}`,
-  });
-}
-
-/**
- * Create notification for low stock (for admin)
- */
-export async function createLowStockNotification(
-  adminId: string,
-  productId: string,
-  productName: string,
-  stock: number,
-) {
-  return createNotification({
-    userId: adminId,
-    type: "low_stock",
-    message: `${productName} - Low stock: ${stock} remaining`,
-    link: `/admin/products/${productId}/edit`,
   });
 }
 
@@ -260,7 +227,7 @@ export async function parseCancelReason(value: string | null) {
   return { originalStatus: null, reason: value };
 }
 
-export async function createOrderCancelRequestAdminNotification(
+async function createOrderCancelRequestAdminNotification(
   adminId: string,
   orderId: string,
   customerName: string,
@@ -377,7 +344,7 @@ export async function notifyAdminsOrderCancelRequest(
 /**
  * Get all admins for notifications
  */
-export async function getAllAdmins() {
+async function getAllAdmins() {
   const supabase = createAdminClient();
 
   try {
@@ -487,81 +454,6 @@ export async function notifyAdminsNewOrder(
   } catch (error) {
     console.error(
       "[notifications] Error notifying admins:",
-      error,
-    );
-
-    return {
-      success: false,
-      error: "Failed to notify admins",
-    };
-  }
-}
-
-/**
- * Notify all admins about a cancelled order
- */
-export async function notifyAdminsOrderCancelled(
-  orderId: string,
-  customerName: string,
-) {
-  const admins = await getAllAdmins();
-
-  if (admins.length === 0) {
-    console.warn(
-      "[notifications] No admin users found to notify",
-    );
-
-    return {
-      success: false,
-      error: "No admin users found",
-    };
-  }
-
-  try {
-    const results = await Promise.allSettled(
-      admins.map((adminId) =>
-        createOrderCancelledAdminNotification(
-          adminId,
-          orderId,
-          customerName,
-        ),
-      ),
-    );
-
-    const rejected = results.filter(
-      (result) => result.status === "rejected",
-    );
-
-    const failed = results.filter(
-      (result) =>
-        result.status === "fulfilled" &&
-        result.value?.success === false,
-    );
-
-    if (rejected.length > 0 || failed.length > 0) {
-      console.error(
-        "[notifications] Failed to notify some admins about cancellation",
-        {
-          rejected,
-          failed,
-        },
-      );
-
-      return {
-        success: false,
-        notifiedAdmins: admins.length,
-        failedCount: rejected.length + failed.length,
-      };
-    }
-
-    return {
-      success: true,
-      notifiedAdmins: admins.length,
-      failedCount: 0,
-    };
-  } catch (error) {
-    console.error(
-      "[notifications] Error notifying admins of cancellation:",
       error,
     );
 

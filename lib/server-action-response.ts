@@ -30,7 +30,7 @@ export function successResponse<T>(data: T): ActionResponse<T> {
 }
 
 /**
- * Error response builder (🔥 FIX: jadi generic)
+ * Error response builder
  */
 export function errorResponse<T = undefined>(
   message: string,
@@ -71,65 +71,4 @@ export function checkAuthenticated(
     );
   }
   return null;
-}
-
-/**
- * Handle validation errors
- */
-export function validateInput(
-  data: Record<string, unknown>,
-  rules: Record<string, (value: unknown) => boolean | string>
-): string | null {
-  for (const [key, rule] of Object.entries(rules)) {
-    const result = rule(data[key]);
-    if (result === true) continue;
-    if (typeof result === "string") return result;
-    return `Invalid ${key}`;
-  }
-  return null;
-}
-
-/**
- * Handle Supabase errors
- */
-export function handleSupabaseError<T = undefined>(
-  error: unknown
-): ActionResponse<T> {
-  if (!error) {
-    return errorResponse<T>(
-      ERROR_MESSAGES.NETWORK_ERROR,
-      ERROR_CODES.DATABASE_ERROR
-    );
-  }
-
-  const err = error as Record<string, unknown>;
-
-  if (err.code === "23505") {
-    // Unique constraint violation
-    return errorResponse<T>(
-      ERROR_MESSAGES.EMAIL_ALREADY_EXISTS,
-      ERROR_CODES.CONFLICT
-    );
-  }
-
-  const message = (err.message as string) || ERROR_MESSAGES.NETWORK_ERROR;
-
-  return errorResponse<T>(message, ERROR_CODES.DATABASE_ERROR);
-}
-
-/**
- * Safely execute async action with error handling
- */
-export async function executeAction<T>(
-  action: () => Promise<ActionResponse<T>>
-): Promise<ActionResponse<T>> {
-  try {
-    return await action();
-  } catch (error) {
-    console.error("[Action Error]", error);
-    return errorResponse<T>(
-      ERROR_MESSAGES.NETWORK_ERROR,
-      ERROR_CODES.INTERNAL_ERROR
-    );
-  }
 }

@@ -17,23 +17,3 @@ export function generateOrderId(): string {
   // Combine: HB prefix + timestamp + random
   return `HB-${timestamp.slice(-5)}${random}`;
 }
-
-/**
- * Format order ID for display with hyphen
- * Input: "HB001A2B" -> Output: "HB-001A2B"
- */
-export function formatOrderId(id: string): string {
-  if (id.includes("-")) return id;
-  if (id.startsWith("HB")) {
-    return `${id.slice(0, 2)}-${id.slice(2)}`;
-  }
-  return id;
-}
-
-/**
- * Extract clean order ID without formatting
- * Input: "HB-001A2B" -> Output: "HB001A2B"
- */
-export function cleanOrderId(id: string): string {
-  return id.replace(/-/g, "");
-}

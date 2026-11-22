@@ -41,25 +41,3 @@ export async function submitReviewAction(
   revalidatePath(`/products`, "layout");
   return { success: true };
 }
-
-export async function deleteReviewAction(reviewId: string) {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return { error: "Not authenticated" };
-  }
-
-  const { error } = await supabase
-    .from("reviews")
-    .delete()
-    .eq("id", reviewId)
-    .eq("user_id", user.id);
-
-  if (error) return { error: error.message };
-
-  revalidatePath(`/products`, "layout");
-  return { success: true };
-}

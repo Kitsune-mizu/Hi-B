@@ -21,7 +21,7 @@ import { useAuth } from "./auth-context";
 /**
  * Toast item type
  */
-export interface Toast {
+interface Toast {
   id: string;
   message: string;
   type: "success" | "error" | "warning" | "info";
@@ -31,7 +31,7 @@ export interface Toast {
 /**
  * Notification context value type
  */
-export interface NotificationContextType {
+interface NotificationContextType {
   notifications: Toast[];
   persistentNotifications: Notification[];
   isLoading: boolean;
@@ -367,63 +367,4 @@ function NotificationProviderContent({
       {children}
     </NotificationContext.Provider>
   );
-}
-
-/**
- * Hook to access notification context.
- */
-export function useNotification(): NotificationContextType {
-  const context = useContext(NotificationContext);
-
-  if (context === undefined) {
-    throw new Error(
-      "useNotification must be used within a NotificationProvider"
-    );
-  }
-
-  return context;
-}
-
-/**
- * Convenience hook for showing success notification.
- */
-export function useSuccessNotification() {
-  const { addNotification } = useNotification();
-
-  return (message: string, duration = 3000) => {
-    addNotification({ message, type: "success", duration });
-  };
-}
-
-/**
- * Convenience hook for showing error notification.
- */
-export function useErrorNotification() {
-  const { addNotification } = useNotification();
-
-  return (message: string, duration = 4000) => {
-    addNotification({ message, type: "error", duration });
-  };
-}
-
-/**
- * Convenience hook for showing warning notification.
- */
-export function useWarningNotification() {
-  const { addNotification } = useNotification();
-
-  return (message: string, duration = 3500) => {
-    addNotification({ message, type: "warning", duration });
-  };
-}
-
-/**
- * Convenience hook for showing info notification.
- */
-export function useInfoNotification() {
-  const { addNotification } = useNotification();
-
-  return (message: string, duration = 3000) => {
-    addNotification({ message, type: "info", duration });
-  };
 }

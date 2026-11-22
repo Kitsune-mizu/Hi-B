@@ -1,82 +1,3 @@
-/**
- * Address validation and formatting helpers
- */
-export interface AddressValidationResult {
-  isValid: boolean;
-  errors?: string[];
-  normalized?: {
-    street: string;
-    city: string;
-    state: string;
-    zip: string;
-    country: string;
-  };
-}
-
-/**
- * Validate address format
- */
-export function validateAddress(address: {
-  street?: string;
-  city?: string;
-  state?: string;
-  zip?: string;
-  country?: string;
-  phone?: string;
-}): AddressValidationResult {
-  const errors: string[] = [];
-
-  if (!address.street || address.street.trim().length < 5) {
-    errors.push("Street address must be at least 5 characters");
-  }
-
-  if (!address.city || address.city.trim().length < 2) {
-    errors.push("City is required");
-  }
-
-  if (!address.state || address.state.trim().length < 2) {
-    errors.push("State/Province is required");
-  }
-
-  // FIX: Menggunakan format 5 digit pas untuk Indonesia
-  const zipRegex = /^\d{5}$/;
-  if (!address.zip || !zipRegex.test(address.zip)) {
-    errors.push("Postal code must be exactly 5 digits");
-  }
-
-  if (!address.country || address.country.trim().length < 2) {
-    errors.push("Country is required");
-  }
-
-  if (address.phone) {
-    const phoneRegex = /^[\d\s\-\(\)\.+]+$/;
-    if (
-      !phoneRegex.test(address.phone) ||
-      address.phone.replace(/\D/g, "").length < 10
-    ) {
-      errors.push("Phone number must be valid");
-    }
-  }
-
-  if (errors.length > 0) {
-    return {
-      isValid: false,
-      errors,
-    };
-  }
-
-  return {
-    isValid: true,
-    normalized: {
-      street: address.street?.trim() || "",
-      city: address.city?.trim() || "",
-      state: address.state?.trim() || "",
-      zip: address.zip?.trim() || "",
-      country: address.country?.trim() || "",
-    },
-  };
-}
-
 export function validateEmail(email: string): boolean {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return emailRegex.test(email);
@@ -88,10 +9,6 @@ export function validatePhone(phone: string): boolean {
   return (
     phoneRegex.test(phone) && digitsOnly.length >= 10 && digitsOnly.length <= 15
   );
-}
-
-export function validateName(name: string): boolean {
-  return name.trim().length >= 2 && name.trim().length <= 100;
 }
 
 export const SUPPORTED_COUNTRIES = [

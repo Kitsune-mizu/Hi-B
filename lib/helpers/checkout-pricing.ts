@@ -2,7 +2,7 @@ import { calculateShipping } from "@/lib/helpers/tax-helpers";
 import type { ShippingMethod } from "@/lib/constants/shipping";
 
 export const DEFAULT_CHECKOUT_TAX_RATE = 0.08;
-export const FREE_SHIPPING_THRESHOLD = 100;
+const FREE_SHIPPING_THRESHOLD = 100;
 
 export function getCheckoutUnitPrice(
   price: number,

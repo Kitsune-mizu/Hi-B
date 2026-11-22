@@ -303,51 +303,6 @@ export async function signInUser(
   }
 }
 
-export async function signOutUser(
-  context: "customer" | "admin" = "customer"
-): Promise<void> {
-  let redirectTo = "/";
-
-  try {
-    const supabase = createLoggedSupabaseClient(await createClient(), 'signOutUser');
-    if (!supabase) {
-      logAuthError('signOutUser', new Error('Supabase client not initialized'), { context });
-      redirectTo = context === "admin" ? "/panel/login" : "/";
-    } else {
-      const { error: signOutError } = await supabase.auth.signOut();
-      if (signOutError) {
-        logAuthError('signOutUser', signOutError, { context, errorType: 'sign_out_error' });
-      }
-      redirectTo = context === "admin" ? "/panel/login" : "/";
-    }
-  } catch (error) {
-    logAuthError('signOutUser', error, { context, errorType: 'unexpected_error' });
-    redirectTo = context === "admin" ? "/panel/login" : "/";
-  } finally {
-    redirect(redirectTo);
-  }
-}
-
-export async function getCurrentUserRole(userId: string): Promise<string | null> {
-  try {
-    if (!userId) return null;
-
-    const adminSupabase = createLoggedSupabaseClient(createAdminClient(), 'getCurrentUserRole');
-    if (!adminSupabase) return null;
-    
-    const { data, error } = await adminSupabase
-      .from("users")
-      .select("role")
-      .eq("id", userId)
-      .single();
-    
-    if (error) return null;
-    return data?.role || null;
-  } catch (error) {
-    return null;
-  }
-}
-
 export async function validateUserSession(userId: string): Promise<{
   isValid: boolean;
   user?: any;

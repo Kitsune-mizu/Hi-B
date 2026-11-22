@@ -250,12 +250,3 @@ export function useAuth(): AuthContextType {
   }
   return context;
 }
-
-/**
- * Convenience hook to get the current authenticated user
- * Returns null if not authenticated or still loading
- */
-export function useAuthUser(): User | null {
-  const { user, loading } = useAuth();
-  return loading ? null : user;
-}

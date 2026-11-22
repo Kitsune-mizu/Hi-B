@@ -18,7 +18,7 @@ import { createClient } from "@/lib/supabase/client";
 import { supabaseOperation, formatErrorMessage } from "@/lib/supabase/utils";
 import { useAuth } from "./auth-context";
 
-export interface CartContextType {
+interface CartContextType {
   items: (CartItem & { product?: Product })[];
   isLoading: boolean;
   error: string | null;
@@ -409,19 +409,4 @@ function CartProviderContent({
       {children}
     </CartContext.Provider>
   );
-}
-
-export function useCart(): CartContextType {
-  const context = useContext(CartContext);
-
-  if (context === undefined) {
-    throw new Error("useCart must be used within a CartProvider");
-  }
-
-  return context;
-}
-
-export function useCartItemCount(): number {
-  const { getItemCount } = useCart();
-  return getItemCount();
 }

@@ -8,7 +8,7 @@ export const SHIPPING_METHODS = {
   EXPRESS: "express",
 } as const;
 
-export const CARRIERS = {
+const CARRIERS = {
   DHL: "dhl",
   JNE: "jne",
   JNT: "jnt",

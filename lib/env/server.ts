@@ -24,7 +24,7 @@ const serverEnvSchema = z.object({
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
-export function getServerEnv(): ServerEnv {
+function getServerEnv(): ServerEnv {
   const result = serverEnvSchema.safeParse(process.env);
   
   if (!result.success) {

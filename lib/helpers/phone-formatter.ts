@@ -4,7 +4,7 @@
  * Stores in E.164 format (e.g., +6285794571146)
  */
 
-export interface CountryPhoneConfig {
+interface CountryPhoneConfig {
   countryCode: string;
   countryName: string;
   phoneCode: string;
@@ -15,7 +15,7 @@ export interface CountryPhoneConfig {
   format: (digits: string) => string;
 }
 
-export const COUNTRY_PHONE_CONFIGS: Record<string, CountryPhoneConfig> = {
+const COUNTRY_PHONE_CONFIGS: Record<string, CountryPhoneConfig> = {
   ID: {
     countryCode: "ID",
     countryName: "Indonesia",
@@ -74,14 +74,6 @@ export const COUNTRY_PHONE_CONFIGS: Record<string, CountryPhoneConfig> = {
     },
   },
 };
-
-export function detectCountryFromPhone(phone: string): string {
-  const numericOnly = phone.replace(/\D/g, "");
-  if (numericOnly.startsWith("62")) return "ID";
-  if (numericOnly.startsWith("1")) return "US";
-  if (numericOnly.startsWith("0")) return "ID";
-  return "ID";
-}
 
 export function formatPhoneByCountry(phone: string, countryCode: string = "ID"): string {
   const config = COUNTRY_PHONE_CONFIGS[countryCode.toUpperCase()];
