@@ -74,17 +74,52 @@ export default async function ProductPage({ params }: ProductPageProps) {
     isInWishlist = !!wishlistItem;
   }
 
-  // Get reviews
-  const { data: reviews } = await supabase
-    .from("reviews")
-    .select(
-      `
-      *,
-      users:user_id (id, name)
-    `,
-    )
-    .eq("product_id", product.id)
-    .order("created_at", { ascending: false });
+// Get reviews without exposing the users table
+const { data: reviewRows, error: reviewsError } = await supabase
+  .from("reviews")
+  .select("*")
+  .eq("product_id", product.id)
+  .order("created_at", { ascending: false });
+
+if (reviewsError) {
+  console.error("Failed to load reviews:", reviewsError.message);
+}
+
+// Get only public author names
+const reviewAuthorIds = Array.from(
+  new Set(
+    (reviewRows ?? [])
+      .map((review) => review.user_id)
+      .filter((id): id is string => typeof id === "string"),
+  ),
+);
+
+let reviewAuthors: { id: string; name: string | null }[] = [];
+
+if (reviewAuthorIds.length > 0) {
+  const { data, error } = await supabase
+    .from("review_authors")
+    .select("id, name")
+    .in("id", reviewAuthorIds);
+
+  if (error) {
+    console.error("Failed to load review authors:", error.message);
+  } else {
+    reviewAuthors = data ?? [];
+  }
+}
+
+const authorsById = new Map(
+  reviewAuthors.map((author) => [author.id, author]),
+);
+
+// Preserve the existing `users` property expected by the review UI
+const reviews = (reviewRows ?? []).map((review) => ({
+  ...review,
+  users: review.user_id
+    ? authorsById.get(review.user_id) ?? null
+    : null,
+}));
 
   // Get related products (same category)
   const { data: relatedProducts } = await supabase

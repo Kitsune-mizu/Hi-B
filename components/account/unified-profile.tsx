@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,7 +43,6 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
-  const isMountedRef = useRef(false);
 
   // Cast user ke 'any' secara lokal untuk menghindari error properti yang tidak terdefinisi pada tipe 'User'
   const anyUser = user as any;
@@ -63,34 +62,6 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
 
   const [originalData, setOriginalData] = useState(initialData);
   const [formData, setFormData] = useState(initialData);
-
-  // Load saved data from localStorage on mount
-  useEffect(() => {
-    if (!isMountedRef.current) {
-      isMountedRef.current = true;
-      
-      let baseData = { ...initialData };
-
-      if (typeof window !== 'undefined') {
-        const savedData = localStorage.getItem('profileLastSaved');
-        if (savedData) {
-          try {
-            const parsed = JSON.parse(savedData);
-            baseData = {
-              ...baseData,
-              ...parsed
-            };
-          } catch (e) {
-            console.error('Failed to parse saved data:', e);
-          }
-        }
-      }
-
-      setOriginalData(baseData);
-      setFormData(baseData);
-      setHasChanges(false);
-    }
-  }, [initialData]);
 
   // Helper untuk membandingkan perubahan seluruh field form secara akurat
   const checkForChanges = (updatedData: typeof formData, currentOriginalData: typeof originalData) => {
@@ -174,11 +145,6 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
       setOriginalData(savedState);
       setFormData(savedState);
       setHasChanges(false);
-
-      // Save to localStorage for persistence across reloads
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('profileLastSaved', JSON.stringify(savedState));
-      }
 
       window.dispatchEvent(
         new CustomEvent("profile:updated", {

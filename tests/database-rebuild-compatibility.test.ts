@@ -232,3 +232,183 @@ test("clean schema restricts order writes and restores stock once on approval", 
   assert.match(checkout, /old\.stock_restored_at is null/);
   assert.match(checkout, /new\.stock_restored_at := now\(\)/);
 });
+
+
+test("canonical script/database baseline contains all application tables and views", async () => {
+  const scriptDir = new URL("script/database/", root);
+  const files = await readdir(scriptDir);
+  const sqlFiles = files.filter((f) => f.endsWith(".sql")).sort();
+
+  for (const expected of [
+    "01_schema_indexes.sql",
+    "02_functions_triggers.sql",
+    "03_rls_grants.sql",
+    "04_realtime_publication.sql",
+    "05_atomic_checkout.sql",
+    "06_cron_automation.sql",
+  ]) {
+    assert.ok(sqlFiles.includes(expected), `Missing baseline file: ${expected}`);
+  }
+
+  const scripts = await Promise.all(
+    sqlFiles.map((file) => source(`script/database/${file}`)),
+  );
+  const allSql = scripts.join("\n");
+  const baselineObjects = new Set([
+    ...allSql.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?public\.(\w+)/gi),
+    ...allSql.matchAll(/create\s+(?:or\s+replace\s+)?view\s+public\.(\w+)/gi),
+  ].map((match) => match[1]));
+
+  const appRoots = ["app", "lib", "components", "hooks"];
+  const referencedTables = new Set<string>();
+
+  async function visit(directory: string): Promise<void> {
+    const entries = await readdir(new URL(`${directory}/`, root), {
+      withFileTypes: true,
+    });
+    for (const entry of entries) {
+      const relativePath = path.posix.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        await visit(relativePath);
+      } else if (/\.(?:ts|tsx|js|jsx)$/.test(entry.name)) {
+        const content = await source(relativePath);
+        for (const match of content.matchAll(
+          /\.from\(\s*["']([A-Za-z_]\w*)["']/g,
+        )) {
+          referencedTables.add(match[1]);
+        }
+      }
+    }
+  }
+
+  await Promise.all(appRoots.map(visit));
+  const missing = [...referencedTables]
+    .filter((table) => !baselineObjects.has(table))
+    .sort();
+
+  assert.deepEqual(missing, [], `Tables referenced by app missing from script/database/: ${missing.join(", ")}`);
+});
+
+test("canonical baseline user_profile_entries schema and RLS match requirements", async () => {
+  const schema = await source("script/database/01_schema_indexes.sql");
+  const rls = await source("script/database/03_rls_grants.sql");
+
+  assert.match(schema, /create table (?:if not exists )?public\.user_profile_entries/i);
+  assert.match(schema, /entry_type\s+text\s+not\s+null\s+check\s*\(\s*entry_type\s+in\s*\(\s*'name'\s*,\s*'phone'\s*,\s*'address'\s*\)\s*\)/i);
+  assert.match(schema, /is_primary\s+boolean\s+not\s+null\s+default\s+false/i);
+  assert.match(schema, /idx_user_profile_entries_user_id/i);
+  assert.match(schema, /user_profile_entries_user_type_primary_idx/i);
+
+  assert.match(rls, /alter table public\.user_profile_entries\s+enable row level security/i);
+  assert.match(rls, /grant select,\s*insert,\s*update,\s*delete on public\.user_profile_entries to authenticated/i);
+  assert.match(rls, /user_id\s*=\s*auth\.uid\(\)/);
+});
+
+test("canonical baseline saved_payment_methods view and write trigger match requirements", async () => {
+  const functions = await source("script/database/02_functions_triggers.sql");
+  const schema = await source("script/database/01_schema_indexes.sql");
+  const rls = await source("script/database/03_rls_grants.sql");
+
+  assert.match(functions, /create (?:or replace )?view public\.saved_payment_methods/i);
+  assert.match(functions, /with\s*\(\s*security_invoker\s*=\s*true\s*\)/i);
+
+  assert.match(functions, /create or replace function private\.write_saved_payment_methods_view/i);
+  assert.match(functions, /create trigger saved_payment_methods_write/i);
+  assert.match(functions, /instead of insert or update or delete on public\.saved_payment_methods/i);
+
+  assert.match(schema, /create table (?:if not exists )?public\.payment_methods/i);
+  assert.match(schema, /method_type\s+text\s+not\s+null/i);
+  assert.ok(schema.includes("card_last_four ~ '^[0-9]{4}$'"));
+  assert.match(schema, /card_number\s+text\s+generated always as/i);
+  assert.match(schema, /card_holder\s+text\s+generated always as/i);
+  assert.match(schema, /card_brand\s+text\s+generated always as/i);
+  assert.match(schema, /expiry_date\s+text\s+generated always as/i);
+  assert.match(schema, /payment_methods_one_default_per_user/i);
+
+  assert.match(rls, /grant select,\s*insert,\s*update,\s*delete on public\.saved_payment_methods to authenticated/i);
+  assert.doesNotMatch(rls, /grant all on public\.payment_methods to authenticated/i);
+  assert.doesNotMatch(rls, /grant select,\s*insert,\s*update,\s*delete on public\.payment_methods to authenticated;/i);
+});
+
+test("canonical baseline checkout RPC prices cart and locks stock", async () => {
+  const checkout = await source("script/database/05_atomic_checkout.sql");
+  assert.match(checkout, /create or replace function public\.create_order_from_cart\(([\s\S]*?)\)\s*returns jsonb/i);
+  assert.match(checkout, /auth\.uid\(\)/);
+  assert.match(checkout, /checkout_idempotency_key = p_idempotency_key/i);
+  assert.match(checkout, /for update of c, p/i);
+  assert.match(checkout, /private\.validate_price/);
+  assert.match(checkout, /private\.validate_stock/);
+  assert.match(checkout, /product_name_snapshot/);
+  assert.match(checkout, /create or replace function public\.request_order_cancellation/i);
+  assert.match(checkout, /create or replace function private\.restore_order_stock_on_cancellation/i);
+  assert.match(checkout, /create trigger restore_order_stock_on_cancellation/i);
+});
+
+test("canonical baseline cron automation schedules targeted unverified user cleanup", async () => {
+  const cron = await source("script/database/06_cron_automation.sql");
+  assert.match(cron, /create extension if not exists pg_cron/i);
+  assert.match(cron, /create or replace function private\.cleanup_expired_unverified_users/i);
+  assert.match(cron, /au\.email_confirmed_at is null/i);
+  assert.match(cron, /au\.created_at < now\(\) - interval '5 minutes'/i);
+  assert.match(cron, /pu\.role = 'admin'/i);
+  assert.match(cron, /cleanup-unverified-users/i);
+  assert.match(cron, /cron\.schedule\(/i);
+});
+
+test("maintenance reset scripts are safely scoped and do not drop pg_cron extension", async () => {
+  const resetCron = await source("script/database/maintenance/00_reset_pg_cron.sql");
+  const resetPublic = await source("script/database/maintenance/01_reset_public_and_auth.sql");
+
+  assert.doesNotMatch(resetCron, /drop extension [^;]*pg_cron/i);
+  assert.match(resetCron, /WHERE jobname IN \('cleanup-unverified-users', 'hibi_cleanup_unverified_users'\)/i);
+  assert.doesNotMatch(resetCron, /SELECT jobid FROM cron\.job'/i);
+
+  assert.match(resetPublic, /MANUAL DESTRUCTIVE SCRIPT/i);
+  assert.match(resetPublic, /DROP SCHEMA IF EXISTS public CASCADE/i);
+});
+
+test("canonical baseline review_authors view exposes only public author fields", async () => {
+  const functions = await source("script/database/02_functions_triggers.sql");
+  const rls = await source("script/database/03_rls_grants.sql");
+  const types = await source("lib/database-types.ts");
+  const productPage = await source("app/products/[slug]/page.tsx");
+
+  // View hanya menyediakan ID dan nama penulis review
+  const viewDefinition = functions.match(
+    /create or replace view public\.review_authors[\s\S]*?;/i,
+  )?.[0];
+
+  assert.ok(viewDefinition, "review_authors view must exist");
+  assert.match(viewDefinition, /security_barrier\s*=\s*true/i);
+  assert.match(
+    viewDefinition,
+    /select\s+u\.id\s*,\s*u\.name\s+from\s+public\.users/i,
+  );
+  assert.match(viewDefinition, /from\s+public\.reviews/i);
+
+  // View menggunakan owner tepercaya
+  assert.match(
+    functions,
+    /alter view public\.review_authors owner to postgres/i,
+  );
+
+  // View tidak boleh mengekspos informasi pribadi
+  assert.doesNotMatch(
+    viewDefinition,
+    /\bu\.(email|phone|address|role)\b/i,
+  );
+
+  // Hak baca view diberikan kepada pengguna publik
+  assert.match(
+    rls,
+    /grant select on public\.review_authors\s+to anon,\s*authenticated/i,
+  );
+
+  // Tipe TypeScript tersedia
+  assert.match(types, /"review_authors"\s*:\s*\{/);
+  assert.match(types, /id:\s*string/);
+
+  // Halaman produk menggunakan view, bukan join tabel users
+  assert.match(productPage, /\.from\("review_authors"\)/);
+  assert.doesNotMatch(productPage, /users:user_id\s*\(\s*id,\s*name\s*\)/);
+});

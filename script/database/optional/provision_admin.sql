@@ -1,14 +1,11 @@
 -- =====================================================
--- 08_ADMIN_SETUP.SQL  [PRODUCTION USE]
+-- PROVISION_ADMIN.SQL  [PRODUCTION ONLY]
 -- Hikaru Bouken – E-Commerce System
 -- =====================================================
--- Purpose : Provision real (production) admin & verified
---           customer accounts safely.
+-- Purpose : Provision production admin and verified customer accounts.
+--           Test accounts are maintained separately in seed_development.sql.
 --
--- This script is SEPARATE from seed data and is safe
--- to run in production environments.
---
--- Run order: 8th – after 07_seed_data.sql (or standalone)
+-- Run only after files 01–04 are installed; this file is an optional manual operation.
 -- Idempotent: YES – safe to run multiple times
 -- =====================================================
 --
@@ -47,7 +44,7 @@ create or replace function private.provision_user(
 returns uuid
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog, pg_temp
 as $$
 declare
   v_user_id uuid;
@@ -117,7 +114,7 @@ do $$
 declare
   -- ▼ EDIT THESE ▼
   v_email text := 'admin@hikaru.jp';   -- must exist in auth.users
-  v_name  text := 'Admin Utama';
+  v_name  text := 'Admin Core';
   -- ▲ EDIT THESE ▲
 
   v_user_id uuid;

@@ -365,6 +365,16 @@ isOneToOne: false
                 }
           }
           Views: {
+            "review_authors": {
+                  Row: {
+                    id: string
+                    name: string | null
+                  }
+                  ComputedFields: never
+                  Insert: never
+                  Update: never
+                  Relationships: []
+                }
             "saved_payment_methods": {
                   Row: {
                     "card_brand": string | null,"card_holder": string | null,"card_holder_name": string | null,"card_number": string | null,"card_type": string | null,"created_at": string,"expiry_date": string | null,"expiry_month": number | null,"expiry_year": number | null,"id": string,"is_active": boolean,"is_default": boolean,"method_type": string,"updated_at": string,"user_id": string

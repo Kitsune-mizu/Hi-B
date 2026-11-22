@@ -212,3 +212,26 @@ test("migration documentation records local runner rollback validation", async (
   assert.match(readme, /Supabase CLI 3\.2\.0 was exercised against local\s+PostgreSQL 17\.12/i);
   assert.match(readme, /left neither the table nor a migration-history entry/i);
 });
+
+
+test("canonical baseline 05_atomic_checkout matches checkout contract and idempotency", async () => {
+  const checkoutSql = await source("../script/database/05_atomic_checkout.sql");
+  const createOrder = extractFunction(checkoutSql, "create_order_from_cart");
+
+  assert.match(createOrder, /auth\.uid\(\)/);
+  assert.match(createOrder, /from public\.cart as c\s+join public\.products as p/i);
+  assert.match(createOrder, /for update of c, p/i);
+  assert.match(createOrder, /private\.validate_price/);
+  assert.match(createOrder, /private\.validate_stock/);
+  assert.match(createOrder, /p\.discount_price/);
+  assert.match(createOrder, /p\.is_active/);
+  assert.match(createOrder, /insert into public\.orders/i);
+  assert.match(createOrder, /insert into public\.order_items/i);
+  assert.match(createOrder, /set stock = stock -/i);
+  assert.match(createOrder, /delete from public\.cart/i);
+  assert.match(createOrder, /v_tax_rate numeric := 8/i);
+  assert.match(createOrder, /when v_subtotal >= 100 then 0/i);
+  assert.match(createOrder, /then 10\.99/i);
+  assert.match(createOrder, /else 24\.99/i);
+  assert.match(createOrder, /private\.validate_price\(v_total_price\)/);
+});

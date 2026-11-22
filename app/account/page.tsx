@@ -27,7 +27,6 @@ export default async function AccountPage() {
       phone,
       address,
       city,
-      state,
       province,
       district,
       subdistrict,
@@ -39,19 +38,18 @@ export default async function AccountPage() {
       updated_at
     `)
     .eq("id", authUser.id)
-    .single();
+    .maybeSingle();
 
   const user = {
     ...profile,
-    email: authUser.email || null,
-    last_sign_in_at: authUser.last_sign_in_at || null,
-    postalCode: profile?.postal_code || null, // Map snake_case to camelCase
-    name: authUser.user_metadata?.name || profile?.name || "",
     id: profile?.id || authUser.id,
+    email: authUser.email || null,
+    name: profile?.name?.trim() || authUser.email?.split("@")[0] || "",
+    last_sign_in_at: authUser.last_sign_in_at || null,
+    postalCode: profile?.postal_code || null,
     phone: profile?.phone || null,
     address: profile?.address || null,
     city: profile?.city || null,
-    state: profile?.state || null,
     province: profile?.province || null,
     district: profile?.district || null,
     subdistrict: profile?.subdistrict || null,

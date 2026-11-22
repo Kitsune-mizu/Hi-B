@@ -1,9 +1,10 @@
 # Hikaru Bouken database migrations (draft)
 
-`supabase/migrations/` is the proposed single, forward-only source of schema truth
-for a **new Supabase training project**. These files have been applied and validated
-only on a disposable local Supabase database. They have not been applied to the
-existing project or either legacy SQL lineage.
+`supabase/migrations/` is the forward-only migration sequence designed for the **Supabase CLI development workflow** (`supabase start`, `supabase db reset`, `supabase test db`).
+
+> [!NOTE]
+> The primary, canonical baseline for rebuilding the Hibi database manually from scratch is located in `script/database/`.
+> The migration files in this directory are maintained in complete logical alignment with that canonical baseline so that both deployment mechanisms produce identical database schemas, constraints, and security models.
 
 ## Migration order and dependencies
 
@@ -84,3 +85,12 @@ Run `supabase/seed.sql` only against a disposable local database after the migra
 chain succeeds. Fixture prices are copied from the repository's old development seed;
 they are not production price policy. The script creates no users, credentials, admin
 roles, or notification choices.
+
+## Testing and Verification
+
+Run the test suite to verify migration and baseline integrity:
+
+```powershell
+npm test
+npx tsc --noEmit
+```
