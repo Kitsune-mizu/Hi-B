@@ -78,17 +78,3 @@ export async function checkRateLimit(
     return { allowed: true, remaining: -1 };
   }
 }
-
-/**
- * Hash sensitive data for logging
- */
-export async function hashForLogging(data: string): Promise<string> {
-  // Simple hash for logging purposes only
-  let hash = 0;
-  for (let i = 0; i < data.length; i++) {
-    const char = data.charCodeAt(i);
-    hash = (hash << 5) - hash + char;
-    hash = hash & hash; // Convert to 32-bit integer
-  }
-  return `hash_${Math.abs(hash).toString(16)}`;
-}

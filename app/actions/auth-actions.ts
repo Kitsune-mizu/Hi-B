@@ -303,43 +303,6 @@ export async function signInUser(
   }
 }
 
-export async function validateUserSession(userId: string): Promise<{
-  isValid: boolean;
-  user?: any;
-  error?: string;
-}> {
-  try {
-    if (!userId) return { isValid: false, error: 'No user ID provided' };
-
-    const adminSupabase = createLoggedSupabaseClient(createAdminClient(), 'validateUserSession');
-    if (!adminSupabase) return { isValid: false, error: 'Database configuration error' };
-
-    const { data: authUser, error: authError } = await adminSupabase.auth.admin.getUserById(userId);
-    if (authError || !authUser.user) return { isValid: false, error: 'User not found in auth system' };
-
-    const { data: profile, error: profileError } = await adminSupabase
-      .from("users")
-      .select("role, name")
-      .eq("id", userId)
-      .single();
-
-    if (profileError || !profile) return { isValid: false, error: 'User profile not found' };
-
-    return {
-      isValid: true,
-      user: {
-        id: authUser.user.id,
-        email: authUser.user.email,
-        email_confirmed_at: authUser.user.email_confirmed_at,
-        role: profile.role,
-        name: profile.name
-      }
-    };
-  } catch (error) {
-    return { isValid: false, error: 'Session validation failed' };
-  }
-}
-
 export async function checkVerificationStatus(email: string): Promise<{
   verified: boolean;
   error?: string;

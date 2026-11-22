@@ -36,7 +36,7 @@ async function getAuthenticatedUser() {
   };
 }
 
-export interface NotificationPreferences {
+interface NotificationPreferences {
   id: string;
   user_id: string;
 
@@ -103,7 +103,7 @@ type PreferenceUpdateKey =
   | "email_frequency"
   | "communication_language";
 
-export type NotificationPreferenceUpdates = Partial<
+type NotificationPreferenceUpdates = Partial<
   Pick<NotificationPreferences, PreferenceUpdateKey>
 >;
 

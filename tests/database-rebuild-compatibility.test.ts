@@ -55,16 +55,19 @@ test("literal application table queries exist in the clean schema", async () => 
   assert.deepEqual(missing, []);
 });
 
-test("session validation reads email verification time from Supabase Auth", async () => {
+test("sign-in validates email verification using Supabase Auth", async () => {
   const authActions = await source("app/actions/auth-actions.ts");
-  const validation = authActions.match(
-    /export async function validateUserSession[\s\S]*?export async function checkVerificationStatus/,
+
+  const signIn = authActions.match(
+    /export async function signInUser\([\s\S]*?(?=\nexport async function checkVerificationStatus)/,
   )?.[0];
 
-  assert.ok(validation);
-  assert.match(validation, /\.select\("role, name"\)/);
-  assert.doesNotMatch(validation, /\.select\([^)]*email_confirmed_at/);
-  assert.match(validation, /authUser\.user\.email_confirmed_at/);
+  assert.ok(signIn);
+  assert.match(signIn, /auth\.admin\.listUsers\(\)/);
+  assert.match(signIn, /freshUser\.email_confirmed_at/);
+  assert.match(signIn, /if \(!isEmailVerified\)/);
+  assert.match(signIn, /\.select\("role"\)/);
+  assert.doesNotMatch(signIn, /\.select\([^)]*email_confirmed_at/);
 });
 
 test("signup and admin provisioning keep role assignment trusted", async () => {
@@ -128,14 +131,13 @@ test("notification preferences preserve NULL and partial update semantics", asyn
   }
 });
 
-test("security audit writes use the trusted server-only path", async () => {
-  const audit = await source("lib/helpers/security-audit.ts");
-  const sharedHelpers = await source("lib/helpers/security-helpers.ts");
+test("authentication activity logs use the trusted server-side path", async () => {
+  const authValidation = await source("app/actions/auth-validation.ts");
 
-  assert.match(audit, /import "server-only"/);
-  assert.match(audit, /createAdminClient\(\)\.from\("audit_logs"\)\.insert/);
-  assert.match(audit, /if \(error\)\s*\{\s*throw new Error/);
-  assert.doesNotMatch(sharedHelpers, /\.from\("audit_logs"\)/);
+  assert.match(authValidation, /^"use server";/);
+  assert.match(authValidation, /createAdminClient\(\)/);
+  assert.match(authValidation, /\.from\("auth_logs"\)\s*\.insert/);
+  assert.match(authValidation, /activity_type: type/);
 });
 
 test("invoices use persisted product names and recorded totals", async () => {
