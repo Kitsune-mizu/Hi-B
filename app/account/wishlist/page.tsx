@@ -98,7 +98,7 @@ export default async function WishlistPage() {
               <Heart className="h-6 w-6 text-slate-300" />
             </div>
             <h3 className="font-bold text-sm text-slate-900 mb-1 uppercase tracking-wide">
-              Your Wishlist is Empty <span className="text-red-600 font-normal">/</span> <span className="font-medium text-slate-400 text-xs normal-case">リストは空です</span>
+              Your Wishlist is Empty <span className="text-red-600 font-normal">/</span> <span className="font-bold text-slate-400 text-xs normal-case">リストは空です</span>
             </h3>
             <p className="text-xs font-medium text-slate-400 mb-6 max-w-xs leading-relaxed">
               Save products you love for later. Start adding premium items to your adventure list!

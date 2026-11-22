@@ -140,10 +140,22 @@ export function OrdersList({ orders }: OrdersListProps) {
             <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4 mb-4 shadow-none">
               <Package className="h-6 w-6 text-slate-400" />
             </div>
-            <h3 className="font-bold text-sm text-slate-900 mb-1">
-              {activeStatus === "all"
-                ? "No orders yet"
-                : "No orders found"}
+            <h3 className="font-bold text-sm text-slate-900 mb-1 uppercase tracking-wide">
+              {activeStatus === "all" ? (
+                <>
+                  No orders yet <span className="text-red-600 font-normal">/</span>{" "}
+                  <span className="font-bold text-slate-400 text-xs normal-case">
+                    注文履歴はありません
+                  </span>
+                </>
+              ) : (
+                <>
+                  No orders found <span className="text-red-600 font-normal">/</span>{" "}
+                  <span className="font-medium text-slate-400 text-xs normal-case">
+                    該当する注文が見つかりません
+                  </span>
+                </>
+              )}
             </h3>
             <p className="text-xs font-medium text-slate-400 mb-5 max-w-xs leading-relaxed">
               {activeStatus === "all"

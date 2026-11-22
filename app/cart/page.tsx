@@ -114,17 +114,20 @@ export default async function CartPage() {
               </div>
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center py-16 text-center">
-              <div className="rounded-full bg-muted p-6 mb-6">
-                <ShoppingBag className="h-12 w-12 text-muted-foreground" />
+            <div className="flex flex-col items-center justify-center py-10 text-center">
+              <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4 mb-4">
+                <ShoppingBag className="h-6 w-6 text-slate-300" />
               </div>
-              <h2 className="font-heading text-xl font-semibold mb-2">
-                Your cart is empty
+              <h2 className="font-bold text-sm text-slate-900 mb-1 uppercase tracking-wide">
+                Your cart is empty <span className="text-red-600 font-normal">/</span>{" "}
+                <span className="font-bold text-slate-400 text-xs normal-case">
+                  カートは空です
+                </span>
               </h2>
-              <p className="text-muted-foreground mb-6">
+              <p className="text-xs font-medium text-slate-400 mb-6 max-w-xs leading-relaxed">
                 Looks like you haven&apos;t added anything to your cart yet.
               </p>
-              <Button asChild>
+              <Button asChild className="bg-slate-900 text-white hover:bg-slate-800 h-10 px-5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shadow-sm">
                 <Link href="/products">Continue Shopping</Link>
               </Button>
             </div>

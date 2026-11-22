@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { ShieldCheck, Lock, User, Shield, History } from "lucide-react";
+import { ShieldCheck, Lock, User, Shield, History, CreditCard } from "lucide-react";
 import { PaymentMethodsList } from "@/components/account/payment-methods-list";
 import type { SavedPaymentMethod } from "@/lib/types";
 
@@ -67,6 +67,7 @@ export function SettingsContent({
       <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
         <CardHeader className="pb-2">
           <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
+            <CreditCard className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" />
             PAYMENT METHODS <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">決済方法</span>
           </CardTitle>
         </CardHeader>

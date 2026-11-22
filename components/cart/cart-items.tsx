@@ -35,23 +35,6 @@ interface CartItemsProps {
 export function CartItems({ items }: CartItemsProps) {
   const { updateQuantity, removeFromCart, loadingId } = useCartActions();
 
-  if (items.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-16 text-center bg-slate-50/40 border border-dashed border-slate-200 rounded-2xl p-8">
-        <div className="rounded-2xl bg-slate-100 border border-slate-200/60 p-4 mb-4 shadow-sm text-slate-500">
-          <ShoppingBag className="h-8 w-8 text-slate-400" />
-        </div>
-        <h3 className="text-base font-bold text-slate-900 mb-1">Your cart is empty</h3>
-        <p className="text-slate-400 text-sm font-medium mb-4">
-          Looks like you haven&apos;t added any gears to your cart yet.
-        </p>
-        <Button asChild variant="outline" className="border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 font-bold rounded-xl text-xs h-10 shadow-sm px-6 uppercase tracking-wider transition-all">
-          <Link href="/products">Continue Shopping</Link>
-        </Button>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-4">
       {items.map((item) => {
