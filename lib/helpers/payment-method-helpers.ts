@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import type { createClient } from "@/lib/supabase/server";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
@@ -16,15 +16,10 @@ export async function resetUserDefaultPaymentMethod(
     return null;
   }
 
-  console.error("RESET DEFAULT PAYMENT ERROR:", error);
+  console.error("[PaymentMethods] Reset default payment error:", error);
 
   return NextResponse.json(
-    {
-      error: error.message,
-      details: error.details,
-      hint: error.hint,
-      code: error.code,
-    },
+    { error: "Failed to reset default payment method" },
     { status: 400 },
   );
 }

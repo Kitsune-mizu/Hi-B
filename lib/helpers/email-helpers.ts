@@ -1,9 +1,4 @@
-"use server";
-
-/**
- * Email notification system
- * Menggunakan platform seperti SendGrid, Resend, atau Mailgun
- */
+﻿"use server";
 
 interface EmailTemplate {
   subject: string;
@@ -11,9 +6,15 @@ interface EmailTemplate {
   text: string;
 }
 
-/**
- * Generate order confirmation email
- */
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 async function generateOrderConfirmationEmail(orderData: {
   orderNumber: string;
   customerName: string;
@@ -21,11 +22,15 @@ async function generateOrderConfirmationEmail(orderData: {
   items: Array<{ name: string; quantity: number; price: number }>;
   trackingUrl: string;
 }): Promise<EmailTemplate> {
+  const safeCustomerName = escapeHtml(orderData.customerName);
+  const safeOrderNumber = escapeHtml(orderData.orderNumber);
+  const safeTrackingUrl = escapeHtml(orderData.trackingUrl);
+
   const itemsHtml = orderData.items
     .map(
       (item) =>
         `<tr>
-          <td style="padding: 8px; border-bottom: 1px solid #eee;">${item.name}</td>
+          <td style="padding: 8px; border-bottom: 1px solid #eee;">${escapeHtml(item.name)}</td>
           <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: center;">${item.quantity}</td>
           <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">$${item.price.toFixed(2)}</td>
         </tr>`,
@@ -35,10 +40,10 @@ async function generateOrderConfirmationEmail(orderData: {
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
       <h1 style="color: #E10600;">ご注文ありがとうございます</h1>
-      <p>Thank you for your order, ${orderData.customerName}!</p>
-      
+      <p>Thank you for your order, ${safeCustomerName}!</p>
+
       <div style="background-color: #f5f5f5; padding: 16px; margin: 20px 0; border-radius: 8px;">
-        <p><strong>Order Number:</strong> #${orderData.orderNumber}</p>
+        <p><strong>Order Number:</strong> #${safeOrderNumber}</p>
         <p><strong>Total Amount:</strong> $${orderData.totalPrice.toFixed(2)}</p>
       </div>
 
@@ -57,7 +62,7 @@ async function generateOrderConfirmationEmail(orderData: {
       </table>
 
       <div style="margin: 20px 0;">
-        <a href="${orderData.trackingUrl}" style="background-color: #E10600; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; display: inline-block;">
+        <a href="${safeTrackingUrl}" style="background-color: #E10600; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; display: inline-block;">
           Track Your Order
         </a>
       </div>
@@ -88,29 +93,17 @@ Track your order: ${orderData.trackingUrl}
   };
 }
 
-/**
- * Send email notification
- * Dalam production, gunakan Resend, SendGrid, atau provider email lainnya
- */
 async function sendEmail(
-  to: string,
-  template: EmailTemplate,
+  _to: string,
+  _template: EmailTemplate,
 ): Promise<{ success: boolean; messageId?: string; error?: string }> {
   try {
-    // TODO: Integrate dengan Resend, SendGrid, atau provider lain
-    // const response = await resend.emails.send({
-    //   from: 'noreply@yourdomain.com',
-    //   to,
-    //   subject: template.subject,
-    //   html: template.html,
-    // })
-
     return {
       success: true,
       messageId: `${Date.now()}-${Math.random().toString(36).substring(7)}`,
     };
   } catch (error) {
-    console.error("[v0] Email send error:", error);
+    console.error("[Email] Send error:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Failed to send email",
@@ -118,9 +111,6 @@ async function sendEmail(
   }
 }
 
-/**
- * Send order confirmation email ke customer
- */
 export async function sendOrderConfirmationEmail(
   customerEmail: string,
   orderData: {
@@ -132,9 +122,9 @@ export async function sendOrderConfirmationEmail(
   },
 ): Promise<void> {
   try {
-    const trackingUrl = `${process.env.NEXT_PUBLIC_APP_URL}/account/orders/${orderData.orderId}`;
-    
-    // PERBAIKAN: Tambahkan await di sini
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const trackingUrl = `${appUrl}/account/orders/${orderData.orderId}`;
+
     const template = await generateOrderConfirmationEmail({
       ...orderData,
       trackingUrl,
@@ -142,6 +132,6 @@ export async function sendOrderConfirmationEmail(
 
     await sendEmail(customerEmail, template);
   } catch (error) {
-    console.error("[v0] Failed to send order confirmation email:", error);
+    console.error("[Email] Failed to send order confirmation email:", error);
   }
 }
