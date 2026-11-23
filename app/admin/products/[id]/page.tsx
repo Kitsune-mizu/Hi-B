@@ -1,17 +1,19 @@
-import { createClient } from "@/lib/supabase/server";
+﻿import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowLeft, Edit } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 
 export default async function AdminProductPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id } = await params;
   const supabase = await createClient();
 
   const { data: product } = await supabase
@@ -34,7 +36,7 @@ export default async function AdminProductPage({
       created_at,
       updated_at
     `)
-    .eq("id", params.id)
+    .eq("id", id)
     .single();
 
   if (!product) {
@@ -43,7 +45,6 @@ export default async function AdminProductPage({
 
   return (
     <div className="space-y-6 p-6">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Button variant="ghost" asChild size="icon">
@@ -64,27 +65,27 @@ export default async function AdminProductPage({
         </Button>
       </div>
 
-      {/* Product Details */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Main Info */}
         <Card className="md:col-span-2">
           <CardHeader>
             <CardTitle>Product Information</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-            {/* Image */}
             {product.image_url && (
               <div>
                 <p className="text-sm font-medium mb-2">Product Image</p>
-                <img
-                  src={product.image_url}
-                  alt={product.name}
-                  className="w-full max-h-96 object-cover rounded-lg"
-                />
+                <div className="relative w-full h-96 overflow-hidden rounded-lg">
+                  <Image
+                    src={product.image_url}
+                    alt={product.name}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 66vw"
+                    className="object-cover"
+                  />
+                </div>
               </div>
             )}
 
-            {/* Description */}
             {product.description && (
               <div>
                 <p className="text-sm font-medium mb-2">Description</p>
@@ -92,15 +93,16 @@ export default async function AdminProductPage({
               </div>
             )}
 
-            {/* Pricing */}
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <p className="text-sm font-medium mb-1">
-                  {product.discount_price && product.discount_price < product.price ? "Discount Price" : "Price"}
+                  {product.discount_price && product.discount_price < product.price
+                    ? "Discount Price"
+                    : "Price"}
                 </p>
                 <p className="text-2xl font-bold">
-                  {product.discount_price && product.discount_price < product.price 
-                    ? formatPrice(product.discount_price) 
+                  {product.discount_price && product.discount_price < product.price
+                    ? formatPrice(product.discount_price)
                     : formatPrice(product.price)}
                 </p>
               </div>
@@ -114,7 +116,6 @@ export default async function AdminProductPage({
               )}
             </div>
 
-            {/* Category & Brand */}
             <div className="grid grid-cols-2 gap-4">
               {product.category && (
                 <div>
@@ -132,7 +133,6 @@ export default async function AdminProductPage({
           </CardContent>
         </Card>
 
-        {/* Inventory & Status */}
         <div className="space-y-4">
           <Card>
             <CardHeader>
@@ -152,7 +152,6 @@ export default async function AdminProductPage({
             </CardContent>
           </Card>
 
-          {/* Metadata */}
           <Card>
             <CardHeader>
               <CardTitle>Metadata</CardTitle>
