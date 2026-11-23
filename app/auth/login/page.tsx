@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -8,14 +8,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
-
-// UPDATE 1: Impor fungsi Server Action signInUser dan hapus supabase client side
 import { signInUser } from "@/app/actions/auth-actions";
+import { getSafeRedirectPath } from "@/lib/helpers/auth-redirect";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get("redirect") || "/";
+  const redirectPath = getSafeRedirectPath(searchParams.get("redirect"), "/");
   const verified = searchParams.get("verified") === "true";
   const emailSent = searchParams.get("emailSent") === "true";
   const error = searchParams.get("error");
@@ -29,32 +28,29 @@ function LoginForm() {
     setIsLoading(true);
 
     try {
-      // UPDATE 2: Memanggil Server Action menggantikan Supabase Client SDK lama
       const result = await signInUser(email, password, "customer");
 
       if (!result.success) {
         toast.error(result.error || "Login failed");
 
-        // Jika user diblokir karena role admin atau diarahkan ke laman verifikasi email
         if (result.redirectTo) {
+          const safeTarget = getSafeRedirectPath(result.redirectTo, "/auth/login");
           setTimeout(() => {
-            router.push(result.redirectTo!);
+            router.push(safeTarget);
           }, 500);
         }
         return;
       }
 
-      // Atur cookie pembantu pelacakan client-side (opsional untuk sinkronisasi tampilan middleware)
-      document.cookie = `last_login_role=customer; path=/; max-age=${60 * 60 * 24 * 30}`;
-      document.cookie = `auth_verified=true; path=/; max-age=${60 * 60 * 24 * 30}`;
-
       toast.success("Welcome back!");
+      window.dispatchEvent(new CustomEvent("auth:force-refresh"));
 
-      // Dispatch event to force auth context to update immediately
-      window.dispatchEvent(new CustomEvent('auth:force-refresh'));
+      const target =
+        redirectPath !== "/"
+          ? redirectPath
+          : getSafeRedirectPath(result.redirectTo, "/");
 
-      // Arahkan user dan segarkan state komponen layout utama server-side
-      router.push(result.redirectTo || redirect);
+      router.push(target);
       router.refresh();
     } catch (err) {
       console.error("Login unexpected error:", err);
@@ -68,7 +64,6 @@ function LoginForm() {
     <div className="min-h-screen flex">
       {/* Left Panel - Branding */}
       <div className="hidden lg:flex lg:w-1/2 bg-neutral-50 flex-col justify-between p-12 relative overflow-hidden">
-        {/* Decorative Japanese Text */}
         <span
           className="absolute -left-10 bottom-20 text-[250px] font-heading font-bold text-neutral-100 leading-none select-none pointer-events-none"
           aria-hidden="true"
@@ -194,6 +189,7 @@ function LoginForm() {
               <Input
                 id="email"
                 type="email"
+                autoComplete="email"
                 placeholder="name@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -223,6 +219,7 @@ function LoginForm() {
               <Input
                 id="password"
                 type="password"
+                autoComplete="current-password"
                 placeholder="Enter your password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

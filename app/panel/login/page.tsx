@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -6,10 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Shield, Lock, Loader2 } from "lucide-react";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useSearchParams } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { useRouter, useSearchParams } from "next/navigation";
 import { signInUser } from "@/app/actions/auth-actions";
+import { getSafeRedirectPath } from "@/lib/helpers/auth-redirect";
 
 export default function AdminPanelLoginPage() {
   const router = useRouter();
@@ -17,9 +16,11 @@ export default function AdminPanelLoginPage() {
   const error = searchParams.get("error");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(
-    error === "invalid" ? "Invalid email or password" :
-    error === "unauthorized" ? "You are not authorized to access admin panel" :
-    null
+    error === "invalid"
+      ? "Invalid email or password"
+      : error === "unauthorized"
+        ? "You are not authorized to access admin panel"
+        : null,
   );
 
   async function handleAdminLogin(e: React.FormEvent<HTMLFormElement>) {
@@ -28,39 +29,28 @@ export default function AdminPanelLoginPage() {
     setErrorMessage(null);
 
     const formData = new FormData(e.currentTarget);
-
-    const email = formData.get("email") as string;
-    const password = formData.get("password") as string;
+    const email = (formData.get("email") as string) || "";
+    const password = (formData.get("password") as string) || "";
 
     try {
-      const supabase = createClient();
-      // Use centralized server action to authenticate and enforce verification
-      const result = await signInUser(email, password, 'admin');
+      const result = await signInUser(email, password, "admin");
 
       if (!result.success) {
-        setErrorMessage(result.error || 'Invalid email or password');
+        setErrorMessage(result.error || "Invalid email or password");
         setIsLoading(false);
-        // If redirect provided, navigate (e.g., to verify page)
         if (result.redirectTo) {
-          setTimeout(() => router.push(result.redirectTo!), 800);
+          const safeTarget = getSafeRedirectPath(result.redirectTo, "/panel/login");
+          setTimeout(() => router.push(safeTarget), 800);
         }
         return;
       }
 
-      // Success — redirect to admin dashboard
-      router.push(result.redirectTo || '/admin/dashboard');
-      window.location.href = result.redirectTo || '/admin/dashboard';
-      // Dispatch event to force auth context to update immediately
-      window.dispatchEvent(new CustomEvent('auth:force-refresh'));
-
-      router.refresh();
-
-      window.location.href = "/admin/dashboard";
-    } catch (error) {
-      console.error("[Panel Login] Error:", error);
-
+      window.dispatchEvent(new CustomEvent("auth:force-refresh"));
+      const target = getSafeRedirectPath(result.redirectTo, "/admin/dashboard");
+      window.location.href = target;
+    } catch (err) {
+      console.error("[Panel Login] Error:", err);
       setErrorMessage("An error occurred during login");
-
       setIsLoading(false);
     }
   }
@@ -118,6 +108,7 @@ export default function AdminPanelLoginPage() {
                 id="email"
                 name="email"
                 type="email"
+                autoComplete="email"
                 placeholder="admin@hikaru.jp"
                 required
                 disabled={isLoading}
@@ -136,6 +127,7 @@ export default function AdminPanelLoginPage() {
                 id="password"
                 name="password"
                 type="password"
+                autoComplete="current-password"
                 placeholder="Enter your password"
                 required
                 disabled={isLoading}
