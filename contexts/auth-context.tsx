@@ -9,6 +9,7 @@ import React, { createContext, useContext, useEffect, useState, type ReactNode }
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@/lib/types";
 import { USER_ROLES } from "@/lib/constants";
+import type { User as SupabaseUser } from "@supabase/supabase-js";
 
 /**
  * Auth context value type
@@ -19,6 +20,25 @@ export interface AuthContextType {
   isAuthenticated: boolean;
   isVerified: boolean;
   error: string | null;
+}
+
+function mapSupabaseUser(authUser: SupabaseUser): User {
+  return {
+    id: authUser.id,
+    email: authUser.email ?? null,
+    name: authUser.user_metadata?.name ?? null,
+    role: authUser.user_metadata?.role ?? USER_ROLES.CUSTOMER,
+    phone: authUser.user_metadata?.phone ?? null,
+    address: authUser.user_metadata?.address ?? null,
+    created_at: authUser.created_at ?? new Date().toISOString(),
+    updated_at: authUser.updated_at ?? new Date().toISOString(),
+    country: authUser.user_metadata?.country ?? null,
+    province: authUser.user_metadata?.province ?? null,
+    city: authUser.user_metadata?.city ?? null,
+    district: authUser.user_metadata?.district ?? null,
+    subdistrict: authUser.user_metadata?.subdistrict ?? null,
+    street: authUser.user_metadata?.street ?? null,
+  };
 }
 
 /**
@@ -77,24 +97,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }
 
         if (session?.user) {
-          const userData: User = {
-            id: session.user.id,
-            email: session.user.email ?? null,
-            name: session.user.user_metadata?.name ?? null,
-            role: session.user.user_metadata?.role ?? USER_ROLES.CUSTOMER,
-            phone: session.user.user_metadata?.phone ?? null,
-            address: session.user.user_metadata?.address ?? null,
-            created_at: session.user.created_at ?? new Date().toISOString(),
-            updated_at: session.user.updated_at ?? new Date().toISOString(),
-            country: session.user.user_metadata?.country ?? null,
-            province: session.user.user_metadata?.province ?? null,
-            city: session.user.user_metadata?.city ?? null,
-            district: session.user.user_metadata?.district ?? null,
-            subdistrict: session.user.user_metadata?.subdistrict ?? null,
-            street: session.user.user_metadata?.street ?? null,
-          };
-
-          setUser(userData);
+          setUser(mapSupabaseUser(session.user));
           setIsVerified(!!session.user.email_confirmed_at);
         } else {
           setUser(null);
@@ -135,24 +138,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }
 
         if (session?.user) {
-          const userData: User = {
-            id: session.user.id,
-            email: session.user.email ?? null,
-            name: session.user.user_metadata?.name ?? null,
-            role: session.user.user_metadata?.role ?? USER_ROLES.CUSTOMER,
-            phone: session.user.user_metadata?.phone ?? null,
-            address: session.user.user_metadata?.address ?? null,
-            created_at: session.user.created_at ?? new Date().toISOString(),
-            updated_at: session.user.updated_at ?? new Date().toISOString(),
-            country: session.user.user_metadata?.country ?? null,
-            province: session.user.user_metadata?.province ?? null,
-            city: session.user.user_metadata?.city ?? null,
-            district: session.user.user_metadata?.district ?? null,
-            subdistrict: session.user.user_metadata?.subdistrict ?? null,
-            street: session.user.user_metadata?.street ?? null,
-          };
-
-          setUser(userData);
+          setUser(mapSupabaseUser(session.user));
           setIsVerified(!!session.user.email_confirmed_at);
           setError(null);
         } else {
@@ -174,24 +160,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const { data: { session } } = await supabase.auth.getSession();
       
       if (session?.user) {
-        const userData: User = {
-          id: session.user.id,
-          email: session.user.email ?? null,
-          name: session.user.user_metadata?.name ?? null,
-          role: session.user.user_metadata?.role ?? USER_ROLES.CUSTOMER,
-          phone: session.user.user_metadata?.phone ?? null,
-          address: session.user.user_metadata?.address ?? null,
-          created_at: session.user.created_at ?? new Date().toISOString(),
-          updated_at: session.user.updated_at ?? new Date().toISOString(),
-          country: session.user.user_metadata?.country ?? null,
-          province: session.user.user_metadata?.province ?? null,
-          city: session.user.user_metadata?.city ?? null,
-          district: session.user.user_metadata?.district ?? null,
-          subdistrict: session.user.user_metadata?.subdistrict ?? null,
-          street: session.user.user_metadata?.street ?? null,
-        };
-
-        setUser(userData);
+        setUser(mapSupabaseUser(session.user));
         setIsVerified(!!session.user.email_confirmed_at);
         setError(null);
       }

@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
 import { NextResponse } from "next/server";
 import { notifyAdminsOrderCancelRequest } from "@/lib/helpers/notification-helpers";
 
@@ -9,18 +9,16 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const supabase = await createClient();
+    const auth = await getAuthenticatedUserSession();
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
+    if (!auth.ok) {
       return NextResponse.json(
         { error: "Unauthorized" },
         { status: 401 },
       );
     }
+
+    const { supabase, user } = auth;
 
     const { id } = await params;
 

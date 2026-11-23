@@ -1,21 +1,18 @@
-import { createClient } from "@/lib/supabase/server";
-import { NextResponse } from "next/server";
-import { formatDate, formatPrice } from "@/lib/format";
+﻿import { NextResponse } from "next/server";
+import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
+import { formatDate } from "@/lib/format";
 
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const supabase = await createClient();
+  const auth = await getAuthenticatedUserSession();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
+  if (!auth.ok) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const { supabase, user } = auth;
   const { id } = await params;
 
   try {
@@ -64,11 +61,9 @@ export async function GET(
       },
     });
   } catch (error) {
+    console.error("GENERATE INVOICE ERROR:", error);
     return NextResponse.json(
-      {
-        error:
-          error instanceof Error ? error.message : "Failed to generate invoice",
-      },
+      { error: "Failed to generate invoice" },
       { status: 500 },
     );
   }
@@ -159,7 +154,6 @@ function generateInvoiceHTML(order: any): string {
         .logo-area {
           display: flex;
           flex-direction: column;
-          leading-none;
         }
         .logo {
           font-size: 20px;
@@ -330,7 +324,7 @@ function generateInvoiceHTML(order: any): string {
         }
         .meta-item .status-badge {
           display: inline-block;
-          background: #ef4444/10;
+          background: rgba(239, 68, 68, 0.1);
           color: #e10600;
           padding: 2px 8px;
           border-radius: 6px;

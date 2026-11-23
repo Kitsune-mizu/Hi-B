@@ -1,7 +1,5 @@
-"use server";
-
-import { createClient } from "@/lib/supabase/server";
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
+import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
 
 /**
  * PATCH /api/notifications/[id] - Mark as read/unread
@@ -13,35 +11,25 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const { id } = await params;
-    const supabase = await createClient();
+    const auth = await getAuthenticatedUserSession();
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
+    if (!auth.ok) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const { supabase, user } = auth;
+    const { id } = await params;
 
     const body = await request.json();
     const { read_status } = body;
 
-    // Check if notification exists and belongs to user
-    const { data: existingNotification } = await supabase
-      .from("notifications")
-      .select("id")
-      .eq("id", id)
-      .eq("user_id", user.id)
-      .single();
-
-    if (!existingNotification) {
+    if (typeof read_status !== "boolean") {
       return NextResponse.json(
-        { error: "Notification not found" },
-        { status: 404 },
+        { error: "read_status must be a boolean" },
+        { status: 400 },
       );
     }
 
-    // Update notification
     const { data, error } = await supabase
       .from("notifications")
       .update({
@@ -53,7 +41,12 @@ export async function PATCH(
       .select()
       .single();
 
-    if (error) throw error;
+    if (error || !data) {
+      return NextResponse.json(
+        { error: "Notification not found" },
+        { status: 404 },
+      );
+    }
 
     return NextResponse.json(data);
   } catch (error) {
@@ -70,35 +63,34 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const { id } = await params;
-    const supabase = await createClient();
+    const auth = await getAuthenticatedUserSession();
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
+    if (!auth.ok) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    // Verify notification belongs to user
+    const { supabase, user } = auth;
+    const { id } = await params;
+
     const { data: notification } = await supabase
       .from("notifications")
-      .select("user_id")
+      .select("id")
       .eq("id", id)
+      .eq("user_id", user.id)
       .single();
 
-    if (!notification || notification.user_id !== user.id) {
+    if (!notification) {
       return NextResponse.json(
         { error: "Notification not found" },
         { status: 404 },
       );
     }
 
-    // Delete notification
     const { error } = await supabase
       .from("notifications")
       .delete()
-      .eq("id", id);
+      .eq("id", id)
+      .eq("user_id", user.id);
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 400 });

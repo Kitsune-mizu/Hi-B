@@ -1,4 +1,5 @@
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+﻿import { createAdminClient } from "@/lib/supabase/server";
+import { getAuthenticatedAdminSession } from "@/lib/supabase/admin-auth";
 import { NextResponse, NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
 
@@ -8,16 +9,28 @@ import { revalidatePath } from "next/cache";
  * DELETE /api/admin/products/[id] - Delete a product
  */
 
-async function verifyAdmin(userId: string) {
-  const supabase = await createClient();
+async function requireAdmin() {
+  const auth = await getAuthenticatedAdminSession();
 
-  const { data: user_profile } = await supabase
-    .from("users")
-    .select("role")
-    .eq("id", userId)
-    .single();
+  if (!auth.ok) {
+    const isUnauthenticated = auth.reason === "unauthenticated";
+    return {
+      ok: false as const,
+      response: NextResponse.json(
+        {
+          error: isUnauthenticated
+            ? "Not authenticated"
+            : "Unauthorized - admin only",
+        },
+        { status: isUnauthenticated ? 401 : 403 },
+      ),
+    };
+  }
 
-  return user_profile?.role === "admin";
+  return {
+    ok: true as const,
+    supabase: auth.supabase,
+  };
 }
 
 export async function GET(
@@ -27,28 +40,13 @@ export async function GET(
   try {
     const { id } = await params;
 
-    const supabase = await createClient();
+    const auth = await requireAdmin();
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json(
-        { error: "Not authenticated" },
-        { status: 401 }
-      );
+    if (!auth.ok) {
+      return auth.response;
     }
 
-    // Verify admin
-    const isAdmin = await verifyAdmin(user.id);
-
-    if (!isAdmin) {
-      return NextResponse.json(
-        { error: "Unauthorized - admin only" },
-        { status: 403 }
-      );
-    }
+    const { supabase } = auth;
 
     // Get product
     const { data: product, error } = await supabase
@@ -60,18 +58,17 @@ export async function GET(
     if (error || !product) {
       return NextResponse.json(
         { error: "Product not found" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
     return NextResponse.json(product);
-
   } catch (error) {
     console.error("[v0] Error fetching product:", error);
 
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -85,27 +82,10 @@ export async function PATCH(
 
     const body = await request.json();
 
-    const supabase = await createClient();
+    const auth = await requireAdmin();
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json(
-        { error: "Not authenticated" },
-        { status: 401 }
-      );
-    }
-
-    // Verify admin
-    const isAdmin = await verifyAdmin(user.id);
-
-    if (!isAdmin) {
-      return NextResponse.json(
-        { error: "Unauthorized - admin only" },
-        { status: 403 }
-      );
+    if (!auth.ok) {
+      return auth.response;
     }
 
     // Admin client
@@ -115,10 +95,10 @@ export async function PATCH(
     const sanitizedSlug = body.slug
       ? body.slug
           .toLowerCase()
-          .replace(/[^a-z0-9\s-]/g, '') // Remove special characters
-          .replace(/\s+/g, '-')           // Replace spaces with hyphens
-          .replace(/-+/g, '-')           // Replace multiple hyphens with single
-          .replace(/^-+|-+$/g, '')       // Remove leading/trailing hyphens
+          .replace(/[^a-z0-9\s-]/g, "")
+          .replace(/\s+/g, "-")
+          .replace(/-+/g, "-")
+          .replace(/^-+|-+$/g, "")
       : body.slug;
 
     // Build update payload conditionally
@@ -129,12 +109,19 @@ export async function PATCH(
     };
 
     // Only include discount_price if it's explicitly provided
-    if (body.discount_price === undefined || body.discount_price === null || body.discount_price === "") {
+    if (
+      body.discount_price === undefined ||
+      body.discount_price === null ||
+      body.discount_price === ""
+    ) {
       delete updatePayload.discount_price;
     }
 
     // Only include image_urls if it's provided and has values
-    if (!body.image_urls || (Array.isArray(body.image_urls) && body.image_urls.length === 0)) {
+    if (
+      !body.image_urls ||
+      (Array.isArray(body.image_urls) && body.image_urls.length === 0)
+    ) {
       delete updatePayload.image_urls;
     }
 
@@ -149,7 +136,7 @@ export async function PATCH(
     if (error) {
       return NextResponse.json(
         { error: error.message },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -163,13 +150,12 @@ export async function PATCH(
       message: "Product updated",
       product: updatedProduct,
     });
-
   } catch (error) {
     console.error("[v0] Error updating product:", error);
 
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -181,27 +167,10 @@ export async function DELETE(
   try {
     const { id } = await params;
 
-    const supabase = await createClient();
+    const auth = await requireAdmin();
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json(
-        { error: "Not authenticated" },
-        { status: 401 }
-      );
-    }
-
-    // Verify admin
-    const isAdmin = await verifyAdmin(user.id);
-
-    if (!isAdmin) {
-      return NextResponse.json(
-        { error: "Unauthorized - admin only" },
-        { status: 403 }
-      );
+    if (!auth.ok) {
+      return auth.response;
     }
 
     // Admin client
@@ -216,7 +185,7 @@ export async function DELETE(
     if (error) {
       return NextResponse.json(
         { error: error.message },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -228,13 +197,12 @@ export async function DELETE(
       success: true,
       message: "Product deleted",
     });
-
   } catch (error) {
     console.error("[v0] Error deleting product:", error);
 
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

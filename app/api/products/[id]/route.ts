@@ -1,28 +1,19 @@
-import { createClient } from "@/lib/supabase/server";
+import { requireAdminApiSession } from "@/lib/supabase/admin-auth";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const supabase = await createClient();
 
   try {
-    // =========================
-    // AUTH & ADMIN CHECK
-    // =========================
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireAdminApiSession();
 
-    const { data: userProfile, error: roleError } = await supabase
-      .from("users")
-      .select("role")
-      .eq("id", user.id)
-      .single();
-
-    if (roleError || userProfile?.role !== "admin") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (!auth.ok) {
+      return auth.response;
     }
+
+    const { supabase } = auth;
 
     const { id } = await params;
     if (!id) {
@@ -108,16 +99,16 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const supabase = await createClient();
 
   try {
     // AUTH & ROLE CHECK (Standard)
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireAdminApiSession();
 
-    const { data: userProfile, error: roleError } = await supabase
-      .from("users").select("role").eq("id", user.id).single();
-    if (roleError || userProfile?.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (!auth.ok) {
+      return auth.response;
+    }
+
+    const { supabase } = auth;
 
     const { id } = await params;
 

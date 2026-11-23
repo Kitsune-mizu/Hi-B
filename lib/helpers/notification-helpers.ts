@@ -267,18 +267,14 @@ export async function createOrderCancelRejectedNotification(
   });
 }
 
-export async function notifyAdminsOrderCancelRequest(
-  orderId: string,
-  customerName: string,
-  reason: string,
+async function notifyAllAdmins(
+  notificationFactory: (adminId: string) => Promise<{ success: boolean }>,
+  logContext: string,
 ) {
   const admins = await getAllAdmins();
 
   if (admins.length === 0) {
-    console.warn(
-      "[notifications] No admin users found to notify",
-    );
-
+    console.warn("[notifications] No admin users found to notify");
     return {
       success: false,
       error: "No admin users found",
@@ -287,14 +283,7 @@ export async function notifyAdminsOrderCancelRequest(
 
   try {
     const results = await Promise.allSettled(
-      admins.map((adminId) =>
-        createOrderCancelRequestAdminNotification(
-          adminId,
-          orderId,
-          customerName,
-          reason,
-        ),
-      ),
+      admins.map(notificationFactory),
     );
 
     const rejected = results.filter(
@@ -304,16 +293,13 @@ export async function notifyAdminsOrderCancelRequest(
     const failed = results.filter(
       (result) =>
         result.status === "fulfilled" &&
-        result.value?.success === false,
+        result.value.success === false,
     );
 
     if (rejected.length > 0 || failed.length > 0) {
       console.error(
-        "[notifications] Failed to notify some admins of cancel request",
-        {
-          rejected,
-          failed,
-        },
+        `[notifications] Failed to notify some admins${logContext}`,
+        { rejected, failed },
       );
 
       return {
@@ -330,7 +316,7 @@ export async function notifyAdminsOrderCancelRequest(
     };
   } catch (error) {
     console.error(
-      "[notifications] Error notifying admins of cancel request:",
+      `[notifications] Error notifying admins${logContext}:`,
       error,
     );
 
@@ -339,6 +325,23 @@ export async function notifyAdminsOrderCancelRequest(
       error: "Failed to notify admins",
     };
   }
+}
+
+export async function notifyAdminsOrderCancelRequest(
+  orderId: string,
+  customerName: string,
+  reason: string,
+) {
+  return notifyAllAdmins(
+    (adminId) =>
+      createOrderCancelRequestAdminNotification(
+        adminId,
+        orderId,
+        customerName,
+        reason,
+      ),
+    " of cancel request",
+  );
 }
 
 /**
@@ -389,77 +392,14 @@ export async function notifyAdminsNewOrder(
     orderId,
   );
 
-  const admins = await getAllAdmins();
-
-  console.log(
-    "[notifications] Found admins:",
-    admins.length,
-    admins,
-  );
-
-  if (admins.length === 0) {
-    console.warn(
-      "[notifications] No admin users found to notify",
-    );
-
-    return {
-      success: false,
-      error: "No admin users found",
-    };
-  }
-
-  try {
-    const results = await Promise.allSettled(
-      admins.map((adminId) =>
-        createNewOrderNotification(
-          adminId,
-          orderId,
-          customerName,
-          totalAmount,
-        ),
+  return notifyAllAdmins(
+    (adminId) =>
+      createNewOrderNotification(
+        adminId,
+        orderId,
+        customerName,
+        totalAmount,
       ),
-    );
-
-    const rejected = results.filter(
-      (result) => result.status === "rejected",
-    );
-
-    const failed = results.filter(
-      (result) =>
-        result.status === "fulfilled" &&
-        result.value?.success === false,
-    );
-
-    if (rejected.length > 0 || failed.length > 0) {
-      console.error(
-        "[notifications] Failed to notify some admins",
-        {
-          rejected,
-          failed,
-        },
-      );
-
-      return {
-        success: false,
-        notifiedAdmins: admins.length,
-        failedCount: rejected.length + failed.length,
-      };
-    }
-
-    return {
-      success: true,
-      notifiedAdmins: admins.length,
-      failedCount: 0,
-    };
-  } catch (error) {
-    console.error(
-      "[notifications] Error notifying admins:",
-      error,
-    );
-
-    return {
-      success: false,
-      error: "Failed to notify admins",
-    };
-  }
+    "",
+  );
 }

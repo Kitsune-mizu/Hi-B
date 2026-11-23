@@ -1,29 +1,17 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
+import { requireAdminApiSession } from "@/lib/supabase/admin-auth";
 
 export async function GET() {
   try {
-    const supabase = await createClient();
+    const auth = await requireAdminApiSession();
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!auth.ok) {
+      return auth.response;
     }
 
-    // Check if user is admin
-    const { data: userData, error: userError } = await supabase
-      .from("users")
-      .select("role")
-      .eq("id", user.id)
-      .single();
-
-    if (userError || userData?.role !== "admin") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
+    const { supabase } = auth;
 
     // Fetch analytics data with optimized queries - limit to last 90 days for better performance
     const ninetyDaysAgo = new Date();

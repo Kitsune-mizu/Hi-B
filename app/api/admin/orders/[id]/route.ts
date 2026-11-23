@@ -1,32 +1,32 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
+import { getAuthenticatedAdminSession } from "@/lib/supabase/admin-auth";
 
 export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const supabase = await createClient();
+    const auth = await getAuthenticatedAdminSession();
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    if (!auth.ok) {
+      const isUnauthenticated =
+        auth.reason === "unauthenticated";
 
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        {
+          error: isUnauthenticated
+            ? "Unauthorized"
+            : "Forbidden",
+        },
+        {
+          status: isUnauthenticated ? 401 : 403,
+        },
+      );
     }
 
-    const { data: userData, error: userError } = await supabase
-      .from("users")
-      .select("role")
-      .eq("id", user.id)
-      .single();
-
-    if (userError || userData?.role !== "admin") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
+    const { supabase } = auth;
 
     const { id } = await params;
 

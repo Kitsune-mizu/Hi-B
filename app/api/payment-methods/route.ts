@@ -1,30 +1,24 @@
 // app/api/payment-methods/route.ts
 
-import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
+import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
+import { resetUserDefaultPaymentMethod } from "@/lib/helpers/payment-method-helpers";
 
 export async function GET(request: Request) {
-  const supabase = await createClient();
 
   try {
-    // =========================
-    // AUTH CHECK
-    // =========================
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+    const auth = await getAuthenticatedUserSession();
 
-    if (authError || !user) {
+    if (!auth.ok) {
       return NextResponse.json(
         { error: "Unauthorized" },
         { status: 401 },
       );
     }
 
-    // =========================
+    const { supabase, user } = auth;
+
     // FETCH PAYMENT METHODS
-    // =========================
     const { data, error } = await supabase
       .from("saved_payment_methods")
       .select("*")
@@ -90,27 +84,20 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const supabase = await createClient();
 
   try {
-    // =========================
-    // AUTH CHECK
-    // =========================
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+    const auth = await getAuthenticatedUserSession();
 
-    if (authError || !user) {
+    if (!auth.ok) {
       return NextResponse.json(
         { error: "Unauthorized" },
         { status: 401 },
       );
     }
 
-    // =========================
+    const { supabase, user } = auth;
+
     // REQUEST BODY
-    // =========================
     const body = await request.json();
 
     const {
@@ -179,29 +166,16 @@ export async function POST(request: Request) {
     // DEFAULT PAYMENT HANDLING
     // =========================
     if (is_default === true) {
-      const { error: resetError } = await supabase
-        .from("saved_payment_methods")
-        .update({ is_default: false })
-        .eq("user_id", user.id);
+      const resetResponse = await resetUserDefaultPaymentMethod(
+        supabase,
+        user.id,
+      );
 
-      if (resetError) {
-        console.error(
-          "RESET DEFAULT PAYMENT ERROR:",
-          resetError,
-        );
-
-        return NextResponse.json(
-          {
-            error: resetError.message,
-            details: resetError.details,
-            hint: resetError.hint,
-            code: resetError.code,
-          },
-          { status: 400 },
-        );
+      if (resetResponse) {
+        return resetResponse;
       }
     }
-
+    
     // =========================
     // INSERT PAYLOAD
     // =========================

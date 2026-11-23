@@ -512,6 +512,21 @@ export async function signUpUser(
   }
 }
 
+async function recordPasswordChangeHistory(userId: string): Promise<void> {
+  const adminSupabase = createAdminClient();
+
+  if (!adminSupabase) return;
+
+  const { error: historyError } = await adminSupabase
+    .from("password_history")
+    .insert({
+      user_id: userId,
+    });
+
+  if (historyError) {
+    console.error("[PASSWORD_HISTORY_ERROR]", historyError);
+  }
+}
 
 export async function changePassword(
   currentPassword: string,
@@ -569,19 +584,7 @@ export async function changePassword(
     }
 
     // Record password change history.
-    const adminSupabase = createAdminClient();
-
-    if (adminSupabase) {
-      const { error: historyError } = await adminSupabase
-        .from("password_history")
-        .insert({
-          user_id: user.id,
-        });
-
-      if (historyError) {
-        console.error("[PASSWORD_HISTORY_ERROR]", historyError);
-      }
-    }
+    await recordPasswordChangeHistory(user.id);
 
     return { success: true };
   } catch (error) {
@@ -646,19 +649,7 @@ export async function resetPasswordAfterRecovery(
     }
 
     // Record password change history.
-    const adminSupabase = createAdminClient();
-
-    if (adminSupabase) {
-      const { error: historyError } = await adminSupabase
-        .from("password_history")
-        .insert({
-          user_id: user.id,
-        });
-
-      if (historyError) {
-        console.error("[PASSWORD_HISTORY_ERROR]", historyError);
-      }
-    }
+    await recordPasswordChangeHistory(user.id);
 
     // Clear the recovery marker and end this temporary session.
     cookieStore.delete(RECOVERY_COOKIE);

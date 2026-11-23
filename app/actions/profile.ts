@@ -26,19 +26,23 @@ export async function updateProfileAction(params: UpdateProfileParams) {
     return { error: "Not authenticated" };
   }
 
+  const profileData = {
+    name: params.name || null,
+    phone: params.phone || null,
+    address: params.address || null,
+    country: params.country || null,
+    province: params.province || null,
+    city: params.city || null,
+    district: params.district || null,
+    subdistrict: params.subdistrict || null,
+    street: params.street || null,
+  };
+
   const { error } = await supabase
     .from("users")
     .update({
-      name: params.name || null,
-      phone: params.phone || null,
-      address: params.address || null,
-      country: params.country || null,
-      province: params.province || null,
-      city: params.city || null,
-      district: params.district || null,
-      subdistrict: params.subdistrict || null,
+      ...profileData,
       postal_code: params.postalCode || null,
-      street: params.street || null,
     })
     .eq("id", user.id);
 
@@ -47,15 +51,7 @@ export async function updateProfileAction(params: UpdateProfileParams) {
   // Synchronize profile data with Supabase Auth metadata.
   const { error: metadataError } = await supabase.auth.updateUser({
     data: {
-      name: params.name || null,
-      phone: params.phone || null,
-      address: params.address || null,
-      country: params.country || null,
-      province: params.province || null,
-      city: params.city || null,
-      district: params.district || null,
-      subdistrict: params.subdistrict || null,
-      street: params.street || null,
+      data: profileData,
     },
   });
 

@@ -36,6 +36,44 @@ async function getAuthenticatedUser() {
   };
 }
 
+async function getAuthenticatedNotificationUser(
+  notificationId: string,
+  action: "Mark read" | "Delete notification",
+) {
+  const { supabase, user } =
+    await getAuthenticatedUser();
+
+  if (!user) {
+    console.warn(
+      `[notifications] ${action}: User not authenticated`,
+    );
+
+    return {
+      error: errorResponse(
+        "Not authenticated",
+        ERROR_CODES.UNAUTHORIZED,
+      ) as ActionResponse<{ success: true }>,
+    };
+  }
+
+  if (
+    !notificationId ||
+    typeof notificationId !== "string"
+  ) {
+    return {
+      error: errorResponse(
+        "Invalid notification ID",
+        ERROR_CODES.VALIDATION_ERROR,
+      ) as ActionResponse<{ success: true }>,
+    };
+  }
+
+  return {
+    supabase,
+    user,
+  };
+}
+
 interface NotificationPreferences {
   id: string;
   user_id: string;
@@ -488,29 +526,20 @@ export async function markNotificationAsRead(
   notificationId: string,
 ): Promise<ActionResponse<{ success: true }>> {
   try {
-    const { supabase, user } =
-      await getAuthenticatedUser();
-
-    if (!user) {
-      console.warn(
-        "[notifications] Mark read: User not authenticated",
+   const authResult =
+      await getAuthenticatedNotificationUser(
+        notificationId,
+        "Mark read",
       );
 
-      return errorResponse(
-        "Not authenticated",
-        ERROR_CODES.UNAUTHORIZED,
-      ) as ActionResponse<{ success: true }>;
+    if (
+      "error" in authResult &&
+      authResult.error !== undefined
+    ) {
+      return authResult.error;
     }
 
-    if (
-      !notificationId ||
-      typeof notificationId !== "string"
-    ) {
-      return errorResponse(
-        "Invalid notification ID",
-        ERROR_CODES.VALIDATION_ERROR,
-      ) as ActionResponse<{ success: true }>;
-    }
+    const { supabase, user } = authResult;
 
     console.log(
       "[notifications] Toggling notification read status:",
@@ -666,29 +695,20 @@ export async function deleteNotification(
   notificationId: string,
 ): Promise<ActionResponse<{ success: true }>> {
   try {
-    const { supabase, user } =
-      await getAuthenticatedUser();
-
-    if (!user) {
-      console.warn(
-        "[notifications] Delete notification: User not authenticated",
+    const authResult =
+      await getAuthenticatedNotificationUser(
+        notificationId,
+        "Delete notification",
       );
 
-      return errorResponse(
-        "Not authenticated",
-        ERROR_CODES.UNAUTHORIZED,
-      ) as ActionResponse<{ success: true }>;
+    if (
+      "error" in authResult &&
+      authResult.error !== undefined
+    ) {
+      return authResult.error;
     }
 
-    if (
-      !notificationId ||
-      typeof notificationId !== "string"
-    ) {
-      return errorResponse(
-        "Invalid notification ID",
-        ERROR_CODES.VALIDATION_ERROR,
-      ) as ActionResponse<{ success: true }>;
-    }
+    const { supabase, user } = authResult;
 
     console.log(
       "[notifications] Deleting notification:",
