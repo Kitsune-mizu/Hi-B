@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+﻿import { createClient } from "@/lib/supabase/server";
 
 export async function getAuthenticatedUserSession() {
   const supabase = await createClient();
@@ -12,6 +12,13 @@ export async function getAuthenticatedUserSession() {
     return {
       ok: false as const,
       reason: "unauthenticated" as const,
+    };
+  }
+
+  if (!user.email_confirmed_at) {
+    return {
+      ok: false as const,
+      reason: "unverified" as const,
     };
   }
 

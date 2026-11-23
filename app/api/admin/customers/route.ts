@@ -1,7 +1,9 @@
-"use server";
+﻿"use server";
 
 import { NextResponse } from "next/server";
 import { requireAdminApiSession } from "@/lib/supabase/admin-auth";
+
+const ALLOWED_CUSTOMER_SORTS = new Set(["created_at", "name", "email"]);
 
 export async function GET(request: Request) {
   try {
@@ -14,13 +16,18 @@ export async function GET(request: Request) {
     const { supabase } = auth;
 
     const url = new URL(request.url);
-    const search = url.searchParams.get("search") || "";
-    const sort = url.searchParams.get("sort") || "created_at";
+    const rawSearch = url.searchParams.get("search") || "";
+    const safeSearch = rawSearch.replace(/[,%()]/g, " ").trim();
+    const rawSort = url.searchParams.get("sort") || "created_at";
+    const sort = ALLOWED_CUSTOMER_SORTS.has(rawSort) ? rawSort : "created_at";
     const order = url.searchParams.get("order") || "desc";
-    const limit = parseInt(url.searchParams.get("limit") || "50");
-    const offset = parseInt(url.searchParams.get("offset") || "0");
+    const parsedLimit = parseInt(url.searchParams.get("limit") || "50", 10);
+    const parsedOffset = parseInt(url.searchParams.get("offset") || "0", 10);
+    const limit = Number.isFinite(parsedLimit)
+      ? Math.min(Math.max(parsedLimit, 1), 100)
+      : 50;
+    const offset = Number.isFinite(parsedOffset) ? Math.max(parsedOffset, 0) : 0;
 
-    // Build query
     let query = supabase
       .from("users")
       .select(
@@ -38,12 +45,12 @@ export async function GET(request: Request) {
       )
       .neq("role", "admin");
 
-    // Apply search filter
-    if (search) {
-      query = query.or(`name.ilike.%${search}%,email.ilike.%${search}%`);
+    if (safeSearch) {
+      query = query.or(
+        `name.ilike.%${safeSearch}%,email.ilike.%${safeSearch}%`,
+      );
     }
 
-    // Apply sorting and pagination
     query = query
       .order(sort, { ascending: order === "asc" })
       .range(offset, offset + limit - 1);

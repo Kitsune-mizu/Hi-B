@@ -1,7 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logAuthActivity } from "@/app/actions/auth-validation";
+
+const GENERIC_SUCCESS_MESSAGE =
+  "If an account exists and requires verification, a verification email has been sent.";
 
 export async function POST(request: NextRequest) {
   try {
@@ -10,29 +13,29 @@ export async function POST(request: NextRequest) {
     if (!email || typeof email !== "string") {
       return NextResponse.json(
         { error: "Email is required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     const normalizedEmail = email.toLowerCase().trim();
-
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailRegex.test(normalizedEmail)) {
       return NextResponse.json(
         { error: "Invalid email address" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
-    const origin = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    const origin =
+      process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin;
 
     const adminSupabase = createAdminClient();
 
     if (!adminSupabase) {
       return NextResponse.json(
         { error: "Database configuration error" },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -44,36 +47,21 @@ export async function POST(request: NextRequest) {
 
       return NextResponse.json(
         { error: "Unable to process request" },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
     const user = users.users.find(
-      (u: any) => u.email?.toLowerCase() === normalizedEmail
+      (u) => u.email?.toLowerCase() === normalizedEmail,
     );
 
-    // Anti-enumeration:
-    // Selalu return sukses walaupun email tidak ditemukan
-    if (!user) {
+    if (!user || user.email_confirmed_at) {
       return NextResponse.json(
         {
           success: true,
-          message:
-            "If an account exists and requires verification, a verification email has been sent.",
+          message: GENERIC_SUCCESS_MESSAGE,
         },
-        { status: 200 }
-      );
-    }
-
-    // Jika sudah verified, tetap return sukses agar tidak membocorkan status akun
-    if (user.email_confirmed_at) {
-      return NextResponse.json(
-        {
-          success: true,
-          message:
-            "If an account exists and requires verification, a verification email has been sent.",
-        },
-        { status: 200 }
+        { status: 200 },
       );
     }
 
@@ -82,7 +70,7 @@ export async function POST(request: NextRequest) {
     if (!supabase) {
       return NextResponse.json(
         { error: "Database configuration error" },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -90,7 +78,7 @@ export async function POST(request: NextRequest) {
       type: "signup",
       email: normalizedEmail,
       options: {
-        emailRedirectTo: `${origin}/auth/callback?email=${encodeURIComponent(normalizedEmail)}`,
+        emailRedirectTo: `${origin}/auth/callback`,
       },
     });
 
@@ -102,14 +90,12 @@ export async function POST(request: NextRequest) {
         errorMessage: error.message,
       });
 
-      // Jangan expose error detail ke client
       return NextResponse.json(
         {
           success: true,
-          message:
-            "If an account exists and requires verification, a verification email has been sent.",
+          message: GENERIC_SUCCESS_MESSAGE,
         },
-        { status: 200 }
+        { status: 200 },
       );
     }
 
@@ -121,17 +107,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        message:
-          "If an account exists and requires verification, a verification email has been sent.",
+        message: GENERIC_SUCCESS_MESSAGE,
       },
-      { status: 200 }
+      { status: 200 },
     );
   } catch (err) {
     console.error("Resend verification error:", err);
 
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

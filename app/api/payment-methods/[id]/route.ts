@@ -1,6 +1,4 @@
-// app/api/payment-methods/[id]/route.ts
-
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
 import { resetUserDefaultPaymentMethod } from "@/lib/helpers/payment-method-helpers";
 
@@ -8,11 +6,7 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-
   try {
-    // =========================
-    // AUTH CHECK
-    // =========================
     const auth = await getAuthenticatedUserSession();
 
     if (!auth.ok) {
@@ -23,22 +17,11 @@ export async function PATCH(
     }
 
     const { supabase, user } = auth;
-
     const { id } = await params;
 
-    // =========================
-    // REQUEST BODY
-    // =========================
     const body = await request.json();
+    const { is_default, is_active } = body;
 
-    const {
-      is_default,
-      is_active,
-    } = body;
-
-    // =========================
-    // DEFAULT PAYMENT HANDLING
-    // =========================
     if (is_default === true) {
       const resetResponse = await resetUserDefaultPaymentMethod(
         supabase,
@@ -50,10 +33,7 @@ export async function PATCH(
       }
     }
 
-    // =========================
-    // UPDATE PAYLOAD
-    // =========================
-    const updatePayload: Record<string, any> = {};
+    const updatePayload: Record<string, unknown> = {};
 
     if (typeof is_default === "boolean") {
       updatePayload.is_default = is_default;
@@ -65,9 +45,6 @@ export async function PATCH(
 
     updatePayload.updated_at = new Date().toISOString();
 
-    // =========================
-    // UPDATE PAYMENT METHOD
-    // =========================
     const { data, error } = await supabase
       .from("saved_payment_methods")
       .update(updatePayload)
@@ -77,18 +54,10 @@ export async function PATCH(
       .single();
 
     if (error) {
-      console.error(
-        "SUPABASE PAYMENT UPDATE ERROR:",
-        error,
-      );
+      console.error("SUPABASE PAYMENT UPDATE ERROR:", error);
 
       return NextResponse.json(
-        {
-          error: error.message,
-          details: error.details,
-          hint: error.hint,
-          code: error.code,
-        },
+        { error: "Failed to update payment method" },
         { status: 400 },
       );
     }
@@ -101,35 +70,21 @@ export async function PATCH(
     }
 
     return NextResponse.json(data);
-  } catch (error: any) {
-    console.error(
-      "PATCH PAYMENT METHOD ERROR:",
-      error,
-    );
+  } catch (error) {
+    console.error("PATCH PAYMENT METHOD ERROR:", error);
 
     return NextResponse.json(
-      {
-        error:
-          error?.message ||
-          "Failed to update payment method",
-        details: error?.details || null,
-        hint: error?.hint || null,
-        code: error?.code || null,
-      },
+      { error: "Failed to update payment method" },
       { status: 500 },
     );
   }
 }
 
 export async function DELETE(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-
   try {
-    // =========================
-    // AUTH CHECK
-    // =========================
     const auth = await getAuthenticatedUserSession();
 
     if (!auth.ok) {
@@ -140,12 +95,8 @@ export async function DELETE(
     }
 
     const { supabase, user } = auth;
-
     const { id } = await params;
 
-    // =========================
-    // GET PAYMENT METHOD
-    // =========================
     const { data: existingPayment, error: fetchError } =
       await supabase
         .from("saved_payment_methods")
@@ -161,9 +112,6 @@ export async function DELETE(
       );
     }
 
-    // =========================
-    // DELETE PAYMENT METHOD
-    // =========================
     const { error } = await supabase
       .from("saved_payment_methods")
       .delete()
@@ -171,25 +119,14 @@ export async function DELETE(
       .eq("user_id", user.id);
 
     if (error) {
-      console.error(
-        "SUPABASE PAYMENT DELETE ERROR:",
-        error,
-      );
+      console.error("SUPABASE PAYMENT DELETE ERROR:", error);
 
       return NextResponse.json(
-        {
-          error: error.message,
-          details: error.details,
-          hint: error.hint,
-          code: error.code,
-        },
+        { error: "Failed to delete payment method" },
         { status: 400 },
       );
     }
 
-    // =========================
-    // AUTO SET NEW DEFAULT
-    // =========================
     if (existingPayment.is_default) {
       const { data: remainingPayments } = await supabase
         .from("saved_payment_methods")
@@ -197,10 +134,7 @@ export async function DELETE(
         .eq("user_id", user.id)
         .limit(1);
 
-      if (
-        remainingPayments &&
-        remainingPayments.length > 0
-      ) {
+      if (remainingPayments && remainingPayments.length > 0) {
         await supabase
           .from("saved_payment_methods")
           .update({ is_default: true })
@@ -208,30 +142,15 @@ export async function DELETE(
       }
     }
 
-    console.log(
-      "PAYMENT METHOD DELETED:",
-      existingPayment.id,
-    );
-
     return NextResponse.json({
       success: true,
       deleted_id: existingPayment.id,
     });
-  } catch (error: any) {
-    console.error(
-      "DELETE PAYMENT METHOD ERROR:",
-      error,
-    );
+  } catch (error) {
+    console.error("DELETE PAYMENT METHOD ERROR:", error);
 
     return NextResponse.json(
-      {
-        error:
-          error?.message ||
-          "Failed to delete payment method",
-        details: error?.details || null,
-        hint: error?.hint || null,
-        code: error?.code || null,
-      },
+      { error: "Failed to delete payment method" },
       { status: 500 },
     );
   }

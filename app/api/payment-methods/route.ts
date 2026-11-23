@@ -1,11 +1,8 @@
-// app/api/payment-methods/route.ts
-
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
 import { resetUserDefaultPaymentMethod } from "@/lib/helpers/payment-method-helpers";
 
-export async function GET(request: Request) {
-
+export async function GET() {
   try {
     const auth = await getAuthenticatedUserSession();
 
@@ -18,7 +15,6 @@ export async function GET(request: Request) {
 
     const { supabase, user } = auth;
 
-    // FETCH PAYMENT METHODS
     const { data, error } = await supabase
       .from("saved_payment_methods")
       .select("*")
@@ -31,60 +27,35 @@ export async function GET(request: Request) {
       });
 
     if (error) {
-      console.error(
-        "GET PAYMENT METHODS ERROR:",
-        error,
-      );
+      console.error("GET PAYMENT METHODS ERROR:", error);
 
       return NextResponse.json(
-        {
-          error: error.message,
-          details: error.details,
-          hint: error.hint,
-          code: error.code,
-        },
+        { error: "Failed to fetch payment methods" },
         { status: 400 },
       );
     }
 
-    const normalizedPayments = (data || []).map(
-      (payment) => ({
-        ...payment,
-
-        // extra helper
-        masked_number:
-          payment.card_number || "****-****-****-0000",
-
-        display_name:
-          payment.card_type && payment.card_number
-            ? `${payment.card_type.toUpperCase()} ${payment.card_number}`
-            : payment.method_type || "Payment Method",
-      }),
-    );
+    const normalizedPayments = (data || []).map((payment) => ({
+      ...payment,
+      masked_number: payment.card_number || "****-****-****-0000",
+      display_name:
+        payment.card_type && payment.card_number
+          ? `${payment.card_type.toUpperCase()} ${payment.card_number}`
+          : payment.method_type || "Payment Method",
+    }));
 
     return NextResponse.json(normalizedPayments);
-  } catch (error: any) {
-    console.error(
-      "FETCH PAYMENT METHODS ERROR:",
-      error,
-    );
+  } catch (error) {
+    console.error("FETCH PAYMENT METHODS ERROR:", error);
 
     return NextResponse.json(
-      {
-        error:
-          error?.message ||
-          "Failed to fetch payment methods",
-        details: error?.details || null,
-        hint: error?.hint || null,
-        code: error?.code || null,
-      },
+      { error: "Failed to fetch payment methods" },
       { status: 500 },
     );
   }
 }
 
 export async function POST(request: Request) {
-
   try {
     const auth = await getAuthenticatedUserSession();
 
@@ -96,8 +67,6 @@ export async function POST(request: Request) {
     }
 
     const { supabase, user } = auth;
-
-    // REQUEST BODY
     const body = await request.json();
 
     const {
@@ -109,14 +78,7 @@ export async function POST(request: Request) {
       is_default,
     } = body;
 
-    // =========================
-    // VALIDATION
-    // =========================
-    if (
-      !method_type ||
-      !card_number ||
-      !card_holder
-    ) {
+    if (!method_type || !card_number || !card_holder) {
       return NextResponse.json(
         {
           error:
@@ -126,9 +88,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // =========================
-    // NORMALIZE CARD NUMBER
-    // =========================
     const cleanCardNumber = String(card_number)
       .replace(/\s/g, "")
       .replace(/-/g, "");
@@ -140,9 +99,6 @@ export async function POST(request: Request) {
         ? `****-****-****-${last4}`
         : "****-****-****-0000";
 
-    // =========================
-    // EXPIRY PARSE
-    // =========================
     let expiryMonth: number | null = null;
     let expiryYear: number | null = null;
 
@@ -151,20 +107,12 @@ export async function POST(request: Request) {
       typeof expiry_date === "string" &&
       expiry_date.includes("/")
     ) {
-      const [month, year] =
-        expiry_date.split("/");
-
+      const [month, year] = expiry_date.split("/");
       expiryMonth = Number(month);
-
       expiryYear =
-        year.length === 2
-          ? Number(`20${year}`)
-          : Number(year);
+        year.length === 2 ? Number(`20${year}`) : Number(year);
     }
 
-    // =========================
-    // DEFAULT PAYMENT HANDLING
-    // =========================
     if (is_default === true) {
       const resetResponse = await resetUserDefaultPaymentMethod(
         supabase,
@@ -175,36 +123,19 @@ export async function POST(request: Request) {
         return resetResponse;
       }
     }
-    
-    // =========================
-    // INSERT PAYLOAD
-    // =========================
+
     const payload = {
       user_id: user.id,
-
-      method_type:
-        method_type?.trim?.() || "card",
-
+      method_type: method_type?.trim?.() || "card",
       card_number: maskedCardNumber,
-
-      card_holder_name:
-        card_holder?.trim?.() || null,
-
-      card_type:
-        card_brand?.trim?.() || null,
-
+      card_holder_name: card_holder?.trim?.() || null,
+      card_type: card_brand?.trim?.() || null,
       expiry_month: expiryMonth,
-
       expiry_year: expiryYear,
-
       is_default: Boolean(is_default),
-
       is_active: true,
     };
 
-    // =========================
-    // INSERT PAYMENT METHOD
-    // =========================
     const { data, error } = await supabase
       .from("saved_payment_methods")
       .insert([payload])
@@ -212,18 +143,10 @@ export async function POST(request: Request) {
       .single();
 
     if (error) {
-      console.error(
-        "SUPABASE PAYMENT INSERT ERROR:",
-        error,
-      );
+      console.error("SUPABASE PAYMENT INSERT ERROR:", error);
 
       return NextResponse.json(
-        {
-          error: error.message,
-          details: error.details,
-          hint: error.hint,
-          code: error.code,
-        },
+        { error: "Failed to save payment method" },
         { status: 400 },
       );
     }
@@ -231,21 +154,11 @@ export async function POST(request: Request) {
     return NextResponse.json(data, {
       status: 201,
     });
-  } catch (error: any) {
-    console.error(
-      "CREATE PAYMENT METHOD ERROR:",
-      error,
-    );
+  } catch (error) {
+    console.error("CREATE PAYMENT METHOD ERROR:", error);
 
     return NextResponse.json(
-      {
-        error:
-          error?.message ||
-          "Failed to create payment method",
-        details: error?.details || null,
-        hint: error?.hint || null,
-        code: error?.code || null,
-      },
+      { error: "Failed to create payment method" },
       { status: 500 },
     );
   }

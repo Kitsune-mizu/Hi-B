@@ -1,33 +1,20 @@
-"use server";
+﻿"use server";
 
 import { NextResponse } from "next/server";
-import { getAuthenticatedAdminSession } from "@/lib/supabase/admin-auth";
+import { requireAdminApiSession } from "@/lib/supabase/admin-auth";
 
 export async function DELETE(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const auth = await getAuthenticatedAdminSession();
+    const auth = await requireAdminApiSession();
 
     if (!auth.ok) {
-      const isUnauthenticated =
-        auth.reason === "unauthenticated";
-
-      return NextResponse.json(
-        {
-          error: isUnauthenticated
-            ? "Unauthorized"
-            : "Forbidden",
-        },
-        {
-          status: isUnauthenticated ? 401 : 403,
-        },
-      );
+      return auth.response;
     }
 
     const { supabase } = auth;
-
     const { id } = await params;
 
     const { data: order, error: orderError } = await supabase
