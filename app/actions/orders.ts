@@ -1,12 +1,10 @@
-"use server";
+﻿"use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/server";
+import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
 import { revalidatePath } from "next/cache";
 import { generateOrderId } from "@/lib/order-id";
-import {
-  notifyAdminsNewOrder,
-  notifyAdminsOrderCancelRequest,
-} from "@/lib/helpers/notification-helpers";
+import { notifyAdminsNewOrder } from "@/lib/helpers/notification-helpers";
 import { sendOrderConfirmationEmail } from "@/lib/helpers/email-helpers";
 import type { Json } from "@/lib/database-types";
 import {
@@ -84,12 +82,17 @@ function parseCreatedOrder(value: Json | null): CreatedOrder | null {
 }
 
 export async function createOrderAction(params: CreateOrderParams) {
-  const supabase = await createClient();
-
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
-    return { error: "Not authenticated" };
+  const auth = await getAuthenticatedUserSession();
+  if (!auth.ok) {
+    return {
+      error:
+        auth.reason === "unverified"
+          ? "Please verify your email address before placing an order."
+          : "Not authenticated",
+    };
   }
+
+  const { supabase, user } = auth;
 
   if (
     !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
@@ -198,15 +201,22 @@ export async function createOrderAction(params: CreateOrderParams) {
     console.error("Failed to send email:", error);
   }
 
-  const { error: notificationError } = await supabase.from("notifications").insert({
-    user_id: user.id,
-    message: `Your order #${order.orderNumber} has been placed successfully!`,
-    link: `/account/orders/${order.id}`,
-    type: "order",
-  });
+  try {
+    const adminSupabase = createAdminClient();
+    const { error: notificationError } = await adminSupabase
+      .from("notifications")
+      .insert({
+        user_id: user.id,
+        message: `Your order #${order.orderNumber} has been placed successfully!`,
+        link: `/account/orders/${order.id}`,
+        type: "order",
+      });
 
-  if (notificationError) {
-    console.error("Failed to create order notification:", notificationError.message);
+    if (notificationError) {
+      console.error("Failed to create order notification:", notificationError.message);
+    }
+  } catch (error) {
+    console.error("Failed to create order notification:", error);
   }
 
   revalidatePath("/", "layout");

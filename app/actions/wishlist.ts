@@ -1,6 +1,6 @@
-"use server";
+﻿"use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
 import { revalidatePath } from "next/cache";
 import {
   errorResponse,
@@ -10,26 +10,25 @@ import {
 } from "@/lib/server-action-response";
 
 export async function toggleWishlistAction(
-  productId: string
+  productId: string,
 ): Promise<ActionResponse<{ added: boolean }>> {
   try {
-    const supabase = await createClient();
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return errorResponse("Not authenticated", ERROR_CODES.UNAUTHORIZED);
+    const auth = await getAuthenticatedUserSession();
+    if (!auth.ok) {
+      return errorResponse(
+        auth.reason === "unverified"
+          ? "Please verify your email address"
+          : "Not authenticated",
+        ERROR_CODES.UNAUTHORIZED,
+      );
     }
 
-    // Validate product ID
     if (!productId || typeof productId !== "string") {
       return errorResponse("Invalid product ID", ERROR_CODES.VALIDATION_ERROR);
     }
 
+    const { supabase, user } = auth;
 
-    // Check if already in wishlist
     const { data: existingItem, error: selectError } = await supabase
       .from("wishlist")
       .select("id")
@@ -38,17 +37,15 @@ export async function toggleWishlistAction(
       .single();
 
     if (selectError && selectError.code !== "PGRST116") {
-      // PGRST116 = no rows found
       return errorResponse("Database error", ERROR_CODES.DATABASE_ERROR);
     }
 
     if (existingItem) {
-      // Remove from wishlist
       const { error: deleteError } = await supabase
         .from("wishlist")
         .delete()
         .eq("id", existingItem.id)
-        .eq("user_id", user.id); // Add user_id check for safety
+        .eq("user_id", user.id);
 
       if (deleteError) {
         return errorResponse(deleteError.message, ERROR_CODES.DATABASE_ERROR);
@@ -57,7 +54,6 @@ export async function toggleWishlistAction(
       revalidatePath("/", "layout");
       return successResponse({ added: false });
     } else {
-      // Add to wishlist
       const { error: insertError } = await supabase.from("wishlist").insert({
         user_id: user.id,
         product_id: productId,
@@ -70,26 +66,22 @@ export async function toggleWishlistAction(
       revalidatePath("/", "layout");
       return successResponse({ added: true });
     }
-  } catch (error) {
+  } catch {
     return errorResponse(
       "Failed to update wishlist",
-      ERROR_CODES.INTERNAL_ERROR
+      ERROR_CODES.INTERNAL_ERROR,
     );
   }
 }
 
 export async function getWishlistIdsAction(): Promise<ActionResponse<string[]>> {
   try {
-    const supabase = await createClient();
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
+    const auth = await getAuthenticatedUserSession();
+    if (!auth.ok) {
       return successResponse([]);
     }
 
+    const { supabase, user } = auth;
 
     const { data, error } = await supabase
       .from("wishlist")
@@ -100,12 +92,12 @@ export async function getWishlistIdsAction(): Promise<ActionResponse<string[]>> 
       return errorResponse(error.message, ERROR_CODES.DATABASE_ERROR);
     }
 
-    const wishlistIds = (data || []).map((item: any) => item.product_id);
+    const wishlistIds = (data || []).map((item) => item.product_id);
     return successResponse(wishlistIds);
-  } catch (error) {
+  } catch {
     return errorResponse(
       "Failed to fetch wishlist",
-      ERROR_CODES.INTERNAL_ERROR
+      ERROR_CODES.INTERNAL_ERROR,
     );
   }
 }

@@ -1,6 +1,6 @@
-"use server";
+﻿"use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
 import { revalidatePath } from "next/cache";
 
 interface UpdateProfileParams {
@@ -17,38 +17,40 @@ interface UpdateProfileParams {
 }
 
 export async function updateProfileAction(params: UpdateProfileParams) {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return { error: "Not authenticated" };
+  const auth = await getAuthenticatedUserSession();
+  if (!auth.ok) {
+    return {
+      error:
+        auth.reason === "unverified"
+          ? "Please verify your email address"
+          : "Not authenticated",
+    };
   }
 
+  const { supabase, user } = auth;
+
   const profileData = {
-    name: params.name || null,
-    phone: params.phone || null,
-    address: params.address || null,
-    country: params.country || null,
-    province: params.province || null,
-    city: params.city || null,
-    district: params.district || null,
-    subdistrict: params.subdistrict || null,
-    street: params.street || null,
+    name: params.name?.trim() || null,
+    phone: params.phone?.trim() || null,
+    address: params.address?.trim() || null,
+    country: params.country?.trim() || null,
+    province: params.province?.trim() || null,
+    city: params.city?.trim() || null,
+    district: params.district?.trim() || null,
+    subdistrict: params.subdistrict?.trim() || null,
+    street: params.street?.trim() || null,
   };
 
   const { error } = await supabase
     .from("users")
     .update({
       ...profileData,
-      postal_code: params.postalCode || null,
+      postal_code: params.postalCode?.trim() || null,
     })
     .eq("id", user.id);
 
   if (error) return { error: error.message };
 
-  // Synchronize profile data with Supabase Auth metadata.
   const { error: metadataError } = await supabase.auth.updateUser({
     data: {
       data: profileData,
