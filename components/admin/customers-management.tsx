@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -16,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Users, Search, ChevronLeft, ChevronRight, Eye } from "lucide-react";
-import { debounce } from "lodash-es";
 
 interface Customer {
   id: string;
@@ -70,29 +69,17 @@ export function CustomersManagement() {
     []
   );
 
-  const debouncedSearch = useMemo(
-    () =>
-      debounce((searchTerm: string) => {
-        setCurrentPage(0);
-        void fetchCustomers(searchTerm, 0);
-      }, 500),
-    [fetchCustomers]
-  );
-
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void fetchCustomers("", 0);
-    }, 0);
+      setCurrentPage(0);
+      void fetchCustomers(search, 0);
+    }, search ? 400 : 0);
 
-    return () => {
-      window.clearTimeout(timer);
-      debouncedSearch.cancel();
-    };
-  }, [fetchCustomers, debouncedSearch]);
+    return () => window.clearTimeout(timer);
+  }, [fetchCustomers, search]);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearch(e.target.value);
-    debouncedSearch(e.target.value);
   };
 
   const handlePageChange = (newPage: number) => {
@@ -109,7 +96,7 @@ export function CustomersManagement() {
         {/* PEMBARUAN: Judul utama disesuaikan menggunakan format | TEXT UPPERCASE / text jepang */}
         <h1 className="font-heading text-3xl font-bold flex items-center uppercase tracking-tight text-slate-900 leading-none">
           <span className="text-red-600 mr-2 select-none normal-case">|</span>
-          CUSTOMERS <span className="text-red-600 mx-2 font-bold normal-case">/</span> <span className="normal-case text-2xl font-bold text-slate-700">顧客管理</span>
+          CUSTOMERS <span className="text-red-600 mx-2 font-bold normal-case">/</span> <span className="normal-case text-2xl font-bold text-slate-700">é¡§å®¢ç®¡ç†</span>
         </h1>
         <p className="text-xs font-medium text-slate-400 uppercase tracking-wider pl-4 mt-2">
           Manage and analyze registered customer profiles
@@ -122,7 +109,7 @@ export function CustomersManagement() {
         <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-3 space-y-4 md:space-y-0 md:flex md:flex-row md:items-center md:justify-between">
           {/* PEMBARUAN: CardTitle disesuaikan format TEXT UPPERCASE / text jepang */}
           <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
-            <Users className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" /> ALL CUSTOMERS ({totalCount}) <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">登録ユーザー一覧</span>
+            <Users className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" /> ALL CUSTOMERS ({totalCount}) <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">ç™»éŒ²ãƒ¦ãƒ¼ã‚¶ãƒ¼ä¸€è¦§</span>
           </CardTitle>
           
           {/* Search Input terintegrasi di dalam Header Card */}
@@ -175,10 +162,10 @@ export function CustomersManagement() {
                         {customer.name || <span className="text-slate-300 font-medium italic">No Name</span>}
                       </TableCell>
                       <TableCell className="text-xs font-medium text-slate-600">
-                        {customer.email || "—"}
+                        {customer.email || "â€”"}
                       </TableCell>
                       <TableCell className="text-xs font-semibold font-mono text-slate-500">
-                        {customer.phone || <span className="text-slate-200 font-sans font-medium">—</span>}
+                        {customer.phone || <span className="text-slate-200 font-sans font-medium">â€”</span>}
                       </TableCell>
                       <TableCell className="text-center">
                         <Badge 

@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { SettingsContent } from "@/components/account/settings-content";
 
@@ -77,7 +77,7 @@ export default async function CustomerSettingsPage() {
       <div className="mb-8">
         <h1 className="font-heading text-3xl font-bold mb-2 flex items-center uppercase">
           <span className="text-red-600 mr-2 select-none normal-case">|</span>
-          SETTINGS <span className="text-red-600 mx-2 font-bold normal-case">/</span> <span className="normal-case text-2xl font-bold text-slate-700">設定</span>
+          SETTINGS <span className="text-red-600 mx-2 font-bold normal-case">/</span> <span className="normal-case text-2xl font-bold text-slate-700">è¨­å®š</span>
         </h1>
         <p className="text-xs font-medium text-slate-400 uppercase tracking-wider pl-4">
           Manage your account settings and payment methods.

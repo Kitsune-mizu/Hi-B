@@ -5,7 +5,6 @@ import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Loader2, CheckCircle, XCircle, Clock } from "lucide-react";
-import { InlineLoader } from "@/components/ui/loading-states";
 import { toast } from "sonner";
 import { checkVerificationStatus } from "@/app/actions/auth-actions";
 
@@ -273,7 +272,7 @@ function VerifyEmailContent() {
                 >
                   {navigatingTo === "/auth/login" ? (
                     <>
-                      <InlineLoader size="md" />
+                      <Loader2 className="h-6 w-6 animate-spin text-primary" />
                       <span>Redirecting...</span>
                     </>
                   ) : (
@@ -298,7 +297,7 @@ function VerifyEmailContent() {
                 >
                   {navigatingTo === "/auth/login" ? (
                     <>
-                      <InlineLoader size="md" />
+                      <Loader2 className="h-6 w-6 animate-spin text-primary" />
                       <span>Redirecting...</span>
                     </>
                   ) : (
@@ -316,7 +315,7 @@ function VerifyEmailContent() {
                 >
                   {navigatingTo === "/auth/sign-up" ? (
                     <>
-                      <InlineLoader size="md" />
+                      <Loader2 className="h-6 w-6 animate-spin text-primary" />
                       <span>Redirecting...</span>
                     </>
                   ) : (
@@ -330,7 +329,7 @@ function VerifyEmailContent() {
                 >
                   {navigatingTo === "/auth/login" ? (
                     <>
-                      <InlineLoader size="md" />
+                      <Loader2 className="h-6 w-6 animate-spin text-primary" />
                       <span>Redirecting...</span>
                     </>
                   ) : (

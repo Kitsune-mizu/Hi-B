@@ -3,11 +3,6 @@
  * Standardized response formats for all server actions
  */
 
-import { ERROR_MESSAGES } from "@/lib/constants";
-
-/**
- * Standard action response type (union biar lebih aman)
- */
 export type ActionResponse<T = undefined> =
   | {
       success: true;
@@ -19,9 +14,6 @@ export type ActionResponse<T = undefined> =
       code?: string;
     };
 
-/**
- * Success response builder
- */
 export function successResponse<T>(data: T): ActionResponse<T> {
   return {
     success: true,
@@ -29,9 +21,6 @@ export function successResponse<T>(data: T): ActionResponse<T> {
   };
 }
 
-/**
- * Error response builder
- */
 export function errorResponse<T = undefined>(
   message: string,
   code: string = "UNKNOWN_ERROR"
@@ -43,9 +32,6 @@ export function errorResponse<T = undefined>(
   };
 }
 
-/**
- * Standardized error codes
- */
 export const ERROR_CODES = {
   UNAUTHORIZED: "UNAUTHORIZED",
   NOT_FOUND: "NOT_FOUND",
@@ -57,18 +43,3 @@ export const ERROR_CODES = {
   RATE_LIMIT: "RATE_LIMIT",
   INTERNAL_ERROR: "INTERNAL_ERROR",
 } as const;
-
-/**
- * Handle authentication check
- */
-export function checkAuthenticated(
-  userId: string | undefined
-): ActionResponse | null {
-  if (!userId) {
-    return errorResponse(
-      ERROR_MESSAGES.UNAUTHORIZED,
-      ERROR_CODES.UNAUTHORIZED
-    );
-  }
-  return null;
-}

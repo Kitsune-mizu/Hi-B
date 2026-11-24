@@ -1,10 +1,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "lenis/dist/lenis.css";
 
 @custom-variant dark (&:is(.dark *));
 
 /* 
- * Hikaru Bouken — 光る冒険
+ * Hikaru Bouken â€” å…‰ã‚‹å†’é™º
  * Black / White / Red Accent (#E10600)
  */
 
@@ -75,14 +76,6 @@
   animation: marquee 30s linear infinite;
 }
 
-@keyframes slide-up {
-  from { transform: translateY(20px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
-}
-
-.animate-reveal {
-  animation: slide-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
 
 /* ===== DARK MODE ===== */
 .dark {
@@ -183,9 +176,6 @@
     @apply border-border outline-ring/50;
   }
 
-  html {
-    scroll-behavior: smooth;
-  }
 
   body {
     @apply bg-background text-foreground antialiased;

@@ -10,7 +10,7 @@ import Link from "next/link";
 import { Minus, Plus, Trash2, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { CartItem, Product } from "@/lib/types";
-import { formatCurrency } from "@/lib/utils";
+import { formatPrice } from "@/lib/format";
 import { useCartActions } from "@/hooks/use-cart-actions";
 
 /**
@@ -60,7 +60,7 @@ export function CartItems({ items }: CartItemsProps) {
                 />
               ) : (
                 <div className="flex h-full items-center justify-center text-slate-300 text-xs font-bold select-none">
-                  光
+                  å…‰
                 </div>
               )}
             </div>
@@ -79,15 +79,15 @@ export function CartItems({ items }: CartItemsProps) {
                     {hasDiscount ? (
                       <div className="flex items-baseline gap-2">
                         <p className="text-sm font-black text-red-600 tracking-tight">
-                          {formatCurrency(product.discount_price!)}
+                          {formatPrice(product.discount_price!)}
                         </p>
                         <p className="text-[11px] font-medium text-slate-400 line-through">
-                          {formatCurrency(product.price)}
+                          {formatPrice(product.price)}
                         </p>
                       </div>
                     ) : (
                       <p className="text-sm font-black text-slate-900 tracking-tight">
-                        {formatCurrency(product.price)}
+                        {formatPrice(product.price)}
                       </p>
                     )}
                   </div>
@@ -135,7 +135,7 @@ export function CartItems({ items }: CartItemsProps) {
                 
                 <div className="text-right">
                   <p className="text-sm font-black text-slate-900 tracking-tight">
-                    {formatCurrency((hasDiscount ? product.discount_price! : product.price) * item.quantity)}
+                    {formatPrice((hasDiscount ? product.discount_price! : product.price) * item.quantity)}
                   </p>
                 </div>
               </div>

@@ -3,6 +3,7 @@
 import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
+import { m, AnimatePresence } from "motion/react"
 import { ChevronRight, Heart, Minus, Plus, ShoppingCart, Truck, Shield, RefreshCw, ChevronLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -16,10 +17,12 @@ import { createPortal } from "react-dom"
 import { cn } from "@/lib/utils"
 
 interface ProductDetailsProps {
-  product: Product & { discount_price?: number | null } // Mendukung properti discount_price nullable
+  product: Product & { discount_price?: number | null }
   isInWishlist: boolean
   isLoggedIn: boolean
 }
+
+const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
 export function ProductDetails({ product, isInWishlist: initialWishlist, isLoggedIn }: ProductDetailsProps) {
   const [quantity, setQuantity] = useState(1)
@@ -52,7 +55,6 @@ export function ProductDetails({ product, isInWishlist: initialWishlist, isLogge
     setWishlistOverride(!isWishlisted)
   }
 
-  // Logika kalkulasi persentase diskon
   const hasDiscount = product.discount_price && product.discount_price < product.price;
   const discountPercentage = hasDiscount 
     ? Math.round(((product.price - product.discount_price!) / product.price) * 100)
@@ -69,7 +71,12 @@ export function ProductDetails({ product, isInWishlist: initialWishlist, isLogge
       )}
 
       {/* Breadcrumb Modern & Clean */}
-      <nav className="flex flex-wrap items-center gap-1 text-xs font-semibold uppercase tracking-wider text-slate-400 mb-8 bg-slate-50/60 p-3 rounded-xl border border-slate-100/80 w-fit">
+      <m.nav
+        initial={{ opacity: 0, y: -6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: EASE_OUT_EXPO }}
+        className="flex flex-wrap items-center gap-1 text-xs font-semibold uppercase tracking-wider text-slate-400 mb-8 bg-slate-50/60 p-3 rounded-xl border border-slate-100/80 w-fit"
+      >
         <Link href="/" className="hover:text-slate-900 transition-colors">Home</Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
         <Link href="/products" className="hover:text-slate-900 transition-colors">Products</Link>
@@ -83,43 +90,59 @@ export function ProductDetails({ product, isInWishlist: initialWishlist, isLogge
         )}
         <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
         <span className="text-slate-800 truncate max-w-[200px]">{product.name}</span>
-      </nav>
+      </m.nav>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 items-start">
         {/* Product Image Gallery Wrapper */}
-        <div className="relative aspect-square overflow-hidden rounded-2xl bg-slate-50 border border-slate-200/60 shadow-sm">
+        <m.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
+          className="relative aspect-square overflow-hidden rounded-2xl bg-slate-50 border border-slate-200/60 shadow-sm"
+        >
           {imageUrls.length > 0 ? (
             <>
-              <Image
-                src={imageUrls[currentImageIndex] || "/placeholder.png"}
-                alt={`${product.name} view ${currentImageIndex + 1}`}
-                fill
-                className="object-cover"
-                sizes="(max-width: 768px) 100vw, 50vw"
-                priority
-                quality={90}
-              />
+              <AnimatePresence mode="wait">
+                <m.div
+                  key={currentImageIndex}
+                  initial={{ opacity: 0.35 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0.35 }}
+                  transition={{ duration: 0.22 }}
+                  className="relative h-full w-full"
+                >
+                  <Image
+                    src={imageUrls[currentImageIndex] || "/placeholder.png"}
+                    alt={`${product.name} view ${currentImageIndex + 1}`}
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                    priority
+                    quality={90}
+                  />
+                </m.div>
+              </AnimatePresence>
               
               {/* Slider Navigation Controls */}
               {imageUrls.length > 1 && (
                 <>
                   <button
                     onClick={() => setCurrentImageIndex((prev) => (prev === 0 ? imageUrls.length - 1 : prev - 1))}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 bg-slate-950/40 hover:bg-slate-950/70 text-white p-2 rounded-full backdrop-blur-sm transition-all shadow-sm group"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 bg-slate-950/40 hover:bg-slate-950/70 text-white p-2 rounded-full backdrop-blur-sm transition-all shadow-sm group z-10"
                     aria-label="Previous image"
                   >
                     <ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
                   </button>
                   <button
                     onClick={() => setCurrentImageIndex((prev) => (prev === imageUrls.length - 1 ? 0 : prev + 1))}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 bg-slate-950/40 hover:bg-slate-950/70 text-white p-2 rounded-full backdrop-blur-sm transition-all shadow-sm group"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 bg-slate-950/40 hover:bg-slate-950/70 text-white p-2 rounded-full backdrop-blur-sm transition-all shadow-sm group z-10"
                     aria-label="Next image"
                   >
                     <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                   </button>
                   
                   {/* Slider Dots Indicator */}
-                  <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 bg-slate-950/20 px-2.5 py-1.5 rounded-full backdrop-blur-sm">
+                  <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 bg-slate-950/20 px-2.5 py-1.5 rounded-full backdrop-blur-sm z-10">
                     {imageUrls.map((_, idx) => (
                       <button
                         key={idx}
@@ -149,13 +172,18 @@ export function ProductDetails({ product, isInWishlist: initialWishlist, isLogge
               </Badge>
             </div>
           )}
-        </div>
+        </m.div>
 
         {/* Product Meta Info & Ordering Columns */}
-        <div className="flex flex-col">
+        <m.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.06, ease: EASE_OUT_EXPO }}
+          className="flex flex-col"
+        >
           <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
             {product.brand && <span className="text-slate-500">{product.brand}</span>}
-            {product.brand && product.category && <span className="text-slate-300">•</span>}
+            {product.brand && product.category && <span className="text-slate-300">?</span>}
             {product.category && (
               <Link href={`/products?category=${product.category}`} className="hover:text-slate-900 transition-colors">
                 {product.category}
@@ -294,7 +322,7 @@ export function ProductDetails({ product, isInWishlist: initialWishlist, isLogge
               <span>30-day hassle-free returns</span>
             </div>
           </div>
-        </div>
+        </m.div>
       </div>
     </div>
   )

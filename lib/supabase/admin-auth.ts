@@ -1,7 +1,7 @@
 import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
 import { NextResponse } from "next/server";
 
-export async function getAuthenticatedAdminSession() {
+async function getAuthenticatedAdminSession() {
   const auth = await getAuthenticatedUserSession();
 
   if (!auth.ok) {

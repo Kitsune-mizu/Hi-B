@@ -1,6 +1,6 @@
-"use client";
+﻿"use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { toast } from "sonner";
-import { Loader2, ArrowLeft, ShoppingCart, Plus, X, Image as ImageIcon, Tags, DollarSign, Package } from "lucide-react";
+import { Loader2, ArrowLeft, ShoppingCart, Plus, X, Image as ImageIcon, Tags, DollarSign, Package, Upload } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import type { Product } from "@/lib/types";
@@ -50,6 +50,8 @@ export function ProductEditForm({
 }: ProductEditFormProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
+  const fileInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [formData, setFormData] = useState({
     name: product?.name || "",
@@ -78,10 +80,10 @@ export function ProductEditForm({
       ...(name === "name" && {
         slug: value
           .toLowerCase()
-          .replace(/[^a-z0-9\s-]/g, '') // Remove special characters
-          .replace(/\s+/g, '-')           // Replace spaces with hyphens
-          .replace(/-+/g, '-')           // Replace multiple hyphens with single
-          .replace(/^-+|-+$/g, ''),       // Remove leading/trailing hyphens
+          .replace(/[^a-z0-9\s-]/g, '')
+          .replace(/\s+/g, '-')
+          .replace(/-+/g, '-')
+          .replace(/^-+|-+$/g, ''),
       }),
     }));
   };
@@ -92,6 +94,48 @@ export function ProductEditForm({
       newImageUrls[index] = value;
       return { ...prev, image_urls: newImageUrls };
     });
+  };
+
+  const handleImageFileUpload = async (index: number, file: File | undefined) => {
+    if (!file) return;
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/avif"];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error("Format gambar tidak didukung. Gunakan JPG, PNG, WebP, atau AVIF.");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Ukuran gambar maksimal 5MB.");
+      return;
+    }
+
+    setUploadingIndex(index);
+    try {
+      const payload = new FormData();
+      payload.append("file", file);
+
+      const response = await fetch("/api/admin/products/upload", {
+        method: "POST",
+        body: payload,
+      });
+
+      const data = await response.json();
+      if (!response.ok || !data?.url) {
+        throw new Error(data?.error || "Gagal mengunggah gambar");
+      }
+
+      handleImageUrlChange(index, data.url);
+      setCurrentImageIndex(index);
+      toast.success("Gambar berhasil diunggah ke Supabase Storage");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Gagal mengunggah gambar");
+    } finally {
+      setUploadingIndex(null);
+      if (fileInputRefs.current[index]) {
+        fileInputRefs.current[index]!.value = "";
+      }
+    }
   };
 
   const addImageUrl = () => {
@@ -209,7 +253,6 @@ export function ProductEditForm({
             </Button>
           </Link>
           <div>
-            {/* PEMBARUAN: Judul utama menggunakan format | TEXT UPPERCASE / text jepang */}
             <h1 className="font-heading text-2xl font-bold flex items-center uppercase tracking-tight text-slate-900 leading-none">
               <span className="text-red-600 mr-2 select-none normal-case">|</span>
               {mode === "create" ? (
@@ -229,7 +272,6 @@ export function ProductEditForm({
           {/* Card 1: Basic Information */}
           <Card className="shadow-sm rounded-2xl overflow-hidden">
             <CardHeader className="bg-slate-50/50 border-b pb-3">
-              {/* PEMBARUAN: CardTitle disesuaikan format TEXT UPPERCASE / text jepang */}
               <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
                 <Package className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" /> BASIC INFORMATION <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">基本情報</span>
               </CardTitle>
@@ -280,7 +322,6 @@ export function ProductEditForm({
           {/* Card 2: Categorization */}
           <Card className="shadow-sm rounded-2xl overflow-hidden">
             <CardHeader className="bg-slate-50/50 border-b pb-3">
-              {/* PEMBARUAN: CardTitle disesuaikan format TEXT UPPERCASE / text jepang */}
               <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
                 <Tags className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" /> ORGANIZATION <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">分類設定</span>
               </CardTitle>
@@ -340,7 +381,6 @@ export function ProductEditForm({
           {/* Card 3: Pricing & Inventory */}
           <Card className="shadow-sm rounded-2xl overflow-hidden">
             <CardHeader className="bg-slate-50/50 border-b pb-3">
-              {/* PEMBARUAN: CardTitle disesuaikan format TEXT UPPERCASE / text jepang */}
               <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
                 <DollarSign className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" /> PRICING & INVENTORY <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">価格と在庫</span>
               </CardTitle>
@@ -406,16 +446,15 @@ export function ProductEditForm({
           {/* Card 4: Media */}
           <Card className="shadow-sm rounded-2xl overflow-hidden">
             <CardHeader className="bg-slate-50/50 border-b pb-3">
-              {/* PEMBARUAN: CardTitle disesuaikan format TEXT UPPERCASE / text jepang */}
               <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
                 <ImageIcon className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" /> PRODUCT MEDIA <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">メディア管理</span>
               </CardTitle>
-              <CardDescription>Add links to your product images.</CardDescription>
+              <CardDescription>Upload image files directly (max 5MB) or paste external URLs.</CardDescription>
             </CardHeader>
             <CardContent className="pt-6 space-y-4">
               {formData.image_urls.map((url, index) => (
                 <div key={index} className="flex flex-col sm:flex-row gap-4 items-start bg-slate-50 p-4 rounded-lg border border-slate-100">
-                  <div className="flex-1 w-full space-y-3">
+                  <div className="flex-1 w-full space-y-2.5">
                     <div className="flex gap-2">
                       <Input
                         type="url"
@@ -424,6 +463,29 @@ export function ProductEditForm({
                         placeholder="https://example.com/image.jpg"
                         className="bg-white"
                       />
+                      <input
+                        ref={(el) => {
+                          fileInputRefs.current[index] = el;
+                        }}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/avif"
+                        className="hidden"
+                        onChange={(e) => handleImageFileUpload(index, e.target.files?.[0])}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={uploadingIndex === index}
+                        onClick={() => fileInputRefs.current[index]?.click()}
+                        className="shrink-0 gap-1.5 bg-white"
+                      >
+                        {uploadingIndex === index ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Upload className="h-4 w-4" />
+                        )}
+                        <span className="hidden sm:inline">Upload</span>
+                      </Button>
                       {formData.image_urls.length > 1 && (
                         <Button
                           type="button"
@@ -463,7 +525,7 @@ export function ProductEditForm({
                 onClick={addImageUrl}
                 className="w-full gap-2 border-dashed border-2 hover:bg-slate-50 hover:text-black"
               >
-                <Plus className="h-4 w-4" /> Add Another Image URL
+                <Plus className="h-4 w-4" /> Add Another Image Slot
               </Button>
             </CardContent>
           </Card>
@@ -471,7 +533,6 @@ export function ProductEditForm({
           {/* Card 5: Tax & Payment Settings */}
           <Card className="shadow-sm rounded-2xl overflow-hidden">
             <CardHeader className="bg-slate-50/50 border-b pb-3">
-              {/* PEMBARUAN: CardTitle disesuaikan format TEXT UPPERCASE / text jepang */}
               <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
                 TAX & PAYMENT SETTINGS <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">税金と決済方法</span>
               </CardTitle>
@@ -541,7 +602,7 @@ export function ProductEditForm({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading} className="gap-2 min-w-[140px]">
+            <Button type="submit" disabled={isLoading || uploadingIndex !== null} className="gap-2 min-w-[140px]">
               {isLoading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -559,7 +620,6 @@ export function ProductEditForm({
       <div className="lg:col-span-5 xl:col-span-4 sticky top-6 h-fit">
         <Card className="shadow-sm rounded-2xl overflow-hidden">
           <CardHeader className="bg-slate-50/50 border-b pb-4">
-            {/* PEMBARUAN: CardTitle Live Preview disesuaikan format TEXT UPPERCASE / text jepang */}
             <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
               <ShoppingCart className="h-4 w-4 text-slate-400 mr-1.5" /> PRODUCT PREVIEW <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">プレビュー</span>
             </CardTitle>
@@ -639,8 +699,6 @@ export function ProductEditForm({
 
             {/* Preview Content */}
             <div className="space-y-5">
-              
-              {/* Brand & Category */}
               <div className="flex items-center gap-2 text-sm text-slate-500 font-medium">
                 {matchedBrand && (
                   <>
@@ -651,14 +709,12 @@ export function ProductEditForm({
                 {matchedCategory && <span>{matchedCategory}</span>}
               </div>
 
-              {/* Product Name */}
               <div>
                 <h3 className="text-2xl font-bold text-slate-900 line-clamp-2 leading-snug">
                   {formData.name || "Product Name"}
                 </h3>
               </div>
 
-              {/* Price & Tax */}
               <div className="space-y-1.5">
                 {discountPrice > 0 ? (
                   <div className="flex flex-wrap items-baseline gap-2">
@@ -685,7 +741,6 @@ export function ProductEditForm({
                 )}
               </div>
 
-              {/* Stock Status */}
               <div>
                 {parseInt(formData.stock) === 0 ? (
                   <Badge variant="destructive" className="shadow-sm">Out of Stock</Badge>
@@ -700,7 +755,6 @@ export function ProductEditForm({
                 )}
               </div>
 
-              {/* Description */}
               <div className="space-y-2">
                 <h4 className="text-sm font-semibold text-slate-900">
                   Description
@@ -710,7 +764,6 @@ export function ProductEditForm({
                 </p>
               </div>
 
-              {/* Tags */}
               {formData.tags && (
                 <div className="space-y-2">
                   <h4 className="text-sm font-semibold text-slate-900">
@@ -730,7 +783,6 @@ export function ProductEditForm({
                 </div>
               )}
 
-              {/* Features / Details */}
               <div className="border-t border-slate-100 pt-5 space-y-3">
                 <h4 className="text-sm font-semibold text-slate-900">
                   Details
@@ -763,7 +815,6 @@ export function ProductEditForm({
                 </div>
               </div>
 
-              {/* Add to Cart Button */}
               <Button className="w-full gap-2 bg-slate-900 text-white hover:bg-slate-800 h-11 mt-2">
                 <ShoppingCart className="h-4 w-4" />
                 Add to Cart

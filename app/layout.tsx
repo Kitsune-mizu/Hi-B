@@ -43,7 +43,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    <html lang="en">
       <body className={`${inter.variable} ${outfit.variable} font-sans antialiased`}>
         <RootProvider>
           {children}
@@ -54,3 +54,4 @@ export default function RootLayout({
     </html>
   );
 }
+

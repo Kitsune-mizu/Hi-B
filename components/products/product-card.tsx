@@ -13,7 +13,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { Product } from "@/lib/types";
-import { formatCurrency, isOutOfStock } from "@/lib/utils";
+import { isOutOfStock } from "@/lib/utils";
+import { formatPrice } from "@/lib/format";
 import { getProductImage } from "@/lib/get-product-image";
 import { cn } from "@/lib/utils";
 import { FloatingCartItem } from "@/components/cart/floating-cart-item";
@@ -136,7 +137,7 @@ export function ProductCard({
               />
             ) : (
               <div className="flex h-full items-center justify-center text-slate-300">
-                <span className="text-4xl font-bold select-none opacity-40">光</span>
+                <span className="text-4xl font-bold select-none opacity-40">å…‰</span>
               </div>
             )}
           </Link>
@@ -267,15 +268,15 @@ export function ProductCard({
               {hasDiscount ? (
                 <>
                   <span className="whitespace-nowrap text-sm font-black text-red-600 tracking-tight">
-                    {formatCurrency(product.discount_price!)}
+                    {formatPrice(product.discount_price!)}
                   </span>
                   <span className="whitespace-nowrap text-[11px] font-medium text-slate-400 line-through">
-                    {formatCurrency(product.price)}
+                    {formatPrice(product.price)}
                   </span>
                 </>
               ) : (
                 <span className="whitespace-nowrap text-sm font-black text-slate-900 tracking-tight">
-                  {formatCurrency(product.price)}
+                  {formatPrice(product.price)}
                 </span>
               )}
             </div>

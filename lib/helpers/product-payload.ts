@@ -1,8 +1,8 @@
-﻿type ProductPayloadInput = Record<string, unknown>;
+type ProductPayloadInput = Record<string, unknown>;
 
 type ProductSlugMode = "sanitize" | "trim";
 
-export function sanitizeProductSlug(slug: string): string {
+function sanitizeProductSlug(slug: string): string {
   return slug
     .toLowerCase()
     .replace(/[^a-z0-9\s-]/g, "")
@@ -177,3 +177,4 @@ export function buildProductUpdatePayload(
     payload,
   };
 }
+

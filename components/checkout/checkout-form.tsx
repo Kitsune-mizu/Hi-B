@@ -1,7 +1,8 @@
-"use client";
+﻿"use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +16,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
 
 import {
   Select,
@@ -35,9 +37,9 @@ import {
   validatePhone,
 } from "@/lib/helpers/address-helpers";
 
-import { CreditCard, Truck, MapPin, Loader2 } from "lucide-react";
+import { CreditCard, Truck, MapPin, Loader2, ExternalLink } from "lucide-react";
 
-import type { User } from "@/lib/types";
+import type { User, SavedPaymentMethod } from "@/lib/types";
 
 import {
   SHIPPING_METHODS,
@@ -82,8 +84,39 @@ export function CheckoutForm({
 }: CheckoutFormProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [savedCards, setSavedCards] = useState<SavedPaymentMethod[]>([]);
+  const [selectedCardId, setSelectedCardId] = useState<string>("");
+  const [isLoadingCards, setIsLoadingCards] = useState(true);
 
-  // FIX PARSER ALAMAT (Sesuai Permintaan Susunan 4 Baris dengan Koma & Titik)
+  useEffect(() => {
+    let active = true;
+
+    async function loadSavedCards() {
+      try {
+        const res = await fetch("/api/payment-methods");
+        if (!res.ok) return;
+        const data = (await res.json()) as SavedPaymentMethod[];
+        if (!active || !Array.isArray(data)) return;
+
+        setSavedCards(data);
+        const defaultCard = data.find((c) => c.is_default) || data[0];
+        if (defaultCard?.id) {
+          setSelectedCardId(defaultCard.id);
+        }
+      } catch {
+        // Ignore non-fatal fetch error
+      } finally {
+        if (active) setIsLoadingCards(false);
+      }
+    }
+
+    loadSavedCards();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // FIX PARSER ALAMAT (Susunan 4 Baris dengan Koma & Titik)
   const getMultiLineAddress = () => {
     if (!user?.address) return "";
 
@@ -96,9 +129,9 @@ export function CheckoutForm({
     const province = parts.pop() || "";
     const city = parts.pop() || "";
     const district = parts.pop() || "";
-    
+
     const subdistrict = parts.length > 1 ? parts.pop() || "" : "";
-    
+
     const street = parts.join(", ") || "";
 
     const line1 = street;
@@ -125,7 +158,6 @@ export function CheckoutForm({
     notes: "",
   });
 
-  // Validation check for required fields
   const isFormValid = () => {
     return !!(
       profileName &&
@@ -246,13 +278,33 @@ export function CheckoutForm({
       return;
     }
 
+    // Jika metode pembayaran adalah kartu dan Stripe Checkout aktif, arahkan ke gateway
+    if (formData.paymentMethod === "card" && result.orderId) {
+      try {
+        const stripeRes = await fetch("/api/checkout/stripe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId: result.orderId }),
+        });
+
+        const stripeData = await stripeRes.json();
+        if (stripeRes.ok && stripeData?.configured && stripeData?.checkoutUrl) {
+          toast.success("Redirecting to secure payment gateway...");
+          window.location.href = stripeData.checkoutUrl;
+          return;
+        }
+      } catch {
+        // Fallback ke halaman sukses lokal jika gateway tidak terkonfigurasi
+      }
+    }
+
     toast.success("Order placed successfully!");
     router.push(`/checkout/success?orderId=${result.orderId}`);
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      
+
       {/* 1. CONTACT INFORMATION */}
       <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
         <CardHeader className="pb-4 bg-slate-50/30 border-b border-slate-100">
@@ -454,7 +506,7 @@ export function CheckoutForm({
           </CardTitle>
         </CardHeader>
 
-        <CardContent className="p-6">
+        <CardContent className="p-6 space-y-4">
           <RadioGroup
             value={formData.paymentMethod}
             onValueChange={(value) =>
@@ -480,7 +532,7 @@ export function CheckoutForm({
                 </div>
                 <div>
                   <p className="font-bold text-sm text-slate-900">Credit / Debit Card</p>
-                  <p className="text-xs text-slate-400 font-medium mt-0.5">Pay securely with your card</p>
+                  <p className="text-xs text-slate-400 font-medium mt-0.5">Pay securely with saved card or gateway</p>
                 </div>
               </Label>
             </div>
@@ -505,6 +557,48 @@ export function CheckoutForm({
               </Label>
             </div>
           </RadioGroup>
+
+          {formData.paymentMethod === "card" && (
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  Saved Cards
+                </span>
+                <Link
+                  href="/account?tab=payments"
+                  className="text-[11px] font-bold text-red-600 hover:underline inline-flex items-center gap-1"
+                >
+                  Manage Cards <ExternalLink className="h-3 w-3" />
+                </Link>
+              </div>
+
+              {isLoadingCards ? (
+                <p className="text-xs text-slate-400">Loading saved payment methods...</p>
+              ) : savedCards.length > 0 ? (
+                <Select value={selectedCardId} onValueChange={setSelectedCardId}>
+                  <SelectTrigger className="bg-white rounded-xl border-slate-200 h-10 text-xs font-mono">
+                    <SelectValue placeholder="Choose a saved card" />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-xl border-slate-200">
+                    {savedCards.map((card) => (
+                      <SelectItem key={card.id} value={card.id} className="text-xs font-mono">
+                        <span className="uppercase font-bold">
+                          {card.card_brand || "CARD"}
+                        </span>{" "}
+                        {card.card_number}
+                        {card.is_default ? " (Default)" : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                  <span>No saved cards yet. You can still pay via Card Checkout.</span>
+                  <Badge variant="outline" className="text-[10px] shrink-0">Gateway Ready</Badge>
+                </div>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -572,3 +666,4 @@ export function CheckoutForm({
     </form>
   );
 }
+

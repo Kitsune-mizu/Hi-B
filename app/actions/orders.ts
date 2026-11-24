@@ -5,7 +5,6 @@ import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
 import { revalidatePath } from "next/cache";
 import { generateOrderId } from "@/lib/order-id";
 import { notifyAdminsNewOrder } from "@/lib/helpers/notification-helpers";
-import { sendOrderConfirmationEmail } from "@/lib/helpers/email-helpers";
 import type { Json } from "@/lib/database-types";
 import {
   isValidShippingMethod,
@@ -188,20 +187,6 @@ export async function createOrderAction(params: CreateOrderParams) {
   }
 
   try {
-    if (customerProfile?.email) {
-      await sendOrderConfirmationEmail(customerProfile.email, {
-        orderNumber: order.orderNumber,
-        customerName: customerProfile.name || "Customer",
-        totalPrice: order.totalPrice,
-        items: order.items,
-        orderId: order.id,
-      });
-    }
-  } catch (error) {
-    console.error("Failed to send email:", error);
-  }
-
-  try {
     const adminSupabase = createAdminClient();
     const { error: notificationError } = await adminSupabase
       .from("notifications")
@@ -226,3 +211,4 @@ export async function createOrderAction(params: CreateOrderParams) {
     orderId: order.id,
   };
 }
+

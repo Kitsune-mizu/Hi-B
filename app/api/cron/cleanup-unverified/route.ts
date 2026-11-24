@@ -1,6 +1,6 @@
-﻿import { timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/server";
 
 const CRON_SECRET = process.env.NEXT_INTERNAL_CRON_SECRET;
 

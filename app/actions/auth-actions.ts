@@ -1,7 +1,7 @@
-﻿"use server";
+"use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/server";
 import { USER_ROLES } from "@/lib/constants";
 import { createLoggedSupabaseClient } from "@/lib/supabase/logger";
 import { logAuthActivity } from "@/app/actions/auth-validation";
@@ -628,4 +628,5 @@ export async function checkPasswordRecoverySession(): Promise<{
     return { valid: false };
   }
 }
+
 

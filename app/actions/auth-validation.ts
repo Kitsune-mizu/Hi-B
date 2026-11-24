@@ -1,6 +1,6 @@
 "use server";
 
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/server";
 import { supabaseOperation, formatErrorMessage } from "@/lib/supabase/utils";
 import { z } from "zod";
 
@@ -54,3 +54,4 @@ export async function logAuthActivity(
     return { success: false, error: "Invalid input data" };
   }
 }
+

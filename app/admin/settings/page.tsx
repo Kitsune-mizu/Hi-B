@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin"; // UPDATE 1: Import admin client untuk bypass RLS
+import { createAdminClient } from "@/lib/supabase/server"; // UPDATE 1: Import admin client untuk bypass RLS
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertCircle, ShieldAlert, ShieldCheck, History, Mail, Calendar } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -37,7 +37,7 @@ export default async function AdminSettingsPage() {
         {/* PEMBARUAN: Judul utama menggunakan format | TEXT UPPERCASE / text jepang */}
         <h1 className="font-heading text-3xl font-bold flex items-center uppercase tracking-tight text-slate-900 leading-none">
           <span className="text-red-600 mr-2 select-none normal-case">|</span>
-          SETTINGS <span className="text-red-600 mx-2 font-bold normal-case">/</span> <span className="normal-case text-2xl font-bold text-slate-700">システム設定</span>
+          SETTINGS <span className="text-red-600 mx-2 font-bold normal-case">/</span> <span className="normal-case text-2xl font-bold text-slate-700">ã‚·ã‚¹ãƒ†ãƒ è¨­å®š</span>
         </h1>
         <p className="text-xs font-medium text-slate-400 uppercase tracking-wider pl-4 mt-2">
           Manage admin settings, configurations, and session security
@@ -53,7 +53,7 @@ export default async function AdminSettingsPage() {
           <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-3">
             {/* PEMBARUAN: CardTitle disesuaikan format TEXT UPPERCASE / text jepang */}
             <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
-              <ShieldCheck className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" /> ADMIN ACCOUNT <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">管理者アカウント</span>
+              <ShieldCheck className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" /> ADMIN ACCOUNT <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">ç®¡ç†è€…ã‚¢ã‚«ã‚¦ãƒ³ãƒˆ</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 pt-5">
@@ -63,7 +63,7 @@ export default async function AdminSettingsPage() {
               </div>
               <div>
                 <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Email Address</p>
-                <p className="text-xs font-semibold text-slate-800">{user?.email || "—"}</p>
+                <p className="text-xs font-semibold text-slate-800">{user?.email || "â€”"}</p>
               </div>
             </div>
 
@@ -95,7 +95,7 @@ export default async function AdminSettingsPage() {
           <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-3">
             {/* PEMBARUAN: CardTitle disesuaikan format TEXT UPPERCASE / text jepang */}
             <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
-              <ShieldAlert className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" /> SECURITY INFORMATION <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">セキュリティ情報</span>
+              <ShieldAlert className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" /> SECURITY INFORMATION <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">ã‚»ã‚­ãƒ¥ãƒªãƒ†ã‚£æƒ…å ±</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-5">
@@ -117,7 +117,7 @@ export default async function AdminSettingsPage() {
         <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-3">
           {/* PEMBARUAN: CardTitle disesuaikan format TEXT UPPERCASE / text jepang */}
           <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
-            <History className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" /> LOGIN HISTORY <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">ログイン履歴</span>
+            <History className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" /> LOGIN HISTORY <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">ãƒ­ã‚°ã‚¤ãƒ³å±¥æ­´</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="pt-5">

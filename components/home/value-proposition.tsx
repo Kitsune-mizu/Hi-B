@@ -1,28 +1,33 @@
+"use client";
+
+import { m } from "motion/react";
 import { Truck, Shield, RefreshCw, Headphones } from "lucide-react";
+
+const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const features = [
   {
     icon: Truck,
     title: "Free Shipping",
-    japanese: "無料配送",
+    japanese: "????",
     description: "On orders over $100. Fast delivery worldwide.",
   },
   {
     icon: Shield,
     title: "Quality Guarantee",
-    japanese: "品質保証",
+    japanese: "????",
     description: "All products tested and certified for outdoor use.",
   },
   {
     icon: RefreshCw,
     title: "Easy Returns",
-    japanese: "簡単返品",
+    japanese: "????",
     description: "30-day hassle-free return policy on all items.",
   },
   {
     icon: Headphones,
     title: "Expert Support",
-    japanese: "専門サポート",
+    japanese: "??????",
     description: "Our outdoor experts are here to help you gear up.",
   },
 ];
@@ -31,12 +36,22 @@ export function ValueProposition() {
   return (
     <section className="py-20 md:py-24 bg-white border-t border-slate-100">
       <div className="max-w-[1600px] mx-auto px-6 lg:px-10">
-        
         {/* Features Grid Area */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
           {features.map((feature, index) => (
-            <div key={feature.title} className="relative group">
-              {/* Decorative Number (Opasitas diperhalus dengan warna slate) */}
+            <m.div
+              key={feature.title}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{
+                duration: 0.45,
+                delay: index * 0.06,
+                ease: EASE_OUT_EXPO,
+              }}
+              className="relative group"
+            >
+              {/* Decorative Number */}
               <span className="absolute -top-10 left-8 text-6xl font-black text-slate-100/70 select-none pointer-events-none z-0 tracking-tighter">
                 0{index + 1}
               </span>
@@ -58,18 +73,24 @@ export function ValueProposition() {
                   {feature.description}
                 </p>
               </div>
-            </div>
+            </m.div>
           ))}
         </div>
 
         {/* Bottom Banner Newsletter Section */}
-        <div className="mt-20 relative overflow-hidden bg-slate-950 text-white p-8 md:p-12 rounded-2xl shadow-sm border border-slate-900">
+        <m.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.5, ease: EASE_OUT_EXPO }}
+          className="mt-20 relative overflow-hidden bg-slate-950 text-white p-8 md:p-12 rounded-2xl shadow-sm border border-slate-900"
+        >
           {/* Decorative Background Kanji */}
           <span
             className="absolute right-6 top-1/2 -translate-y-1/2 text-[140px] font-bold text-white/[0.015] leading-none pointer-events-none select-none z-0"
             aria-hidden="true"
           >
-            旅
+            ?
           </span>
 
           <div className="relative z-10 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-6">
@@ -84,7 +105,7 @@ export function ValueProposition() {
                 Subscribe to get exclusive product launches, gear offers, and premium adventure tips.
               </p>
             </div>
-            
+
             {/* Input & Subscribe Action */}
             <div className="flex flex-col sm:flex-row gap-2.5 w-full lg:w-auto shrink-0">
               <input
@@ -97,8 +118,7 @@ export function ValueProposition() {
               </button>
             </div>
           </div>
-        </div>
-
+        </m.div>
       </div>
     </section>
   );
