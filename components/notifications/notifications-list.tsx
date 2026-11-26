@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
 import { formatDistanceToNow } from "date-fns";
 
 interface Notification {
@@ -242,15 +243,14 @@ export function NotificationsList() {
 
   if (notifications.length === 0) {
     return (
-      <div className="flex h-64 flex-col items-center justify-center text-center p-6 bg-white rounded-2xl border border-slate-100 shadow-sm">
-        <div className="p-4 bg-slate-50 border border-slate-100 rounded-2xl text-slate-300 mb-3">
-          <Inbox className="h-6 w-6" />
-        </div>
-        <h3 className="font-bold text-sm text-slate-900 mb-1 uppercase tracking-wide">
-          No notifications <span className="text-red-600 font-bold">/</span> <span className="font-bold text-slate-400 text-xs normal-case">通知なし</span>
-        </h3>
-        <p className="text-xs font-medium text-slate-400">You&apos;re all caught up!</p>
-      </div>
+      <EmptyAccentCard
+        icon={<Inbox className="h-5 w-5" />}
+        title="No Notifications"
+        japaneseTitle="通知なし"
+        japaneseSubtitle="新しい通知はありません"
+        description="You're all caught up! New updates and alerts will appear here."
+        kanjiWatermark="通"
+      />
     );
   }
 

@@ -1,6 +1,6 @@
-﻿"use client";
+"use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -37,7 +37,7 @@ import {
   validatePhone,
 } from "@/lib/helpers/address-helpers";
 
-import { CreditCard, Truck, MapPin, Loader2, ExternalLink } from "lucide-react";
+import { CreditCard, Truck, MapPin, Banknote, Loader2, ExternalLink } from "lucide-react";
 
 import type { User, SavedPaymentMethod } from "@/lib/types";
 
@@ -61,6 +61,7 @@ export interface CheckoutCartItem {
     price: number;
     discount_price: number | null;
     image_url: string | null;
+    payment_methods?: ("card" | "cod")[] | null;
   } | null;
 }
 
@@ -157,6 +158,29 @@ export function CheckoutForm({
     carrier: getDefaultCarrier(SHIPPING_METHODS.STANDARD),
     notes: "",
   });
+
+  const allowedPaymentMethods = useMemo<Array<"card" | "cod">>(() => {
+    const allMethods: Array<"card" | "cod"> = ["card", "cod"];
+    const validItems = cartItems.filter((item) => item.products !== null);
+    if (validItems.length === 0) return allMethods;
+
+    return allMethods.filter((method) =>
+      validItems.every((item) => {
+        const methods = item.products?.payment_methods;
+        if (!Array.isArray(methods) || methods.length === 0) return true;
+        return methods.some((m) => m.toLowerCase() === method);
+      })
+    );
+  }, [cartItems]);
+
+  const hasPaymentConflict =
+    cartItems.some((item) => item.products !== null) &&
+    allowedPaymentMethods.length === 0;
+
+  const effectivePaymentMethod: "card" | "cod" =
+    allowedPaymentMethods.includes(formData.paymentMethod)
+      ? formData.paymentMethod
+      : (allowedPaymentMethods[0] ?? "card");
 
   const isFormValid = () => {
     return !!(
@@ -264,7 +288,7 @@ export function CheckoutForm({
     }
 
     const result = await createOrderAction({
-      paymentMethod: formData.paymentMethod,
+      paymentMethod: effectivePaymentMethod,
       shippingMethod: formData.shippingMethod,
       carrier: formData.carrier,
       shippingAddress: `${profileName}\n${flatAddressForDB}\n${profilePhone}`,
@@ -279,7 +303,7 @@ export function CheckoutForm({
     }
 
     // Jika metode pembayaran adalah kartu dan Stripe Checkout aktif, arahkan ke gateway
-    if (formData.paymentMethod === "card" && result.orderId) {
+    if (effectivePaymentMethod === "card" && result.orderId) {
       try {
         const stripeRes = await fetch("/api/checkout/stripe", {
           method: "POST",
@@ -306,10 +330,10 @@ export function CheckoutForm({
     <form onSubmit={handleSubmit} className="space-y-6">
 
       {/* 1. CONTACT INFORMATION */}
-      <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+      <Card className="relative border-slate-200/75 shadow-sm rounded-2xl bg-white/95 overflow-hidden"><span aria-hidden="true" className="pointer-events-none select-none absolute bottom-2 right-2 h-2 w-2 border-b-[1.5px] border-r-[1.5px] border-slate-300/75" />
         <CardHeader className="pb-4 bg-slate-50/30 border-b border-slate-100">
           <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
-            <span className="text-red-600 mr-1.5 select-none font-bold">|</span>
+            <span className="font-mono text-[10px] font-bold text-red-600 bg-red-50 border border-red-100 px-1.5 py-0.5 rounded mr-2 select-none">01</span>
             CONTACT INFORMATION <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">連絡先</span>
           </CardTitle>
         </CardHeader>
@@ -361,10 +385,10 @@ export function CheckoutForm({
       </Card>
 
       {/* 2. SHIPPING ADDRESS */}
-      <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+      <Card className="relative border-slate-200/75 shadow-sm rounded-2xl bg-white/95 overflow-hidden"><span aria-hidden="true" className="pointer-events-none select-none absolute bottom-2 right-2 h-2 w-2 border-b-[1.5px] border-r-[1.5px] border-slate-300/75" />
         <CardHeader className="pb-4 bg-slate-50/30 border-b border-slate-100">
           <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
-            <span className="text-red-600 mr-1.5 select-none font-bold">|</span>
+            <span className="font-mono text-[10px] font-bold text-red-600 bg-red-50 border border-red-100 px-1.5 py-0.5 rounded mr-2 select-none">02</span>
             SHIPPING ADDRESS <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">お届け先住所</span>
           </CardTitle>
         </CardHeader>
@@ -390,10 +414,10 @@ export function CheckoutForm({
       </Card>
 
       {/* 3. SHIPPING METHOD */}
-      <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+      <Card className="relative border-slate-200/75 shadow-sm rounded-2xl bg-white/95 overflow-hidden"><span aria-hidden="true" className="pointer-events-none select-none absolute bottom-2 right-2 h-2 w-2 border-b-[1.5px] border-r-[1.5px] border-slate-300/75" />
         <CardHeader className="pb-4 bg-slate-50/30 border-b border-slate-100">
           <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
-            <span className="text-red-600 mr-1.5 select-none font-bold">|</span>
+            <span className="font-mono text-[10px] font-bold text-red-600 bg-red-50 border border-red-100 px-1.5 py-0.5 rounded mr-2 select-none">03</span>
             SHIPPING SERVICE <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">配送サービス</span>
           </CardTitle>
         </CardHeader>
@@ -458,10 +482,10 @@ export function CheckoutForm({
       </Card>
 
       {/* 4. COURIER */}
-      <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+      <Card className="relative border-slate-200/75 shadow-sm rounded-2xl bg-white/95 overflow-hidden"><span aria-hidden="true" className="pointer-events-none select-none absolute bottom-2 right-2 h-2 w-2 border-b-[1.5px] border-r-[1.5px] border-slate-300/75" />
         <CardHeader className="pb-4 bg-slate-50/30 border-b border-slate-100">
           <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
-            <span className="text-red-600 mr-1.5 select-none font-bold">|</span>
+            <span className="font-mono text-[10px] font-bold text-red-600 bg-red-50 border border-red-100 px-1.5 py-0.5 rounded mr-2 select-none">04</span>
             SELECT COURIER <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">配送業者選択</span>
           </CardTitle>
         </CardHeader>
@@ -498,67 +522,94 @@ export function CheckoutForm({
       </Card>
 
       {/* 5. PAYMENT */}
-      <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+      <Card className="relative border-slate-200/75 shadow-sm rounded-2xl bg-white/95 overflow-hidden"><span aria-hidden="true" className="pointer-events-none select-none absolute bottom-2 right-2 h-2 w-2 border-b-[1.5px] border-r-[1.5px] border-slate-300/75" />
         <CardHeader className="pb-4 bg-slate-50/30 border-b border-slate-100">
           <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
-            <span className="text-red-600 mr-1.5 select-none font-bold">|</span>
+            <span className="font-mono text-[10px] font-bold text-red-600 bg-red-50 border border-red-100 px-1.5 py-0.5 rounded mr-2 select-none">05</span>
             PAYMENT METHOD <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">決済方法</span>
           </CardTitle>
         </CardHeader>
 
         <CardContent className="p-6 space-y-4">
-          <RadioGroup
-            value={formData.paymentMethod}
-            onValueChange={(value) =>
-              setFormData((prev) => ({
-                ...prev,
-                paymentMethod: value as "card" | "cod",
-              }))
-            }
-            className="space-y-3"
-          >
-            <div className={cn(
-              "flex items-center space-x-3 rounded-xl border p-4 transition-all shadow-sm bg-white cursor-pointer",
-              formData.paymentMethod === "card" ? "border-slate-400 bg-slate-50/20" : "border-slate-200 hover:bg-red-50/20"
-            )}>
-              <RadioGroupItem
-                value="card"
-                id="card"
-                className="text-slate-900 border-slate-300 focus:ring-slate-400"
-              />
-              <Label htmlFor="card" className="flex flex-1 cursor-pointer items-center gap-3.5 select-none">
-                <div className="bg-slate-100 text-slate-600 p-2 rounded-xl shrink-0">
-                  <CreditCard className="h-4 w-4" />
-                </div>
-                <div>
-                  <p className="font-bold text-sm text-slate-900">Credit / Debit Card</p>
-                  <p className="text-xs text-slate-400 font-medium mt-0.5">Pay securely with saved card or gateway</p>
-                </div>
-              </Label>
+          {hasPaymentConflict ? (
+            <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-4 text-xs font-medium text-rose-700">
+              Your cart contains products with incompatible payment methods (Card-only and COD-only). Please checkout these items separately.
             </div>
+          ) : (
+            <>
+              <div className="flex items-center justify-between rounded-xl border border-slate-200/70 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-600">
+                <span>
+                  {allowedPaymentMethods.length === 1
+                    ? allowedPaymentMethods[0] === "card"
+                      ? "Items in your cart only support Credit / Debit Card payment."
+                      : "Items in your cart only support Cash on Delivery (COD)."
+                    : "All items in your cart support Card and Cash on Delivery (COD)."}
+                </span>
+                <Badge variant="outline" className="ml-2 shrink-0 bg-white text-[10px] font-bold uppercase">
+                  {allowedPaymentMethods.length === 1
+                    ? `${allowedPaymentMethods[0]} Only`
+                    : "Card / COD"}
+                </Badge>
+              </div>
 
-            <div className={cn(
-              "flex items-center space-x-3 rounded-xl border p-4 transition-all shadow-sm bg-white cursor-pointer",
-              formData.paymentMethod === "cod" ? "border-slate-400 bg-slate-50/20" : "border-slate-200 hover:bg-red-50/20"
-            )}>
-              <RadioGroupItem
-                value="cod"
-                id="cod"
-                className="text-slate-900 border-slate-300 focus:ring-slate-400"
-              />
-              <Label htmlFor="cod" className="flex flex-1 cursor-pointer items-center gap-3.5 select-none">
-                <div className="bg-slate-100 text-slate-600 p-2 rounded-xl shrink-0">
-                  <MapPin className="h-4 w-4" />
+              <RadioGroup
+              value={effectivePaymentMethod}
+              onValueChange={(value) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  paymentMethod: value as "card" | "cod",
+                }))
+              }
+              className="space-y-3"
+            >
+              {allowedPaymentMethods.includes("card") && (
+                <div className={cn(
+                  "flex items-center space-x-3 rounded-xl border p-4 transition-all shadow-sm bg-white cursor-pointer",
+                  effectivePaymentMethod === "card" ? "border-slate-400 bg-slate-50/20" : "border-slate-200 hover:bg-red-50/20"
+                )}>
+                  <RadioGroupItem
+                    value="card"
+                    id="card"
+                    className="text-slate-900 border-slate-300 focus:ring-slate-400"
+                  />
+                  <Label htmlFor="card" className="flex flex-1 cursor-pointer items-center gap-3.5 select-none">
+                    <div className="bg-slate-100 text-slate-600 p-2 rounded-xl shrink-0">
+                      <CreditCard className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-sm text-slate-900">Credit / Debit Card</p>
+                      <p className="text-xs text-slate-400 font-medium mt-0.5">Pay securely with saved card or gateway</p>
+                    </div>
+                  </Label>
                 </div>
-                <div>
-                  <p className="font-bold text-sm text-slate-900">Cash on Delivery</p>
-                  <p className="text-xs text-slate-400 font-medium mt-0.5">Pay when your order arrives</p>
-                </div>
-              </Label>
-            </div>
-          </RadioGroup>
+              )}
 
-          {formData.paymentMethod === "card" && (
+              {allowedPaymentMethods.includes("cod") && (
+                <div className={cn(
+                  "flex items-center space-x-3 rounded-xl border p-4 transition-all shadow-sm bg-white cursor-pointer",
+                  effectivePaymentMethod === "cod" ? "border-slate-400 bg-slate-50/20" : "border-slate-200 hover:bg-red-50/20"
+                )}>
+                  <RadioGroupItem
+                    value="cod"
+                    id="cod"
+                    className="text-slate-900 border-slate-300 focus:ring-slate-400"
+                  />
+                  <Label htmlFor="cod" className="flex flex-1 cursor-pointer items-center gap-3.5 select-none">
+                    <div className="bg-slate-100 text-slate-600 p-2 rounded-xl shrink-0">
+                      <Banknote className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-sm text-slate-900">Cash on Delivery (COD)</p>
+                      <p className="text-xs text-slate-400 font-medium mt-0.5">Pay when your order arrives</p>
+                    </div>
+                  </Label>
+                </div>
+              )}
+              </RadioGroup>
+            </>
+          )}
+
+          {!hasPaymentConflict && effectivePaymentMethod === "card" && (
             <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
@@ -603,10 +654,10 @@ export function CheckoutForm({
       </Card>
 
       {/* 6. ORDER NOTES */}
-      <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+      <Card className="relative border-slate-200/75 shadow-sm rounded-2xl bg-white/95 overflow-hidden"><span aria-hidden="true" className="pointer-events-none select-none absolute bottom-2 right-2 h-2 w-2 border-b-[1.5px] border-r-[1.5px] border-slate-300/75" />
         <CardHeader className="pb-4 bg-slate-50/30 border-b border-slate-100">
           <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
-            <span className="text-red-600 mr-1.5 select-none font-bold">|</span>
+            <span className="font-mono text-[10px] font-bold text-red-600 bg-red-50 border border-red-100 px-1.5 py-0.5 rounded mr-2 select-none">06</span>
             ORDER NOTES (OPTIONAL) <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">注文備考</span>
           </CardTitle>
         </CardHeader>

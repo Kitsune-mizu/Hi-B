@@ -2,10 +2,10 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Empty } from "@/components/ui/empty";
+import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
 import { ProductCard } from "@/components/products/product-card";
 import { Card, CardContent } from "@/components/ui/card";
-import { Heart } from "lucide-react";
+import { Heart, Compass } from "lucide-react";
 
 export const metadata = {
   title: "My Wishlist | Hikaru Bouken",
@@ -78,36 +78,57 @@ export default async function WishlistPage() {
             ))}
           </div>
           
-          {/* PEMBARUAN: Dibungkus Card Rounded-2xl Sederhana & Modern */}
-          <Card className="max-w-md mx-auto border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
-            <CardContent className="p-6 text-center space-y-4">
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                Ready to explore more adventure gear?
-              </p>
-              <Button asChild className="w-full bg-slate-900 text-white hover:bg-slate-800 h-10 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shadow-sm">
-                <Link href="/products">Continue Shopping</Link>
-              </Button>
-            </CardContent>
-          </Card>
+          {/* Simple Horizontal Explore Banner with Kanji Accent */}
+          <div className="relative overflow-hidden w-full border border-slate-200/60 shadow-sm rounded-2xl bg-white px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 select-none">
+            <div className="relative z-10 flex items-center gap-3.5 text-center sm:text-left">
+              <div className="hidden sm:flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100/80 border border-slate-200/70 text-slate-400">
+                <Compass className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="font-bold text-xs text-slate-900 uppercase tracking-wide flex flex-wrap items-center justify-center sm:justify-start gap-x-1.5">
+                  <span>Ready to explore more adventure gear?</span>
+                  <span className="text-red-600 font-bold">/</span>
+                  <span className="font-bold text-slate-400 text-[11px] normal-case">冒険ギア探索</span>
+                </p>
+                <p className="text-[11px] font-medium text-slate-400 mt-0.5">
+                  さらなる冒険アイテムを見つけよう
+                </p>
+              </div>
+            </div>
+            <Button
+              asChild
+              variant="outline"
+              className="relative z-10 shrink-0 h-9 px-5 rounded-xl border-slate-200 bg-white text-slate-800 hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 text-xs font-bold uppercase tracking-wider transition-colors shadow-2xs"
+            >
+              <Link href="/products">Continue Shopping</Link>
+            </Button>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute -bottom-4 right-28 text-[72px] font-black leading-none text-slate-100/80"
+            >
+              冒
+            </span>
+          </div>
         </div>
       ) : (
         /* Empty State View */
-        <Empty title="">
-          <div className="flex flex-col items-center justify-center py-10 text-center">
-            <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4 mb-4">
-              <Heart className="h-6 w-6 text-slate-300" />
-            </div>
-            <h3 className="font-bold text-sm text-slate-900 mb-1 uppercase tracking-wide">
-              Your Wishlist is Empty <span className="text-red-600 font-normal">/</span> <span className="font-bold text-slate-400 text-xs normal-case">リストは空です</span>
-            </h3>
-            <p className="text-xs font-medium text-slate-400 mb-6 max-w-xs leading-relaxed">
-              Save products you love for later. Start adding premium items to your adventure list!
-            </p>
-            <Button asChild className="bg-slate-900 text-white hover:bg-slate-800 h-10 px-5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shadow-sm">
+        <EmptyAccentCard
+          icon={<Heart className="h-5 w-5" />}
+          title="Your Wishlist is Empty"
+          japaneseTitle="ウィッシュリスト空"
+          japaneseSubtitle="お気に入りの商品がありません"
+          description="Save products you love for later. Start adding premium items to your adventure list!"
+          kanjiWatermark="願"
+          action={
+            <Button
+              asChild
+              variant="outline"
+              className="h-9 px-5 rounded-xl border-slate-200 bg-white text-slate-800 hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 text-xs font-bold uppercase tracking-wider shadow-2xs"
+            >
               <Link href="/products">Explore Products</Link>
             </Button>
-          </div>
-        </Empty>
+          }
+        />
       )}
     </div>
   );

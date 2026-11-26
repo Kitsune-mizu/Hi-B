@@ -43,6 +43,7 @@ export function RelatedProducts({ products }: RelatedProductsProps) {
               delay: index * 0.05,
               ease: EASE_OUT_EXPO,
             }}
+            className="h-full"
           >
             <ProductCard
               product={product}

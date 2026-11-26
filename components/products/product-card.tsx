@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Heart, ShoppingCart, Eye, ChevronDown, Loader2 } from "lucide-react";
+import { Heart, ShoppingCart, Eye, ChevronDown, Loader2, CreditCard, Banknote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -21,7 +21,7 @@ import { FloatingCartItem } from "@/components/cart/floating-cart-item";
 import { createPortal } from "react-dom";
 
 interface ProductCardProps {
-  product: Product & { discount_price?: number | null };
+  product: Product & { discount_price?: number | null; payment_methods?: string[] | null };
   onAddToCart?: (productId: string) => void;
   onToggleWishlist?: (productId: string) => void;
   isInWishlist?: boolean;
@@ -121,6 +121,11 @@ export function ProductCard({
         
         {/* Image Media Container */}
         <div className="relative aspect-[4/5] overflow-hidden bg-slate-50 shrink-0">
+          {/* Subtle Top-Right Corner Tech Lines */}
+          <div aria-hidden="true" className="pointer-events-none select-none absolute top-2.5 right-2.5 z-10 flex flex-col items-end gap-0.5">
+            <span className="h-[1.5px] w-3.5 bg-red-600/75 transition-all duration-300 group-hover:w-5" />
+            <span className="h-2.5 w-[1.5px] bg-slate-900/25 group-hover:bg-red-600/50 transition-colors" />
+          </div>
           <Link href={`/products/${product.slug}`} className="block h-full w-full">
             {imageSrc ? (
               <Image
@@ -137,7 +142,7 @@ export function ProductCard({
               />
             ) : (
               <div className="flex h-full items-center justify-center text-slate-300">
-                <span className="text-4xl font-bold select-none opacity-40">å…‰</span>
+                <span className="text-4xl font-bold select-none opacity-40">光</span>
               </div>
             )}
           </Link>
@@ -225,7 +230,9 @@ export function ProductCard({
         </div>
 
         {/* Product Details Area */}
-        <div className="p-4 flex flex-col justify-between flex-1">
+        <div className="relative p-4 flex flex-col justify-between flex-1">
+          {/* Subtle Bottom-Right Corner Bracket */}
+          <span aria-hidden="true" className="pointer-events-none select-none absolute bottom-2 right-2 h-2.5 w-2.5 border-b-[1.5px] border-r-[1.5px] border-slate-300/80 transition-colors duration-300 group-hover:border-red-500/70" />
           <div>
             {product.brand && (
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
@@ -261,6 +268,30 @@ export function ProductCard({
               )}
             </div>
           </div>
+
+          {/* Supported Payment Options */}
+          {(() => {
+            const methods =
+              Array.isArray(product.payment_methods) && product.payment_methods.length > 0
+                ? product.payment_methods.map((m) => m.toLowerCase())
+                : ["card", "cod"];
+            return (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                {methods.includes("card") && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-200/70">
+                    <CreditCard className="h-2.5 w-2.5 text-slate-500" />
+                    Card
+                  </span>
+                )}
+                {methods.includes("cod") && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50/70 px-2 py-0.5 rounded-md border border-emerald-200/70">
+                    <Banknote className="h-2.5 w-2.5 text-emerald-600" />
+                    COD
+                  </span>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Pricing and Category Tag Element */}
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 mt-4 pt-2 border-t border-dashed border-slate-100">

@@ -9,15 +9,20 @@ import { toast } from "sonner";
 interface InvoiceDisplayProps {
   orderId: string;
   orderNumber?: string | null;
+  embedded?: boolean;
 }
 
-export function InvoiceDisplay({ orderId, orderNumber }: InvoiceDisplayProps) {
+export function InvoiceDisplay({
+  orderId,
+  orderNumber,
+  embedded = false,
+}: InvoiceDisplayProps) {
   const [isLoading, setIsLoading] = useState(false);
 
   const handleDownloadInvoice = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(`/api/orders/${orderId}/invoice`);
+      const response = await fetch(`/api/orders/${orderId}/invoice?format=pdf`);
 
       if (!response.ok) {
         throw new Error("Failed to download invoice");
@@ -76,45 +81,51 @@ export function InvoiceDisplay({ orderId, orderNumber }: InvoiceDisplayProps) {
     }
   };
 
+  const buttonsContent = (
+    <div className="flex flex-col gap-2.5">
+      <Button
+        onClick={handleViewInvoice}
+        disabled={isLoading}
+        variant="outline"
+        className="w-full h-10 px-3 rounded-xl border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 text-xs font-bold uppercase tracking-wider transition-colors shadow-2xs whitespace-nowrap"
+      >
+        {isLoading ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin mr-2 shrink-0" />
+        ) : (
+          <Eye className="h-3.5 w-3.5 mr-2 shrink-0" />
+        )}
+        <span>View Invoice</span>
+      </Button>
+
+      <Button
+        onClick={handleDownloadInvoice}
+        disabled={isLoading}
+        className="w-full h-10 px-3 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold uppercase tracking-wider transition-colors shadow-2xs whitespace-nowrap"
+      >
+        {isLoading ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin mr-2 shrink-0" />
+        ) : (
+          <Download className="h-3.5 w-3.5 mr-2 shrink-0" />
+        )}
+        <span>Download PDF</span>
+      </Button>
+    </div>
+  );
+
+  if (embedded) {
+    return buttonsContent;
+  }
+
   return (
-    <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+    <Card className="border-slate-200/75 shadow-sm rounded-2xl bg-white/95 overflow-hidden">
       <CardHeader className="pb-2">
-        {/* Mengubah format judul menjadi TEXT UPPERCASE / text jepang tanpa simbol vertical */}
         <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
-          INVOICE <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">領収書</span>
+          INVOICE <span className="text-red-600 mx-1.5 font-bold normal-case">/</span>{" "}
+          <span className="normal-case font-bold text-slate-500">領収書</span>
         </CardTitle>
       </CardHeader>
-      
-      <CardContent className="pt-2">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Button
-            onClick={handleViewInvoice}
-            disabled={isLoading}
-            variant="outline"
-            className="w-full h-10 rounded-xl border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900 text-xs font-bold uppercase tracking-wider transition-colors shadow-sm"
-          >
-            {isLoading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin mr-2" />
-            ) : (
-              <Eye className="h-3.5 w-3.5 mr-2" />
-            )}
-            View Invoice
-          </Button>
 
-          <Button
-            onClick={handleDownloadInvoice}
-            disabled={isLoading}
-            className="w-full h-10 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold uppercase tracking-wider transition-colors shadow-sm"
-          >
-            {isLoading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin mr-2" />
-            ) : (
-              <Download className="h-3.5 w-3.5 mr-2" />
-            )}
-            Download PDF
-          </Button>
-        </div>
-      </CardContent>
+      <CardContent className="pt-2">{buttonsContent}</CardContent>
     </Card>
   );
 }

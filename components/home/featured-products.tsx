@@ -1,4 +1,5 @@
 "use client";
+import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
 
 import Link from "next/link";
 import { m } from "motion/react";
@@ -8,6 +9,7 @@ import { ProductCard } from "@/components/products/product-card";
 import type { Product } from "@/lib/types";
 import { useCartActions } from "@/hooks/use-cart-actions";
 import { useWishlistActions } from "@/hooks/use-wishlist-actions";
+import { CyberHudLines } from "@/components/home/neo-tokyo-accents";
 
 interface FeaturedProductsProps {
   products: Product[];
@@ -23,28 +25,38 @@ export function FeaturedProducts({ products }: FeaturedProductsProps) {
     return (
       <section className="py-16 bg-white relative overflow-hidden">
         <div className="max-w-[1600px] mx-auto px-6 lg:px-10 relative z-10">
-          <div className="max-w-md mx-auto text-center py-12 px-4 border border-dashed border-slate-200 bg-slate-50/50 rounded-2xl">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-slate-100 mb-4 border border-slate-200/40">
-              <Package className="h-5 w-5 text-slate-400" />
-            </div>
-
-            <div className="space-y-1.5">
-              <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-                Collection Underway <span className="text-red-600">/</span> 準備中
-              </h2>
-              <p className="text-xs font-medium text-slate-400 leading-relaxed">
-                Our latest premium adventure gear is being prepared. Stay tuned.
-              </p>
-            </div>
-          </div>
+          <EmptyAccentCard
+            icon={<Package className="h-5 w-5" />}
+            title="Collection Underway"
+            japaneseTitle="コレクション準備中"
+            japaneseSubtitle="新作アイテムを準備しております"
+            description="Our latest premium adventure gear is being prepared. Stay tuned."
+            kanjiWatermark="蔵"
+            className="w-full"
+          />
         </div>
       </section>
     );
   }
 
   return (
-    <section className="pt-12 pb-20 md:pt-16 md:pb-24 bg-white">
-      <div className="max-w-[1600px] mx-auto px-6 lg:px-10">
+    <section className="pt-12 pb-20 md:pt-16 md:pb-24 bg-white relative overflow-hidden">
+      <CyberHudLines code="ARCHIVE // DROP-08" japaneseTag="注目装備" />
+
+      {/* Background Kanji & Cyber Marks */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0"
+      >
+        <span className="absolute -left-8 top-12 text-[190px] font-black text-slate-100/80 leading-none tracking-tighter">
+          新作
+        </span>
+        <span className="absolute right-6 bottom-6 text-[160px] font-black text-slate-100/70 leading-none tracking-tighter">
+          選
+        </span>
+      </div>
+
+      <div className="max-w-[1600px] mx-auto px-6 lg:px-10 relative z-10">
         {/* Header Section */}
         <m.div
           initial={{ opacity: 0, y: 14 }}
@@ -56,6 +68,9 @@ export function FeaturedProducts({ products }: FeaturedProductsProps) {
             <div className="h-0.5 w-6 bg-red-600 rounded-full" />
             <span className="text-[11px] font-bold tracking-[0.25em] text-slate-400 uppercase">
               New Arrivals
+            </span>
+            <span className="hidden sm:inline-block font-mono text-[10px] text-slate-300 tracking-widest">
+              // 01-08
             </span>
           </div>
 
@@ -91,6 +106,7 @@ export function FeaturedProducts({ products }: FeaturedProductsProps) {
           {products.map((product, index) => (
             <m.div
               key={product.id}
+              className="h-full"
               initial={{ opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.1 }}

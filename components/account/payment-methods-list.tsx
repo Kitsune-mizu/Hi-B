@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Loader2, Trash2, Check, CreditCard, Plus } from "lucide-react";
 import type { SavedPaymentMethod } from "@/lib/types";
+import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
 
 interface PaymentMethodsListProps {
   methods: SavedPaymentMethod[];
@@ -307,11 +308,15 @@ export function PaymentMethodsList({
         </div>
       ) : (
         !showForm && (
-          <div className="text-center py-12 border border-dashed border-slate-200 rounded-2xl bg-slate-50/30">
-            <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">
-              No payment methods linked yet
-            </p>
-          </div>
+          <EmptyAccentCard
+            icon={<CreditCard className="h-5 w-5" />}
+            title="No Payment Methods"
+            japaneseTitle="決済方法未登録"
+            japaneseSubtitle="お支払い方法が登録されていません"
+            description="Add a payment method above for a faster and smoother checkout."
+            kanjiWatermark="払"
+            compact
+          />
         )
       )}
 

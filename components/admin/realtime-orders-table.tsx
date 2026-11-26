@@ -1,4 +1,6 @@
 "use client";
+import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
+import { ShoppingBag } from "lucide-react";
 
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -656,9 +658,19 @@ export function RealtimeOrdersTable() {
                 <TableRow>
                   <TableCell
                     colSpan={7}
-                    className="h-36 text-center text-xs font-bold uppercase tracking-wider text-slate-400 bg-slate-50/10 align-middle"
+                    className="py-10 text-center bg-slate-50/10 align-middle"
                   >
-                    No orders found.
+                    <div className="max-w-md mx-auto">
+                      <EmptyAccentCard
+                        icon={<ShoppingBag className="h-5 w-5" />}
+                        title="No Orders Found"
+                        japaneseTitle="注文データなし"
+                        japaneseSubtitle="該当する注文が見つかりません"
+                        description="There are no orders matching the current view or filter."
+                        kanjiWatermark="注"
+                        compact
+                      />
+                    </div>
                   </TableCell>
                 </TableRow>
               )}

@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
 
 interface LowStockProduct {
   id: string;
@@ -63,6 +64,16 @@ export function LowStockAlerts() {
                 <Skeleton className="h-4 w-12 bg-amber-100/50 rounded-md" />
               </div>
             ))
+          ) : products.length === 0 ? (
+            <EmptyAccentCard
+              icon={<CheckCircle2 className="h-5 w-5" />}
+              title="All Stock Healthy"
+              japaneseTitle="在庫正常"
+              japaneseSubtitle="在庫不足の商品はありません"
+              description="Every product in your catalog has sufficient stock levels."
+              kanjiWatermark="在"
+              compact
+            />
           ) : (
             products.map((product) => (
               <div

@@ -9,6 +9,7 @@ import { formatDate, formatPrice } from "@/lib/format";
 import { Package, ChevronRight } from "lucide-react";
 import type { OrderWithItems } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
 
 interface OrdersListProps {
   orders: OrderWithItems[];
@@ -135,40 +136,39 @@ export function OrdersList({ orders }: OrdersListProps) {
           ))}
         </div>
       ) : (
-        <Card className="text-center py-16 border-slate-200/60 shadow-sm rounded-2xl bg-white">
-          <CardContent className="flex flex-col items-center justify-center p-6">
-            <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4 mb-4 shadow-none">
-              <Package className="h-6 w-6 text-slate-400" />
-            </div>
-            <h3 className="font-bold text-sm text-slate-900 mb-1 uppercase tracking-wide">
-              {activeStatus === "all" ? (
-                <>
-                  No orders yet <span className="text-red-600 font-normal">/</span>{" "}
-                  <span className="font-bold text-slate-400 text-xs normal-case">
-                    注文履歴はありません
-                  </span>
-                </>
-              ) : (
-                <>
-                  No orders found <span className="text-red-600 font-normal">/</span>{" "}
-                  <span className="font-medium text-slate-400 text-xs normal-case">
-                    該当する注文が見つかりません
-                  </span>
-                </>
-              )}
-            </h3>
-            <p className="text-xs font-medium text-slate-400 mb-5 max-w-xs leading-relaxed">
-              {activeStatus === "all"
-                ? "Looks like you haven't started your journey yet. Start browsing now!"
-                : "Try changing your selection filter to discover other orders history."}
-            </p>
-            {activeStatus === "all" && (
-              <Button asChild className="bg-slate-900 text-white hover:bg-slate-800 h-9 px-5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shadow-sm">
-                <Link href="/products">Browse Products</Link>
+        <EmptyAccentCard
+          icon={<Package className="h-5 w-5" />}
+          title={activeStatus === "all" ? "No Orders Yet" : "No Orders Found"}
+          japaneseTitle={
+            activeStatus === "all"
+              ? "注文履歴なし"
+              : "注文未検出"
+          }
+          japaneseSubtitle={
+            activeStatus === "all"
+              ? "まだ注文履歴がありません"
+              : "該当する注文が見つかりません"
+          }
+          description={
+            activeStatus === "all"
+              ? "Looks like you haven't started your journey yet. Start browsing now!"
+              : "Try changing your selection filter to discover other order history."
+          }
+          kanjiWatermark="注"
+          action={
+            activeStatus === "all" ? (
+              <Button
+                asChild
+                variant="outline"
+                className="h-9 px-5 rounded-xl border-slate-200 bg-white text-slate-800 hover:bg-slate-50 hover:!text-slate-900 focus-visible:!text-slate-900 active:!text-slate-900 hover:border-slate-300 text-xs font-bold uppercase tracking-wider shadow-2xs transition-colors"
+              >
+                <Link href="/products" className="text-slate-800 hover:text-slate-900">
+                  Browse Products
+                </Link>
               </Button>
-            )}
-          </CardContent>
-        </Card>
+            ) : undefined
+          }
+        />
       )}
     </div>
   );

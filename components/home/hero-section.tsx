@@ -4,27 +4,36 @@ import Link from "next/link";
 import { m } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
+import { CyberGridBackdrop, CyberHudLines, HankoStamp } from "@/components/home/neo-tokyo-accents";
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export function HeroSection() {
   return (
     <section className="relative overflow-hidden bg-white">
-      {/* Decorative Japanese Text - Background */}
-      <div
-        className="absolute inset-0 pointer-events-none select-none overflow-hidden z-0"
-        aria-hidden="true"
-      >
-        <span className="absolute top-20 -right-10 text-[220px] font-black text-slate-100/40 leading-none tracking-tighter">
-          冒険
-        </span>
-        <span className="absolute bottom-10 -left-20 text-[170px] font-black text-slate-100/30 leading-none tracking-tighter">
-          山
-        </span>
+      <CyberGridBackdrop dense />
+      <CyberHudLines code="SECTOR // 35.6762°N" japaneseTag="冒険を始めよう" />
+
+      {/* Right Hanko Stamp & Left Crosshair */}
+      <div className="pointer-events-none select-none absolute inset-0 z-[1]">
+        <div className="hidden md:flex flex-col items-end absolute right-10 top-24">
+          <HankoStamp
+            topChar="光冒"
+            bottomChar="認証"
+            subLabel="HIBI.JP"
+            className="-rotate-6"
+          />
+        </div>
+
+        {/* Left Corner Crosshair */}
+        <div className="hidden sm:flex items-center gap-2 absolute left-8 top-12 font-mono text-[10px] tracking-[0.25em] text-slate-400/75">
+          <span className="text-red-600/70 font-bold">+</span>
+          <span>NTK-2099 // OUTDOOR SPEC</span>
+        </div>
       </div>
 
       <div className="max-w-[1600px] mx-auto px-6 lg:px-10 relative z-10 pt-24 pb-8 md:pt-32 md:pb-10 lg:pt-36 lg:pb-12">
-        <div className="max-w-4xl">
+        <div className="max-w-4xl relative">
           {/* Japanese Subtitle */}
           <m.div
             initial={{ opacity: 0, y: 12 }}
@@ -83,7 +92,7 @@ export function HeroSection() {
             transition={{ duration: 0.45, delay: 0.16, ease: EASE_OUT_EXPO }}
             className="mt-4 text-xs font-semibold text-slate-400 tracking-wide uppercase"
           >
-            山と道を進む — Walk the mountain and path
+            冒険を始めよう — Walk the mountain and path
           </m.p>
 
           {/* Call to Actions (CTAs) */}
@@ -119,8 +128,11 @@ export function HeroSection() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.26, ease: EASE_OUT_EXPO }}
-            className="mt-20 pt-10 border-t border-slate-200/80"
+            className="mt-20 pt-10 border-t border-slate-200/80 relative"
           >
+            {/* Accent Red Notch on Divider */}
+            <div className="absolute -top-[1.5px] left-0 h-[3px] w-16 bg-red-600" />
+
             <div className="grid grid-cols-3 gap-4 sm:gap-8 md:gap-16">
               <div>
                 <p className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 tracking-tight">
@@ -163,7 +175,7 @@ export function HeroSection() {
       </div>
 
       {/* Bottom Decorative Smooth Line */}
-      <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
+      <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-slate-300 to-transparent" />
     </section>
   );
 }

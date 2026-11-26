@@ -171,6 +171,13 @@ export function ProductEditForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (formData.payment_methods.length === 0) {
+        toast.error("Please select at least one payment method.");
+        setIsLoading(false);
+        return;
+      }
+      
     setIsLoading(true);
 
     try {

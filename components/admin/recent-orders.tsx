@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
+import { ShoppingBag } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -113,8 +115,16 @@ export function RecentOrders() {
               </Link>
             ))
           ) : (
-            <div className="p-12 text-center text-xs font-medium text-slate-400 uppercase tracking-wider">
-              No recent orders found
+            <div className="p-5">
+              <EmptyAccentCard
+                icon={<ShoppingBag className="h-5 w-5" />}
+                title="No Recent Orders"
+                japaneseTitle="最近の注文なし"
+                japaneseSubtitle="新しい注文履歴はありません"
+                description="Incoming customer orders will appear here automatically."
+                kanjiWatermark="注"
+                compact
+              />
             </div>
           )}
         </div>

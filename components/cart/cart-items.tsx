@@ -1,37 +1,21 @@
-/**
- * Cart Items Component
- * Displays list of items in shopping cart with edit and remove options
- */
-
 "use client";
 
 import Image from "next/image";
 import Link from "next/link";
-import { Minus, Plus, Trash2, ShoppingBag } from "lucide-react";
+import { Minus, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { CartItem, Product } from "@/lib/types";
 import { formatPrice } from "@/lib/format";
 import { useCartActions } from "@/hooks/use-cart-actions";
 
-/**
- * Extended cart item type with product data
- */
 interface CartItemWithProduct extends CartItem {
   product?: Product;
 }
 
-/**
- * Cart items component props
- */
 interface CartItemsProps {
-  /** Array of cart items to display */
   items: CartItemWithProduct[];
 }
 
-/**
- * Cart Items Component
- * Displays each cart item with quantity controls and remove button
- */
 export function CartItems({ items }: CartItemsProps) {
   const { updateQuantity, removeFromCart, loadingId } = useCartActions();
 
@@ -46,8 +30,19 @@ export function CartItems({ items }: CartItemsProps) {
         return (
           <div
             key={item.id}
-            className="flex gap-4 p-4 bg-white rounded-2xl border border-slate-200/60 shadow-sm transition-all hover:border-slate-200"
+            className="group relative overflow-hidden flex gap-4 p-4 bg-white/95 rounded-2xl border border-slate-200/75 shadow-sm transition-all duration-300 hover:border-slate-300 hover:shadow-md"
           >
+            {/* Subtle Left Red Accent Bar */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute left-0 top-4 bottom-4 w-[2px] bg-red-600/70 rounded-full opacity-75 group-hover:opacity-100 transition-opacity"
+            />
+            {/* Subtle Bottom-Right Corner Bracket */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute bottom-2 right-2 h-2.5 w-2.5 border-b-[1.5px] border-r-[1.5px] border-slate-300/75 transition-colors duration-300 group-hover:border-red-500/70"
+            />
+
             {/* Product Image */}
             <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-slate-50 border border-slate-100">
               {product.image_url ? (
@@ -60,7 +55,7 @@ export function CartItems({ items }: CartItemsProps) {
                 />
               ) : (
                 <div className="flex h-full items-center justify-center text-slate-300 text-xs font-bold select-none">
-                  å…‰
+                  光
                 </div>
               )}
             </div>
@@ -71,7 +66,7 @@ export function CartItems({ items }: CartItemsProps) {
                 <div className="space-y-0.5">
                   <Link
                     href={`/products/${product.slug}`}
-                    className="font-semibold text-sm text-slate-800 hover:text-slate-600 transition-colors line-clamp-1 leading-snug"
+                    className="font-semibold text-sm text-slate-800 hover:text-red-600 transition-colors line-clamp-1 leading-snug"
                   >
                     {product.name}
                   </Link>
@@ -92,7 +87,7 @@ export function CartItems({ items }: CartItemsProps) {
                     )}
                   </div>
                 </div>
-                
+
                 <Button
                   variant="ghost"
                   size="icon"
@@ -132,7 +127,7 @@ export function CartItems({ items }: CartItemsProps) {
                     <Plus className="h-3 w-3" />
                   </Button>
                 </div>
-                
+
                 <div className="text-right">
                   <p className="text-sm font-black text-slate-900 tracking-tight">
                     {formatPrice((hasDiscount ? product.discount_price! : product.price) * item.quantity)}

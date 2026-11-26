@@ -62,11 +62,20 @@ export default async function AccountPage() {
 
   return (
     <div>
-      {/* Title Header - Disesuaikan menjadi format | TEXT UPPERCASE / text jepang */}
-      <h1 className="font-heading text-3xl font-bold mb-8 flex items-center uppercase">
-        <span className="text-red-600 mr-2 select-none normal-case">|</span>
-        MY PROFILE <span className="text-red-600 mx-2 font-bold normal-case">/</span> <span className="normal-case text-2xl font-bold text-slate-700">マイプロフィール</span>
-      </h1>
+      {/* Title Header */}
+      <div className="mb-8">
+        <div className="flex items-center gap-2 mb-2">
+          <span className="h-0.5 w-6 bg-red-600 rounded-full" />
+          <span className="font-mono text-[10px] font-bold tracking-[0.25em] text-slate-400 uppercase">
+            USR-PROFILE // INDEX
+          </span>
+        </div>
+        <h1 className="font-heading text-3xl font-bold flex items-center uppercase">
+          <span className="text-red-600 mr-2 select-none normal-case">|</span>
+          MY PROFILE <span className="text-red-600 mx-2 font-bold normal-case">/</span>{" "}
+          <span className="normal-case text-2xl font-bold text-slate-700">マイプロフィール</span>
+        </h1>
+      </div>
       <UnifiedProfile user={user} />
     </div>
   );

@@ -5,6 +5,7 @@ import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { ProductsGrid } from "@/components/products/products-grid";
 import { ProductFilters } from "@/components/products/product-filters";
+import { CyberGridBackdrop, CyberHudLines, HankoStamp } from "@/components/ui/neo-tokyo-accents";
 
 interface ProductsPageProps {
   searchParams: Promise<{
@@ -82,25 +83,21 @@ export default async function ProductsPage({
   }
 
   if (params.minPrice) {
-    // Filter by effective price (discount_price if available, else regular price)
     const minPrice = parseFloat(params.minPrice);
     query = query.or(`price.gte.${minPrice},discount_price.gte.${minPrice}`);
   }
 
   if (params.maxPrice) {
-    // Filter by effective price (discount_price if available, else regular price)
     const maxPrice = parseFloat(params.maxPrice);
     query = query.or(`price.lte.${maxPrice},discount_price.lte.${maxPrice}`);
   }
 
-  // Discount filter
   if (params.discount === "on-sale") {
     query = query.gt("discount_price", 0);
   } else if (params.discount === "regular-price") {
     query = query.or("discount_price.is.null,discount_price.eq.0");
   }
 
-  // Sorting - DISESUAIKAN: Sekarang mencocokkan string "name-asc" dan "name-desc" dari ProductFilters
   switch (params.sort) {
     case "price-asc":
       query = query.order("price", { ascending: true });
@@ -120,7 +117,6 @@ export default async function ProductsPage({
 
   const { data: products } = await query;
 
-  // Extract categories and brands from the filtered products - no additional query needed
   const categories = [
     ...new Set(products?.map((p) => p.category).filter(Boolean)),
   ];
@@ -129,23 +125,54 @@ export default async function ProductsPage({
   return (
     <div className="flex min-h-screen flex-col">
       <Header cartCount={cartCount} />
-      <main className="flex-1">
+      <main className="flex-1 relative overflow-hidden bg-slate-50/35">
+        <CyberGridBackdrop />
+        <CyberHudLines code="CATALOG // ARCHIVE-ALL" japaneseTag="商品一覧" />
+
+        {/* Background Kanji Watermarks & Hanko Stamp */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0"
+        >
+          <span className="absolute -right-6 top-8 text-[210px] font-black text-slate-200/45 leading-none tracking-tighter">
+            装備
+          </span>
+          <span className="absolute -left-10 bottom-16 text-[190px] font-black text-slate-200/35 leading-none tracking-tighter">
+            蔵
+          </span>
+          <div className="hidden lg:block absolute right-12 top-12">
+            <HankoStamp
+              topChar="全品"
+              bottomChar="目録"
+              subLabel="CAT.DB"
+              className="-rotate-6 bg-white/75"
+            />
+          </div>
+        </div>
+
         <Suspense fallback={
-          <div className="flex items-center justify-center p-12">
+          <div className="flex items-center justify-center p-12 relative z-10">
             <div className="h-8 w-8 animate-spin rounded-full border-4 border-neutral-200 border-t-neutral-900" />
           </div>
         }>
-          <div className="container mx-auto px-4 py-8">
-            {/* Page Header - Disesuaikan menjadi format | TEXT UPPERCASE / text jepang */}
-            <div className="mb-8">
+          <div className="container mx-auto px-4 py-8 relative z-10">
+            {/* Page Header */}
+            <div className="mb-8 relative">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="h-0.5 w-6 bg-red-600 rounded-full" />
+                <span className="font-mono text-[10px] font-bold tracking-[0.25em] text-slate-400 uppercase">
+                  NTK-GEAR // INDEX
+                </span>
+              </div>
               <h1 className="font-heading text-3xl font-bold flex items-center uppercase">
                 <span className="text-red-600 mr-2 select-none normal-case">|</span>
                 {params.category ? params.category : "ALL PRODUCTS"}{" "}
                 <span className="text-red-600 mx-2 font-bold normal-case">/</span>{" "}
                 <span className="normal-case text-2xl font-bold text-slate-700">商品一覧</span>
               </h1>
-              <p className="mt-2 text-muted-foreground pl-4">
-                {products?.length || 0} products found
+              <p className="mt-2 text-muted-foreground pl-4 flex items-center gap-2 text-sm">
+                <span className="inline-block h-1.5 w-1.5 rounded-full bg-red-600/70" />
+                <span>{products?.length || 0} products found</span>
               </p>
             </div>
 

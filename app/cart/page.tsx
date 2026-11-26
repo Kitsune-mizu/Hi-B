@@ -7,6 +7,8 @@ import { CartItems } from "@/components/cart/cart-items";
 import { CartSummary } from "@/components/cart/cart-summary";
 import { Button } from "@/components/ui/button";
 import { ShoppingBag } from "lucide-react";
+import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
+import { CyberGridBackdrop, CyberHudLines, HankoStamp } from "@/components/ui/neo-tokyo-accents";
 
 export const metadata = {
   title: "Shopping Cart | Hikaru Bouken",
@@ -23,13 +25,6 @@ export default async function CartPage() {
   if (!authUser) {
     redirect("/auth/login?redirect=/cart");
   }
-
-  // Get user profile
-  const { data: user } = await supabase
-    .from("users")
-    .select("*")
-    .eq("id", authUser.id)
-    .single();
 
   // Get cart items with product details
   const { data: cartItems } = await supabase
@@ -88,13 +83,46 @@ export default async function CartPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <Header cartCount={cartCount} />
-      <main className="flex-1">
-        <div className="container mx-auto px-4 py-8">
-          {/* Title Header - Disesuaikan menjadi format | TEXT UPPERCASE / text jepang */}
-          <h1 className="font-heading text-3xl font-bold mb-8 flex items-center uppercase">
-            <span className="text-red-600 mr-2 select-none normal-case">|</span>
-            SHOPPING CART <span className="text-red-600 mx-2 font-bold normal-case">/</span> <span className="normal-case text-2xl font-bold text-slate-700">ショッピングカート</span>
-          </h1>
+      <main className="flex-1 relative overflow-hidden bg-slate-50/35">
+        <CyberGridBackdrop />
+        <CyberHudLines code="CART // LOADOUT-BAY" japaneseTag="カート" />
+
+        {/* Background Kanji Watermarks & Hanko Stamp */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0"
+        >
+          <span className="absolute -right-6 top-8 text-[200px] font-black text-slate-200/45 leading-none tracking-tighter">
+            補給
+          </span>
+          <span className="absolute -left-10 bottom-16 text-[190px] font-black text-slate-200/35 leading-none tracking-tighter">
+            籠
+          </span>
+          <div className="hidden xl:block absolute right-10 top-10">
+            <HankoStamp
+              topChar="補給"
+              bottomChar="準備"
+              subLabel="CART.BAY"
+              className="-rotate-6 bg-white/80"
+            />
+          </div>
+        </div>
+
+        <div className="container mx-auto px-4 py-8 relative z-10">
+          {/* Title Header */}
+          <div className="mb-8">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="h-0.5 w-6 bg-red-600 rounded-full" />
+              <span className="font-mono text-[10px] font-bold tracking-[0.25em] text-slate-400 uppercase">
+                CART-BAY // INDEX
+              </span>
+            </div>
+            <h1 className="font-heading text-3xl font-bold flex items-center uppercase">
+              <span className="text-red-600 mr-2 select-none normal-case">|</span>
+              SHOPPING CART <span className="text-red-600 mx-2 font-bold normal-case">/</span>{" "}
+              <span className="normal-case text-2xl font-bold text-slate-700">ショッピングカート</span>
+            </h1>
+          </div>
 
           {cartItems && cartItems.length > 0 ? (
             <div className="grid lg:grid-cols-3 gap-8">
@@ -114,23 +142,23 @@ export default async function CartPage() {
               </div>
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center py-10 text-center">
-              <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4 mb-4">
-                <ShoppingBag className="h-6 w-6 text-slate-300" />
-              </div>
-              <h2 className="font-bold text-sm text-slate-900 mb-1 uppercase tracking-wide">
-                Your cart is empty <span className="text-red-600 font-normal">/</span>{" "}
-                <span className="font-bold text-slate-400 text-xs normal-case">
-                  カートは空です
-                </span>
-              </h2>
-              <p className="text-xs font-medium text-slate-400 mb-6 max-w-xs leading-relaxed">
-                Looks like you haven&apos;t added anything to your cart yet.
-              </p>
-              <Button asChild className="bg-slate-900 text-white hover:bg-slate-800 h-10 px-5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shadow-sm">
-                <Link href="/products">Continue Shopping</Link>
-              </Button>
-            </div>
+            <EmptyAccentCard
+              icon={<ShoppingBag className="h-5 w-5" />}
+              title="Your Cart is Empty"
+              japaneseTitle="カート空"
+              japaneseSubtitle="カートに商品が入っていません"
+              description="Looks like you haven't added anything to your cart yet."
+              kanjiWatermark="籠"
+              action={
+                <Button
+                  asChild
+                  variant="outline"
+                  className="h-9 px-5 rounded-xl border-slate-200 bg-white text-slate-800 hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 text-xs font-bold uppercase tracking-wider shadow-2xs"
+                >
+                  <Link href="/products">Continue Shopping</Link>
+                </Button>
+              }
+            />
           )}
         </div>
       </main>

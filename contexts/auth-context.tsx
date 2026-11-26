@@ -1,15 +1,27 @@
 /**
  * Authentication Context
- * Simplified authentication state management
+ * Resilient authentication state management across transient network/backend outages
  */
 
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@/lib/types";
 import { USER_ROLES } from "@/lib/constants";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
+import {
+  classifyError,
+  isTransientBackendError,
+} from "@/lib/errors/error-classifier";
+import { logClassifiedError } from "@/lib/errors/error-logger";
 
 /**
  * Auth context value type
@@ -20,6 +32,8 @@ export interface AuthContextType {
   isAuthenticated: boolean;
   isVerified: boolean;
   error: string | null;
+  serviceUnavailable: boolean;
+  retryAuth: () => Promise<void>;
 }
 
 function mapSupabaseUser(authUser: SupabaseUser): User {
@@ -41,98 +55,185 @@ function mapSupabaseUser(authUser: SupabaseUser): User {
   };
 }
 
-/**
- * Create auth context
- */
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-/**
- * Auth provider component props
- */
 interface AuthProviderProps {
   children: React.ReactNode;
 }
 
-/**
- * Auth provider component
- * Simplified authentication state management
- */
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [isVerified, setIsVerified] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [serviceUnavailable, setServiceUnavailable] = useState(false);
 
-  useEffect(() => {
-    // Only run on client
+  const isMountedRef = useRef(true);
+  const supabaseRef = useRef<ReturnType<typeof createClient> | null>(null);
+
+  const getSupabase = useCallback(() => {
+    if (!supabaseRef.current && typeof window !== "undefined") {
+      supabaseRef.current = createClient();
+    }
+    return supabaseRef.current;
+  }, []);
+
+  const initializeAuth = useCallback(async () => {
     if (typeof window === "undefined") return;
 
-    const supabase = createClient();
+    const supabase = getSupabase();
     if (!supabase) return;
-    
-    let isMounted = true;
 
-    const initializeAuth = async () => {
-      try {
-        setLoading(true);
-        setError(null);
+    try {
+      setLoading(true);
 
-        // Get initial session
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        
-        if (sessionError) {
-          // Filter out expected errors for guest users
-          if (sessionError.message !== "Auth session missing!" && 
-              sessionError.message !== "Invalid Refresh Token: Refresh Token Not Found") {
-            console.error("[Auth] Session error:", sessionError);
-            setError(sessionError.message);
-          }
-          // For refresh token errors, clear the session and continue as guest
-          if (sessionError.message === "Invalid Refresh Token: Refresh Token Not Found") {
-            await supabase.auth.signOut();
-          }
-          setUser(null);
-          setIsVerified(false);
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+
+      if (!isMountedRef.current) return;
+
+      if (sessionError) {
+        const classified = classifyError(sessionError);
+
+        if (classified.isTransient) {
+          logClassifiedError(sessionError, {
+            context: "auth-context:getSession",
+          });
+          setServiceUnavailable(true);
+          setError(classified.userMessage);
+          // Keep existing user state intact during temporary outages
           return;
         }
 
-        if (session?.user) {
-          setUser(mapSupabaseUser(session.user));
-          setIsVerified(!!session.user.email_confirmed_at);
-        } else {
+        if (classified.code === "SESSION_EXPIRED") {
+          await supabase.auth.signOut().catch(() => {});
           setUser(null);
           setIsVerified(false);
+          setServiceUnavailable(false);
+          setError(null);
+          return;
         }
-      } catch (err) {
-        console.error("[Auth] Initialization error:", err);
-        // Don't set error for refresh token issues - just clear session
-        if (err instanceof Error && err.message.includes("Refresh Token")) {
-          await supabase.auth.signOut().catch(() => {});
-        } else {
-          setError("Failed to initialize authentication");
+
+        if (classified.code === "UNAUTHENTICATED") {
+          setUser(null);
+          setIsVerified(false);
+          setServiceUnavailable(false);
+          setError(null);
+          return;
         }
+
+        logClassifiedError(sessionError, {
+          context: "auth-context:getSession_error",
+        });
+        setError(classified.userMessage);
+        setServiceUnavailable(false);
         setUser(null);
         setIsVerified(false);
-      } finally {
-        if (isMounted) setLoading(false);
+        return;
       }
-    };
 
-    initializeAuth();
+      setServiceUnavailable(false);
+      setError(null);
 
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        if (!isMounted) return;
+      if (session?.user) {
+        setUser(mapSupabaseUser(session.user));
+        setIsVerified(!!session.user.email_confirmed_at);
+      } else {
+        setUser(null);
+        setIsVerified(false);
+      }
+    } catch (err) {
+      if (!isMountedRef.current) return;
 
-        console.log("[Auth] State changed:", event);
+      const classified = classifyError(err);
 
-        // Handle token refresh errors gracefully
-        if (event === 'TOKEN_REFRESHED' && !session) {
-          console.log("[Auth] Token refresh failed, clearing session");
-          setUser(null);
-          setIsVerified(false);
-          setError(null);
+      if (classified.isTransient || isTransientBackendError(err)) {
+        logClassifiedError(err, {
+          context: "auth-context:init_transient",
+        });
+        setServiceUnavailable(true);
+        setError(classified.userMessage);
+        // Do not wipe current user state on transient network failure
+        return;
+      }
+
+      if (classified.code === "SESSION_EXPIRED") {
+        await supabase.auth.signOut().catch(() => {});
+        setUser(null);
+        setIsVerified(false);
+        setServiceUnavailable(false);
+        setError(null);
+        return;
+      }
+
+      logClassifiedError(err, {
+        context: "auth-context:init_unexpected",
+      });
+      setError(classified.userMessage);
+      setServiceUnavailable(false);
+      setUser(null);
+      setIsVerified(false);
+    } finally {
+      if (isMountedRef.current) {
+        setLoading(false);
+      }
+    }
+  }, [getSupabase]);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    const supabase = getSupabase();
+    if (!supabase) return;
+
+    void initializeAuth();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!isMountedRef.current) return;
+
+      if (event === "TOKEN_REFRESHED" && !session) {
+        setUser(null);
+        setIsVerified(false);
+        setError(null);
+        setServiceUnavailable(false);
+        setLoading(false);
+        return;
+      }
+
+      if (session?.user) {
+        setUser(mapSupabaseUser(session.user));
+        setIsVerified(!!session.user.email_confirmed_at);
+        setError(null);
+        setServiceUnavailable(false);
+      } else if (event === "SIGNED_OUT") {
+        setUser(null);
+        setIsVerified(false);
+        setError(null);
+        setServiceUnavailable(false);
+      }
+
+      setLoading(false);
+    });
+
+    const handleForceRefresh = async () => {
+      if (!isMountedRef.current) return;
+      try {
+        const {
+          data: { session },
+          error: refreshError,
+        } = await supabase.auth.getSession();
+
+        if (!isMountedRef.current) return;
+
+        if (refreshError) {
+          const classified = classifyError(refreshError);
+          if (classified.isTransient) {
+            setServiceUnavailable(true);
+            setError(classified.userMessage);
+          }
           setLoading(false);
           return;
         }
@@ -141,44 +242,28 @@ export function AuthProvider({ children }: AuthProviderProps) {
           setUser(mapSupabaseUser(session.user));
           setIsVerified(!!session.user.email_confirmed_at);
           setError(null);
-        } else {
-          setUser(null);
-          setIsVerified(false);
-          setError(null);
+          setServiceUnavailable(false);
         }
-
-        setLoading(false);
+      } catch (err) {
+        if (isMountedRef.current && isTransientBackendError(err)) {
+          setServiceUnavailable(true);
+          setError(classifyError(err).userMessage);
+        }
+      } finally {
+        if (isMountedRef.current) {
+          setLoading(false);
+        }
       }
-    );
-
-    // Listen for force refresh event (triggered after login)
-    const handleForceRefresh = async () => {
-      if (!isMounted) return;
-      console.log("[Auth] Force refresh triggered");
-      
-      // Force refresh the session from Supabase
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      if (session?.user) {
-        setUser(mapSupabaseUser(session.user));
-        setIsVerified(!!session.user.email_confirmed_at);
-        setError(null);
-      }
-      
-      setLoading(false);
     };
 
-    // Listen for profile updates from useSessionSync.
     const handleSessionSync = (event: Event) => {
-      const name = (
-        event as CustomEvent<{ name?: string | null }>
-      ).detail?.name;
+      const name = (event as CustomEvent<{ name?: string | null }>).detail
+        ?.name;
 
       if (name === undefined) return;
 
       setUser((currentUser) => {
         if (!currentUser) return currentUser;
-
         return {
           ...currentUser,
           name,
@@ -186,16 +271,24 @@ export function AuthProvider({ children }: AuthProviderProps) {
       });
     };
 
-    window.addEventListener('auth:force-refresh', handleForceRefresh);
+    const handleBrowserOnline = () => {
+      if (isMountedRef.current) {
+        void initializeAuth();
+      }
+    };
+
+    window.addEventListener("auth:force-refresh", handleForceRefresh);
     window.addEventListener("auth:sync-session", handleSessionSync);
+    window.addEventListener("online", handleBrowserOnline);
 
     return () => {
-      isMounted = false;
+      isMountedRef.current = false;
       subscription.unsubscribe();
-      window.removeEventListener('auth:force-refresh', handleForceRefresh);
+      window.removeEventListener("auth:force-refresh", handleForceRefresh);
       window.removeEventListener("auth:sync-session", handleSessionSync);
+      window.removeEventListener("online", handleBrowserOnline);
     };
-  }, []);
+  }, [getSupabase, initializeAuth]);
 
   const value: AuthContextType = {
     user,
@@ -203,6 +296,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     isAuthenticated: !!user,
     isVerified,
     error,
+    serviceUnavailable,
+    retryAuth: initializeAuth,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

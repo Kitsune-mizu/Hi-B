@@ -1,11 +1,12 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "lenis/dist/lenis.css";
+@import "lenis/dist/lenis.css";
 
 @custom-variant dark (&:is(.dark *));
 
 /* 
- * Hikaru Bouken â€” å…‰ã‚‹å†’é™º
+ * Hikaru Bouken — 光る冒険
  * Black / White / Red Accent (#E10600)
  */
 

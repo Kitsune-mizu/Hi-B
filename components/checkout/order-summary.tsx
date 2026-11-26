@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { formatPrice } from "@/lib/format";
-import { ShieldCheck, Lock, Truck } from "lucide-react";
+import { ShieldCheck, Lock, Truck, CreditCard, Banknote } from "lucide-react";
 import { getCheckoutUnitPrice } from "@/lib/helpers/checkout-pricing";
 
 interface OrderItem {
@@ -17,6 +17,7 @@ interface OrderItem {
     price: number;
     discount_price: number | null;
     image_url: string | null;
+    payment_methods?: string[] | null;
   } | null;
 }
 
@@ -36,19 +37,35 @@ export function OrderSummary({
   total,
 }: OrderSummaryProps) {
   return (
-    /* Hanya menambahkan class rounded-2xl pada Card utama */
-    <Card className="border-none shadow-sm bg-neutral-50/50 rounded-2xl">
-      <CardHeader className="pb-4">
+    <Card className="relative overflow-hidden border border-slate-200/75 shadow-sm bg-white/95 rounded-2xl">
+      {/* Top Red Accent Line & Bottom-Right Corner Bracket */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute top-0 left-6 h-[2px] w-14 bg-red-600"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute bottom-2.5 right-2.5 h-2.5 w-2.5 border-b-[1.5px] border-r-[1.5px] border-slate-300/80"
+      />
+
+      <CardHeader className="pb-4 border-b border-slate-100 bg-slate-50/40">
+        <div className="flex items-center gap-1.5 mb-1">
+          <span className="h-0.5 w-4 bg-red-600 rounded-full" />
+          <span className="font-mono text-[9px] font-bold tracking-[0.25em] text-slate-400 uppercase">
+            SUMMARY // LEDGER
+          </span>
+        </div>
         <div className="flex items-center justify-between">
-          <CardTitle className="text-xl font-heading font-bold uppercase tracking-tight">
-            Summary <span className="text-red-600">/</span> 概要
+          <CardTitle className="text-xl font-heading font-bold uppercase tracking-tight flex items-center">
+            Summary <span className="text-red-600 mx-1.5">/</span>{" "}
+            <span className="normal-case text-lg text-slate-600">概要</span>
           </CardTitle>
-          <Badge variant="outline" className="font-mono text-[10px]">
+          <Badge variant="outline" className="font-mono text-[10px] bg-white border-slate-200">
             {items.length} ITEMS
           </Badge>
         </div>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-6 pt-5">
         {/* Items */}
         <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 scrollbar-thin">
           {items.map((item) => {
@@ -61,7 +78,7 @@ export function OrderSummary({
 
             return (
               <div key={item.id} className="flex gap-4 group">
-                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-white border border-neutral-100 shadow-sm">
+                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-50 border border-slate-100 shadow-sm">
                   {product.image_url ? (
                     <Image
                       src={product.image_url}
@@ -83,10 +100,30 @@ export function OrderSummary({
                   >
                     {product.name}
                   </Link>
-                  <div className="flex items-center justify-between mt-1">
-                    <p className="text-xs text-neutral-500">
-                      Qty: {item.quantity}
-                    </p>
+                  <div className="flex items-center justify-between mt-1.5 gap-2">
+                    <div className="space-y-1">
+                      <p className="text-xs text-neutral-500">
+                        Qty: {item.quantity}
+                      </p>
+                      <div className="flex flex-wrap gap-1">
+                        {((Array.isArray(product.payment_methods) && product.payment_methods.length > 0
+                          ? product.payment_methods
+                          : ["card", "cod"]
+                        ).map((m) => m.toLowerCase())).includes("card") && (
+                          <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                            <CreditCard className="h-2.5 w-2.5" /> Card
+                          </span>
+                        )}
+                        {((Array.isArray(product.payment_methods) && product.payment_methods.length > 0
+                          ? product.payment_methods
+                          : ["card", "cod"]
+                        ).map((m) => m.toLowerCase())).includes("cod") && (
+                          <span className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50/70 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                            <Banknote className="h-2.5 w-2.5" /> COD
+                          </span>
+                        )}
+                      </div>
+                    </div>
                     <div className="text-right">
                       {unitPrice < product.price ? (
                         <div className="flex flex-col items-end">
@@ -111,7 +148,7 @@ export function OrderSummary({
         </div>
 
         <div className="space-y-4 pt-2">
-          <Separator className="bg-neutral-200/60" />
+          <Separator className="bg-slate-100" />
 
           {/* Totals */}
           <div className="space-y-3">
@@ -139,7 +176,7 @@ export function OrderSummary({
             )}
           </div>
 
-          <Separator className="bg-neutral-200/60" />
+          <Separator className="bg-slate-100" />
 
           <div className="flex justify-between items-end pt-2">
             <div>
@@ -150,23 +187,23 @@ export function OrderSummary({
                 合計金額
               </p>
             </div>
-            <span className="text-3xl font-heading font-bold text-neutral-900 tracking-tighter">
+            <span className="text-3xl font-heading font-bold text-red-600 tracking-tighter">
               {formatPrice(total)}
             </span>
           </div>
         </div>
 
         {/* Trust Badges */}
-        <div className="pt-6 grid grid-cols-2 gap-3">
-          <div className="flex flex-col items-center justify-center p-3 rounded-xl bg-white border border-neutral-100 text-center gap-2">
+        <div className="pt-4 grid grid-cols-2 gap-3">
+          <div className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50/70 border border-slate-200/60 text-center gap-2">
             <ShieldCheck className="h-5 w-5 text-red-600" />
-            <span className="text-[10px] font-bold uppercase tracking-tight text-neutral-500">
+            <span className="text-[10px] font-bold uppercase tracking-tight text-slate-600">
               Secure Checkout
             </span>
           </div>
-          <div className="flex flex-col items-center justify-center p-3 rounded-xl bg-white border border-neutral-100 text-center gap-2">
+          <div className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50/70 border border-slate-200/60 text-center gap-2">
             <Lock className="h-5 w-5 text-red-600" />
-            <span className="text-[10px] font-bold uppercase tracking-tight text-neutral-500">
+            <span className="text-[10px] font-bold uppercase tracking-tight text-slate-600">
               Data Protected
             </span>
           </div>

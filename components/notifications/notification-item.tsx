@@ -119,12 +119,26 @@ export function NotificationItem({
   return (
     <div
       className={cn(
-        "p-4 sm:p-5 rounded-2xl border bg-white transition-all duration-300 hover:border-slate-300 hover:shadow-md",
+        "group relative overflow-hidden p-4 sm:p-5 rounded-2xl border bg-white/95 transition-all duration-300 hover:border-slate-300 hover:shadow-md",
         notification.read_status
-          ? "bg-slate-50/40 border-slate-100 opacity-60 shadow-none hover:shadow-md"
-          : "border-slate-200/60 shadow-sm"
+          ? "bg-slate-50/50 border-slate-100 opacity-65 shadow-none hover:shadow-md"
+          : "border-slate-200/80 border-l-2 border-l-red-600 shadow-sm"
       )}
     >
+      {/* Subtle Corner Tech Lines */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none select-none absolute top-2 right-2.5 h-[1.5px] transition-all duration-300",
+          notification.read_status
+            ? "w-2.5 bg-slate-300/70"
+            : "w-3.5 bg-red-600/75 group-hover:w-5"
+        )}
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute bottom-2 right-2 h-2 w-2 border-b-[1.5px] border-r-[1.5px] border-slate-300/70 transition-colors duration-300 group-hover:border-red-500/70"
+      />
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-start gap-3.5 flex-1 min-w-0">
           <div className={cn("p-2.5 rounded-xl border shrink-0 hidden sm:flex items-center justify-center", config.color)}>

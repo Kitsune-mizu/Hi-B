@@ -2,10 +2,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
 import {
   User,
   Package,
@@ -16,7 +14,6 @@ import {
 import { LogoutButton } from "@/components/auth/logout-button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
-import { useNotificationsSync } from "@/lib/hooks/use-notifications-sync";
 
 interface AccountSidebarProps {
   user: {
@@ -36,131 +33,53 @@ const menuItems = [
 
 export function AccountSidebar({ user }: AccountSidebarProps) {
   const pathname = usePathname();
-  const userId = user?.id ?? null;
-
-  const [unreadState, setUnreadState] = useState<{
-    userId: string;
-    count: number;
-  } | null>(null);
-
-  const unreadCount =
-    userId && unreadState?.userId === userId
-      ? unreadState.count
-      : 0;
-      
-  const { subscribe } = useNotificationsSync();
-
-  // Fetch unread notification count for the active user.
-  useEffect(() => {
-    if (!userId) return;
-
-    let active = true;
-
-    const fetchUnreadCount = async () => {
-      try {
-        const supabase = createClient();
-        if (!supabase) return;
-
-        const { count, error } = await supabase
-          .from("notifications")
-          .select("id", { count: "exact", head: true })
-          .eq("user_id", userId)
-          .eq("read_status", false);
-
-        if (error) {
-          console.error(
-            "Failed to fetch unread notification count:",
-            error
-          );
-          return;
-        }
-
-        if (active) {
-          setUnreadState({
-            userId,
-            count: count ?? 0,
-          });
-        }
-      } catch (error) {
-        console.error("Failed to fetch unread notification count:", error);
-      }
-    };
-
-    void fetchUnreadCount();
-
-    return () => {
-      active = false;
-    };
-  }, [userId]);
-
-  // Listen for notification synchronization events.
-  useEffect(() => {
-    if (!userId) return;
-
-    let active = true;
-
-    const unsubscribe = subscribe((event) => {
-      if (event.type !== "mark-all-read" && event.type !== "clear-all") {
-        return;
-      }
-
-      const supabase = createClient();
-      if (!supabase) return;
-
-      void (async () => {
-        try {
-          const { count, error } = await supabase
-            .from("notifications")
-            .select("id", { count: "exact", head: true })
-            .eq("user_id", userId)
-            .eq("read_status", false);
-
-          if (error) {
-            console.error("Failed to refresh unread count:", error);
-            return;
-          }
-
-          if (active) {
-            setUnreadState({
-              userId,
-              count: count ?? 0,
-            });
-          }
-        } catch (error: unknown) {
-          console.error("Failed to refresh unread count:", error);
-        }
-      })();
-    });
-
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, [subscribe, userId]);
 
   return (
-    <div className="border-slate-200/60 shadow-sm rounded-2xl bg-white p-4 select-none">
+    <div className="relative overflow-hidden border border-slate-200/75 shadow-sm rounded-2xl bg-white/95 p-4 select-none">
+      {/* Subtle Neo-Tokyo Accents */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute top-0 left-5 h-[2px] w-10 bg-red-600"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute bottom-2.5 right-2.5 h-2 w-2 border-b-[1.5px] border-r-[1.5px] border-slate-300/80"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute -right-2 -top-2 text-[68px] font-black text-slate-100/80 leading-none"
+      >
+        光
+      </span>
+
       {/* User Info Card Area */}
-      <div className="flex items-center gap-3.5 px-1 py-1.5 mb-5">
-        <Avatar className="h-11 w-11 border border-slate-100 rounded-xl overflow-hidden shrink-0">
+      <div className="relative z-10 flex items-center gap-3.5 px-1 py-1.5 mb-5">
+        <Avatar className="h-11 w-11 rounded-full shrink-0">
           <AvatarFallback className="bg-slate-950 text-white font-bold text-sm">
             {user?.name?.charAt(0).toUpperCase() || "U"}
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0 leading-tight">
-          <p className="font-bold text-sm text-slate-900 truncate">{user?.name || "User"}</p>
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-0.5">
-            {user?.role ?? "Customer"}
+          <p className="font-bold text-sm text-slate-900 truncate">
+            {user?.name || "User"}
+          </p>
+          <p className="flex items-center gap-1.5 text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider mt-1">
+            <span className="h-1.5 w-1.5 rounded-full bg-red-600 shrink-0" />
+            <span>{user?.role ?? "Customer"}</span>
           </p>
         </div>
       </div>
 
-      <Separator className="mb-4 bg-slate-100" />
+      <Separator className="relative z-10 mb-4 bg-slate-100" />
 
       {/* Premium Minimal Navigation Menu */}
-      <nav className="space-y-1">
+      <nav className="relative z-10 space-y-1">
         {menuItems.map((item) => {
-          const isActive = pathname === item.href;
+          const isActive =
+            item.href === "/account"
+              ? pathname === "/account"
+              : pathname === item.href || pathname.startsWith(`${item.href}/`);
+
           return (
             <Link
               key={item.href}
@@ -168,7 +87,7 @@ export function AccountSidebar({ user }: AccountSidebarProps) {
               className={cn(
                 "flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200",
                 isActive
-                  ? "bg-slate-950 text-white shadow-sm [&_svg]:text-white"
+                  ? "bg-slate-950 text-white shadow-sm [&_svg]:text-red-500"
                   : "text-slate-500 hover:bg-slate-50 hover:text-slate-900 [&_svg]:text-slate-400"
               )}
             >
@@ -176,12 +95,9 @@ export function AccountSidebar({ user }: AccountSidebarProps) {
                 <item.icon className="h-4 w-4 shrink-0 transition-colors" />
                 <span>{item.label}</span>
               </div>
-              
-              {item.href === "/account/notifications" && unreadCount > 0 && (
-                <span className="relative flex h-2 w-2 mr-0.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-600 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-red-600"></span>
-                </span>
+
+              {isActive && (
+                <span className="h-1.5 w-1.5 rounded-full bg-red-600 shrink-0" />
               )}
             </Link>
           );

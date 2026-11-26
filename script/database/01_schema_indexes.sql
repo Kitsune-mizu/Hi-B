@@ -22,12 +22,14 @@ create extension if not exists "pgcrypto";    -- Password hashing, gen_random_by
 create schema if not exists private;
 create schema if not exists private_admin;
 
--- Revoke public access to private schemas
-revoke all on schema private       from public, anon, authenticated;
-revoke all on schema private_admin from public, anon, authenticated;
+-- Restrict private schemas.
+revoke all on schema private from public, anon, authenticated, service_role;
+revoke all on schema private_admin from public, anon, authenticated, service_role;
 
--- Allow service_role to use private schemas
-grant usage on schema private       to service_role;
+-- Required by authenticated RLS policies using private.is_admin_safe().
+grant usage on schema private to authenticated, service_role;
+
+-- Reserved for future privileged admin-only functions.
 grant usage on schema private_admin to service_role;
 
 -- =====================================================
@@ -219,9 +221,10 @@ create table if not exists public.reviews (
   order_id    uuid        references public.orders(id) on delete set null,
   rating      smallint    not null check (rating between 1 and 5),
   comment     text,
+  is_anonymous boolean     not null default false,
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now(),
-  constraint reviews_user_product_key unique (user_id, product_id)
+  constraint reviews_user_order_product_key unique (user_id, order_id, product_id)
 );
 
 -- =====================================================
@@ -518,8 +521,6 @@ create index if not exists orders_status_created_idx on public.orders(status, cr
 -- ORDER ITEMS
 -- =====================================================
 
-create index if not exists idx_order_items_order_id      on public.order_items(order_id);
-create index if not exists idx_order_items_product_id    on public.order_items(product_id);
 create index if not exists idx_order_items_order_product on public.order_items(order_id, product_id);
 create index if not exists order_items_order_id_idx      on public.order_items(order_id);
 create index if not exists order_items_product_id_idx    on public.order_items(product_id);
@@ -552,6 +553,7 @@ create index if not exists user_profile_entries_user_type_primary_idx     on pub
 
 create index if not exists idx_reviews_product_id     on public.reviews(product_id);
 create index if not exists idx_reviews_user_id        on public.reviews(user_id);
+create index if not exists idx_reviews_order_id       on public.reviews(order_id);
 create index if not exists idx_reviews_rating         on public.reviews(rating);
 create index if not exists idx_reviews_product_rating on public.reviews(product_id, rating);
 create index if not exists idx_reviews_created_rating on public.reviews(created_at desc, rating);

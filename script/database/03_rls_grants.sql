@@ -316,6 +316,7 @@ with check (true);
 
 grant select on public.reviews to anon;
 grant select, insert, delete on public.reviews to authenticated;
+grant update (rating, comment, is_anonymous) on public.reviews to authenticated;
 grant select, insert, update, delete on public.reviews to service_role;
 
 drop policy if exists "reviews_public_read" on public.reviews;
@@ -330,11 +331,27 @@ on public.reviews for insert
 to authenticated
 with check (user_id = auth.uid());
 
+drop policy if exists "reviews_owner_update" on public.reviews;
+create policy "reviews_owner_update"
+on public.reviews for update
+to authenticated
+using (
+  user_id = auth.uid()
+  and created_at >= now() - interval '24 hours'
+)
+with check (
+  user_id = auth.uid()
+  and created_at >= now() - interval '24 hours'
+);
+
 drop policy if exists "reviews_owner_delete" on public.reviews;
 create policy "reviews_owner_delete"
 on public.reviews for delete
 to authenticated
-using (user_id = auth.uid());
+using (
+  user_id = auth.uid()
+  and created_at >= now() - interval '24 hours'
+);
 
 drop policy if exists "service_role_reviews" on public.reviews;
 create policy "service_role_reviews"

@@ -4,7 +4,7 @@ import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { m, AnimatePresence } from "motion/react"
-import { ChevronRight, Heart, Minus, Plus, ShoppingCart, Truck, Shield, RefreshCw, ChevronLeft } from "lucide-react"
+import { ChevronRight, Heart, Minus, Plus, ShoppingCart, Truck, Shield, RefreshCw, ChevronLeft, CreditCard, Banknote } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
@@ -17,7 +17,7 @@ import { createPortal } from "react-dom"
 import { cn } from "@/lib/utils"
 
 interface ProductDetailsProps {
-  product: Product & { discount_price?: number | null }
+  product: Product & { discount_price?: number | null; payment_methods?: string[] | null }
   isInWishlist: boolean
   isLoggedIn: boolean
 }
@@ -183,7 +183,7 @@ export function ProductDetails({ product, isInWishlist: initialWishlist, isLogge
         >
           <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
             {product.brand && <span className="text-slate-500">{product.brand}</span>}
-            {product.brand && product.category && <span className="text-slate-300">?</span>}
+            {product.brand && product.category && <span className="text-slate-300">•</span>}
             {product.category && (
               <Link href={`/products?category=${product.category}`} className="hover:text-slate-900 transition-colors">
                 {product.category}
@@ -248,6 +248,37 @@ export function ProductDetails({ product, isInWishlist: initialWishlist, isLogge
               ))}
             </div>
           )}
+
+          {/* Available Payment Methods */}
+          {(() => {
+            const methods =
+              Array.isArray(product.payment_methods) && product.payment_methods.length > 0
+                ? product.payment_methods.map((m) => m.toLowerCase())
+                : ["card", "cod"];
+            return (
+              <div className="mt-5 rounded-xl border border-slate-200/70 bg-slate-50/60 p-3.5">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2 flex items-center">
+                  <span>AVAILABLE PAYMENT METHODS</span>
+                  <span className="text-red-600 mx-1.5 font-bold normal-case">/</span>
+                  <span className="normal-case font-bold text-slate-500">お支払い方法</span>
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {methods.includes("card") && (
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700">
+                      <CreditCard className="h-3.5 w-3.5 text-slate-600" />
+                      Credit / Debit Card
+                    </span>
+                  )}
+                  {methods.includes("cod") && (
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200/80 bg-emerald-50/70 px-2.5 py-1 text-xs font-bold text-emerald-700">
+                      <Banknote className="h-3.5 w-3.5 text-emerald-600" />
+                      Cash on Delivery (COD)
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
 
           <Separator className="my-6 bg-slate-100" />
 

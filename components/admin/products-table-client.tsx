@@ -1,4 +1,5 @@
 "use client";
+import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
@@ -251,15 +252,28 @@ export function ProductsTable({ products }: ProductsTableProps) {
                       colSpan={7}
                       className="text-center py-16 text-slate-400 bg-slate-50/20"
                     >
-                      <div className="flex flex-col items-center justify-center gap-2.5">
-                        <div className="p-3.5 bg-slate-50 border border-slate-100 rounded-2xl text-slate-300">
-                          <Package className="h-6 w-6" />
-                        </div>
-                        <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                          {products.length === 0
-                            ? "No products yet. Add one to get started."
-                            : "No products match your filters."}
-                        </p>
+                      <div className="max-w-md mx-auto py-4">
+                        <EmptyAccentCard
+                          icon={<Package className="h-5 w-5" />}
+                          title={products.length === 0 ? "No Products Yet" : "No Products Found"}
+                          japaneseTitle={
+                            products.length === 0
+                              ? "商品未登録"
+                              : "商品未検出"
+                          }
+                          japaneseSubtitle={
+                            products.length === 0
+                              ? "登録された商品がありません"
+                              : "条件に一致する商品がありません"
+                          }
+                          description={
+                            products.length === 0
+                              ? "No products yet. Add a new product to start building your catalog."
+                              : "No products match your current filters."
+                          }
+                          kanjiWatermark="品"
+                          compact
+                        />
                       </div>
                     </TableCell>
                   </TableRow>

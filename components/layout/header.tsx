@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   Menu,
   ShoppingCart,
@@ -21,8 +22,10 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { HikaruLogoMinimal } from "@/components/ui/hikaru-logo";
+import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/contexts/auth-context";
 import { useSessionSync } from "@/hooks/use-session-sync";
+import { useWishlistActions } from "@/hooks/use-wishlist-actions";
 import { NotificationCenter } from "@/components/notifications/notification-center";
 
 import {
@@ -55,15 +58,85 @@ const categories = [
 ];
 
 export function Header({ cartCount = 0 }: HeaderProps) {
+  const pathname = usePathname();
   const { user: currentUser, loading } = useAuth();
   useSessionSync();
+  const { wishlistIds } = useWishlistActions();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [categoriesExpanded, setCategoriesExpanded] = useState(false);
+  const [categoriesMenuOpen, setCategoriesMenuOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+
+  const userId = !loading && currentUser?.id ? currentUser.id : null;
+  const [activeOrdersState, setActiveOrdersState] = useState<{
+    userId: string;
+    count: number;
+  } | null>(null);
+  const activeOrdersCount =
+    userId && activeOrdersState?.userId === userId
+      ? activeOrdersState.count
+      : 0;
+
+  useEffect(() => {
+    const handleResize = () => {
+      setCategoriesMenuOpen(false);
+      setAccountMenuOpen(false);
+      if (window.innerWidth >= 1024) {
+        setMobileOpen(false);
+      }
+    };
+
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  useEffect(() => {
+    if (!userId) return;
+
+    let active = true;
+
+    const fetchActiveOrdersCount = async () => {
+      try {
+        const supabase = createClient();
+        if (!supabase) return;
+
+        const { count, error } = await supabase
+          .from("orders")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", userId)
+          .in("status", [
+            "pending",
+            "processing",
+            "confirmed",
+            "preparing",
+            "shipped",
+            "canceled_request",
+          ]);
+
+        if (!error && active) {
+          setActiveOrdersState({
+            userId,
+            count: count ?? 0,
+          });
+        }
+      } catch (error) {
+        console.error("Failed to fetch active orders count:", error);
+      }
+    };
+
+    void fetchActiveOrdersCount();
+
+    return () => {
+      active = false;
+    };
+  }, [userId, pathname]);
+
 
   const userInitial = (currentUser?.name ?? "U").charAt(0).toUpperCase();
   const displayName = currentUser?.name ?? "User";
   const displayRole = "Customer";
+  const wishlistCount = !loading && currentUser ? wishlistIds.length : 0;
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-slate-200/80 bg-white/95 backdrop-blur-md shadow-sm transition-all">
@@ -76,7 +149,6 @@ export function Header({ cartCount = 0 }: HeaderProps) {
 
       <div className="max-w-[1600px] mx-auto px-6 lg:px-10">
         <div className="flex h-16 items-center justify-between gap-4">
-          
           {/* LEFT SIDE: Mobile Menu + Logo */}
           <div className="flex items-center gap-3">
             {/* Mobile Navigation Trigger */}
@@ -88,12 +160,28 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                   </Button>
                 </SheetTrigger>
 
-                <SheetContent side="left" className="flex w-[310px] flex-col p-0 border-r border-slate-200">
+                <SheetContent side="left" className="overflow-hidden flex w-[310px] flex-col p-0 border-r border-slate-200 bg-white/95 [&>button]:z-30">
                   <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
                   <SheetDescription className="sr-only">Main navigation links</SheetDescription>
 
+                  {/* Subtle Neo-Tokyo Accents */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none select-none absolute top-0 left-5 z-20 h-[2px] w-10 bg-red-600"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none select-none absolute -right-3 bottom-16 z-0 text-[88px] font-black text-slate-100/85 leading-none"
+                  >
+                    光
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none select-none absolute bottom-2.5 right-2.5 z-20 h-2 w-2 border-b-[1.5px] border-r-[1.5px] border-slate-300/80"
+                  />
+
                   {/* Mobile Drawer Header Accent */}
-                  <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-5 bg-slate-50/50">
+                  <div className="relative flex items-center gap-3 border-b border-slate-100 px-5 py-5 bg-slate-50/60">
                     <HikaruLogoMinimal />
                     <div className="flex flex-col leading-none">
                       <span className="text-xs font-black tracking-[0.15em] text-slate-900">HIKARU</span>
@@ -103,35 +191,58 @@ export function Header({ cartCount = 0 }: HeaderProps) {
 
                   {/* Mobile Drawer User Info */}
                   {!loading && currentUser && (
-                    <div className="flex items-center gap-3 border-b border-slate-100 bg-slate-50 px-5 py-4">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-semibold text-white shadow-sm">
+                    <div className="relative z-10 flex items-center gap-3 border-b border-slate-100 bg-slate-50/80 px-5 py-4">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-950 text-sm font-bold text-white shadow-sm">
                         {userInitial}
                       </div>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-bold text-slate-900">{displayName}</p>
-                        <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wide">{displayRole}</p>
+                        <p className="flex items-center gap-1.5 text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider mt-0.5">
+                          <span className="h-1.5 w-1.5 rounded-full bg-red-600 shrink-0" />
+                          <span>{displayRole}</span>
+                        </p>
                       </div>
                     </div>
                   )}
 
                   {/* Mobile Drawer Navigation List */}
-                  <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+                  <nav className="relative z-10 flex-1 overflow-y-auto px-3 py-4 space-y-1">
                     <Link
                       href="/"
                       onClick={() => setMobileOpen(false)}
-                      className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-slate-600 rounded-xl transition-all hover:bg-slate-50 hover:text-slate-900"
+                      className={cn(
+                        "flex items-center justify-between gap-3 px-4 py-3 text-sm font-semibold rounded-xl transition-all",
+                        pathname === "/"
+                          ? "bg-slate-950 text-white shadow-sm [&_svg]:text-red-500"
+                          : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 [&_svg]:text-slate-400"
+                      )}
                     >
-                      <Home className="h-4 w-4 text-slate-400" />
-                      Home
+                      <span className="flex items-center gap-3">
+                        <Home className="h-4 w-4 transition-colors" />
+                        Home
+                      </span>
+                      {pathname === "/" && (
+                        <span className="h-1.5 w-1.5 rounded-full bg-red-600 shrink-0" />
+                      )}
                     </Link>
 
                     <Link
                       href="/products"
                       onClick={() => setMobileOpen(false)}
-                      className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-slate-600 rounded-xl transition-all hover:bg-slate-50 hover:text-slate-900"
+                      className={cn(
+                        "flex items-center justify-between gap-3 px-4 py-3 text-sm font-semibold rounded-xl transition-all",
+                        pathname === "/products"
+                          ? "bg-slate-950 text-white shadow-sm [&_svg]:text-red-500"
+                          : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 [&_svg]:text-slate-400"
+                      )}
                     >
-                      <Grid className="h-4 w-4 text-slate-400" />
-                      Shop All
+                      <span className="flex items-center gap-3">
+                        <Grid className="h-4 w-4 transition-colors" />
+                        Shop All
+                      </span>
+                      {pathname === "/products" && (
+                        <span className="h-1.5 w-1.5 rounded-full bg-red-600 shrink-0" />
+                      )}
                     </Link>
 
                     {/* Mobile Drawer Categories Sublist */}
@@ -148,16 +259,16 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                       </button>
 
                       {categoriesExpanded && (
-                        <div className="mt-1 mx-2 bg-slate-50 rounded-xl border border-slate-100 overflow-hidden py-1">
+                        <div className="mt-1.5 mx-2 bg-slate-50/90 rounded-2xl border border-slate-200/70 p-1.5 space-y-0.5">
                           {categories.map((cat) => (
                             <Link
                               key={cat.name}
                               href={cat.href}
                               onClick={() => setMobileOpen(false)}
-                              className="flex items-center justify-between px-6 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                              className="flex items-center justify-between px-4 py-2 text-xs font-semibold text-slate-700 rounded-xl hover:bg-white hover:text-slate-950 transition-colors"
                             >
                               <span>{cat.name}</span>
-                              <span className="text-[10px] text-slate-400 font-light">{cat.japanese}</span>
+                              <span className="text-[10px] text-slate-400 font-medium">{cat.japanese}</span>
                             </Link>
                           ))}
                         </div>
@@ -170,35 +281,78 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                         <Link
                           href="/account"
                           onClick={() => setMobileOpen(false)}
-                          className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-slate-600 rounded-xl transition-all hover:bg-slate-50 hover:text-slate-900"
+                          className={cn(
+                            "flex items-center justify-between gap-3 px-4 py-3 text-sm font-semibold rounded-xl transition-all",
+                            pathname === "/account"
+                              ? "bg-slate-950 text-white shadow-sm [&_svg]:text-red-500"
+                              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 [&_svg]:text-slate-400"
+                          )}
                         >
-                          <User className="h-4 w-4 text-slate-400" />
-                          My Account
+                          <span className="flex items-center gap-3">
+                            <User className="h-4 w-4 transition-colors" />
+                            My Account
+                          </span>
+                          {pathname === "/account" && (
+                            <span className="h-1.5 w-1.5 rounded-full bg-red-600 shrink-0" />
+                          )}
                         </Link>
 
                         <Link
                           href="/account/orders"
                           onClick={() => setMobileOpen(false)}
-                          className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-slate-600 rounded-xl transition-all hover:bg-slate-50 hover:text-slate-900"
+                          className={cn(
+                            "flex items-center justify-between gap-3 px-4 py-3 text-sm font-semibold rounded-xl transition-all",
+                            pathname === "/account/orders" || pathname.startsWith("/account/orders/")
+                              ? "bg-slate-950 text-white shadow-sm [&_svg]:text-red-500"
+                              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 [&_svg]:text-slate-400"
+                          )}
                         >
-                          <Package className="h-4 w-4 text-slate-400" />
-                          Orders
+                          <span className="flex items-center gap-3">
+                            <Package className="h-4 w-4 transition-colors" />
+                            Orders
+                          </span>
+                          {activeOrdersCount > 0 ? (
+                            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">
+                              {activeOrdersCount > 99 ? "99+" : activeOrdersCount}
+                            </span>
+                          ) : (
+                            (pathname === "/account/orders" || pathname.startsWith("/account/orders/")) && (
+                              <span className="h-1.5 w-1.5 rounded-full bg-red-600 shrink-0" />
+                            )
+                          )}
                         </Link>
 
                         <Link
                           href="/account/wishlist"
                           onClick={() => setMobileOpen(false)}
-                          className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-slate-600 rounded-xl transition-all hover:bg-slate-50 hover:text-slate-900"
+                          className={cn(
+                            "flex items-center justify-between gap-3 px-4 py-3 text-sm font-semibold rounded-xl transition-all",
+                            pathname === "/account/wishlist"
+                              ? "bg-slate-950 text-white shadow-sm [&_svg]:text-red-500"
+                              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 [&_svg]:text-slate-400"
+                          )}
                         >
-                          <Heart className="h-4 w-4 text-slate-400" />
-                          Wishlist
+                          <span className="flex items-center gap-3">
+                            <Heart className="h-4 w-4 transition-colors" />
+                            Wishlist
+                          </span>
+                          {wishlistCount > 0 ? (
+                            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">
+                              {wishlistCount > 99 ? "99+" : wishlistCount}
+                            </span>
+                          ) : (
+                            pathname === "/account/wishlist" && (
+                              <span className="h-1.5 w-1.5 rounded-full bg-red-600 shrink-0" />
+                            )
+                          )}
                         </Link>
+
                       </div>
                     )}
                   </nav>
 
                   {/* Mobile Drawer Logout/Sign In Area */}
-                  <div className="border-t border-slate-100 p-4 bg-slate-50/50">
+                  <div className="relative z-10 border-t border-slate-100 p-4 bg-slate-50/70">
                     {!loading ? (
                       currentUser ? (
                         <div onClick={() => setMobileOpen(false)} className="rounded-lg overflow-hidden">
@@ -224,31 +378,73 @@ export function Header({ cartCount = 0 }: HeaderProps) {
           </div>
 
           {/* DESKTOP CENTER NAVIGATION */}
-          <nav className="hidden items-center gap-8 lg:flex">
-            <Link href="/" className="text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors">
+          <nav className="hidden items-center gap-6 lg:flex">
+            <Link
+              href="/"
+              className="px-3 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-950 hover:bg-slate-50 transition-colors"
+            >
               Home
             </Link>
 
-            <Link href="/products" className="text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors">
+            <Link
+              href="/products"
+              className="px-3 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-950 hover:bg-slate-50 transition-colors"
+            >
               Shop All
             </Link>
 
-            {/* Categories Mega Dropdown Menu */}
-            <DropdownMenu>
-              <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors outline-none">
+            {/* Categories Dropdown Menu */}
+            <DropdownMenu open={categoriesMenuOpen} onOpenChange={setCategoriesMenuOpen}>
+              <DropdownMenuTrigger className="group flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-950 hover:bg-slate-50 data-[state=open]:bg-slate-100/80 data-[state=open]:text-slate-950 transition-colors outline-none">
                 Categories
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                <ChevronDown className="h-3.5 w-3.5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180 group-data-[state=open]:text-slate-700" />
               </DropdownMenuTrigger>
 
-              <DropdownMenuContent className="w-64 p-1 mt-1 rounded-xl shadow-lg border-slate-200">
-                {categories.map((cat) => (
-                  <DropdownMenuItem key={cat.name} asChild className="rounded-lg cursor-pointer focus:bg-slate-50 focus:text-slate-950">
-                    <Link href={cat.href} className="flex w-full items-center justify-between px-3 py-2 text-sm font-medium text-slate-700">
-                      <span>{cat.name}</span>
-                      <span className="text-[10px] text-slate-400 font-normal tracking-wide">{cat.japanese}</span>
-                    </Link>
-                  </DropdownMenuItem>
-                ))}
+              <DropdownMenuContent
+                align="start"
+                sideOffset={8}
+                className="w-72 p-2 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/80 shadow-xl shadow-slate-900/5"
+              >
+                <div className="px-3 py-2 mb-1.5 border-b border-slate-100 flex items-center justify-between">
+                  <span className="text-[10px] font-black tracking-[0.18em] text-slate-900 uppercase">
+                    CATEGORIES <span className="text-red-600 mx-1 font-bold">/</span>{" "}
+                    <span className="font-bold text-slate-400 normal-case tracking-normal">
+                      カテゴリー
+                    </span>
+                  </span>
+                </div>
+
+                <div className="space-y-0.5">
+                  {categories.map((cat) => (
+                    <DropdownMenuItem
+                      key={cat.name}
+                      asChild
+                      className="group/item rounded-xl cursor-pointer px-3 py-2.5 focus:bg-slate-50 focus:text-slate-950 transition-colors"
+                    >
+                      <Link href={cat.href} className="flex w-full items-center justify-between">
+                        <span className="flex items-center gap-2.5 text-sm font-semibold text-slate-700 group-hover/item:text-slate-950">
+                          <span className="h-1.5 w-1.5 rounded-full bg-slate-300 group-hover/item:bg-red-600 transition-colors" />
+                          {cat.name}
+                        </span>
+                        <span className="text-[11px] text-slate-400 group-hover/item:text-slate-600 font-medium tracking-wide bg-slate-50 group-hover/item:bg-white px-2 py-0.5 rounded-md border border-slate-100 transition-colors">
+                          {cat.japanese}
+                        </span>
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+
+                <DropdownMenuSeparator className="my-1.5 bg-slate-100" />
+
+                <DropdownMenuItem
+                  asChild
+                  className="rounded-xl cursor-pointer px-3 py-2 focus:bg-slate-900 focus:text-white text-slate-700 transition-colors"
+                >
+                  <Link href="/products" className="flex w-full items-center justify-between text-xs font-bold uppercase tracking-wider">
+                    <span>Explore All Gear</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </Link>
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </nav>
@@ -257,56 +453,124 @@ export function Header({ cartCount = 0 }: HeaderProps) {
           <div className="flex items-center gap-1 sm:gap-2">
             {!loading && currentUser && <NotificationCenter />}
 
+            {/* Wishlist Icon with Counter Badge */}
             {!loading && currentUser && (
               <Link href="/account/wishlist" className="hidden sm:inline-block">
-                <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-slate-50">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="relative h-10 w-10 rounded-xl hover:bg-slate-50"
+                  title="Wishlist"
+                  aria-label="Wishlist"
+                >
                   <Heart className="h-5 w-5 text-slate-700" />
+                  {wishlistCount > 0 && (
+                    <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center px-1 rounded-full bg-red-600 text-[10px] font-bold text-white border-2 border-white shadow-sm">
+                      {wishlistCount > 99 ? "99+" : wishlistCount}
+                    </span>
+                  )}
                 </Button>
               </Link>
             )}
 
             {/* Cart Icon with Fixed Colored Badge */}
             <Link href="/cart">
-              <Button variant="ghost" size="icon" className="relative h-10 w-10 rounded-xl hover:bg-slate-50">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="relative h-10 w-10 rounded-xl hover:bg-slate-50"
+                title="Cart"
+                aria-label="Cart"
+              >
                 <ShoppingCart className="h-5 w-5 text-slate-700" />
                 {cartCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center p-0.5 rounded-full bg-red-600 text-[10px] font-bold text-white border-2 border-white shadow-sm">
-                    {cartCount}
+                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center px-1 rounded-full bg-red-600 text-[10px] font-bold text-white border-2 border-white shadow-sm">
+                    {cartCount > 99 ? "99+" : cartCount}
                   </span>
                 )}
               </Button>
             </Link>
 
-            {/* Desktop User Sub-Dropdown Profile */}
+            {/* Desktop User Profile Dropdown */}
             {!loading && currentUser && (
-              <DropdownMenu>
+              <DropdownMenu open={accountMenuOpen} onOpenChange={setAccountMenuOpen}>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="hidden lg:flex h-10 w-10 rounded-xl hover:bg-slate-50">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="hidden lg:flex h-10 w-10 rounded-xl hover:bg-slate-50 data-[state=open]:bg-slate-100/80"
+                    title="Account Menu"
+                    aria-label="Account Menu"
+                  >
                     <User className="h-5 w-5 text-slate-700" />
                   </Button>
                 </DropdownMenuTrigger>
 
-                <DropdownMenuContent align="end" className="w-56 mt-1 p-1 rounded-xl shadow-lg border-slate-200">
-                  <div className="px-3 py-2.5 border-b border-slate-100 mb-1">
-                    <p className="text-sm font-bold text-slate-900 truncate">{displayName}</p>
-                    <p className="text-xs text-slate-500 font-medium">{displayRole}</p>
+                <DropdownMenuContent
+                  align="end"
+                  sideOffset={8}
+                  className="w-64 p-2 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/80 shadow-xl shadow-slate-900/5"
+                >
+                  <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-slate-50/90 border border-slate-100 mb-1.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white shadow-sm">
+                      {userInitial}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold text-slate-900 truncate">{displayName}</p>
+                      <p className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider mt-0.5">
+                        {displayRole}
+                      </p>
+                    </div>
                   </div>
 
-                  {/* Menambahkan focus:text-slate-950 agar teks item menu tetap hitam tegas saat hover/focus */}
-                  <DropdownMenuItem asChild className="rounded-lg cursor-pointer focus:bg-slate-50 focus:text-slate-950">
-                    <Link href="/account" className="w-full text-slate-700 font-medium">My Account</Link>
-                  </DropdownMenuItem>
+                  <div className="space-y-0.5">
+                    <DropdownMenuItem
+                      asChild
+                      className="rounded-xl cursor-pointer px-3 py-2.5 focus:bg-slate-50 focus:text-slate-950 transition-colors"
+                    >
+                      <Link href="/account" className="flex w-full items-center gap-2.5 text-sm text-slate-700 font-medium">
+                        <User className="h-4 w-4 text-slate-400" />
+                        <span>My Account</span>
+                      </Link>
+                    </DropdownMenuItem>
 
-                  <DropdownMenuItem asChild className="rounded-lg cursor-pointer focus:bg-slate-50 focus:text-slate-950">
-                    <Link href="/account/orders" className="w-full text-slate-700 font-medium">Orders</Link>
-                  </DropdownMenuItem>
+                    <DropdownMenuItem
+                      asChild
+                      className="rounded-xl cursor-pointer px-3 py-2.5 focus:bg-slate-50 focus:text-slate-950 transition-colors"
+                    >
+                      <Link href="/account/orders" className="flex w-full items-center justify-between text-sm text-slate-700 font-medium">
+                        <span className="flex items-center gap-2.5">
+                          <Package className="h-4 w-4 text-slate-400" />
+                          <span>Orders</span>
+                        </span>
+                        {activeOrdersCount > 0 && (
+                          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-50 border border-red-100 px-1.5 text-[10px] font-bold text-red-600">
+                            {activeOrdersCount > 99 ? "99+" : activeOrdersCount}
+                          </span>
+                        )}
+                      </Link>
+                    </DropdownMenuItem>
 
-                  <DropdownMenuItem asChild className="rounded-lg cursor-pointer focus:bg-slate-50 focus:text-slate-950">
-                    <Link href="/account/wishlist" className="w-full text-slate-700 font-medium">Wishlist</Link>
-                  </DropdownMenuItem>
+                    <DropdownMenuItem
+                      asChild
+                      className="rounded-xl cursor-pointer px-3 py-2.5 focus:bg-slate-50 focus:text-slate-950 transition-colors"
+                    >
+                      <Link href="/account/wishlist" className="flex w-full items-center justify-between text-sm text-slate-700 font-medium">
+                        <span className="flex items-center gap-2.5">
+                          <Heart className="h-4 w-4 text-slate-400" />
+                          <span>Wishlist</span>
+                        </span>
+                        {wishlistCount > 0 && (
+                          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-50 border border-red-100 px-1.5 text-[10px] font-bold text-red-600">
+                            {wishlistCount > 99 ? "99+" : wishlistCount}
+                          </span>
+                        )}
+                      </Link>
+                    </DropdownMenuItem>
+                  </div>
 
-                  <DropdownMenuSeparator className="bg-slate-100" />
-                  <LogoutDropdownItem className="text-red-600 focus:bg-red-50 focus:text-red-600 rounded-lg cursor-pointer font-medium [&_svg]:!text-red-600" />
+                  <DropdownMenuSeparator className="my-1.5 bg-slate-100" />
+                  <LogoutDropdownItem className="text-red-600 focus:bg-red-50 focus:text-red-600 rounded-xl cursor-pointer px-3 py-2.5 text-sm font-semibold transition-colors [&_svg]:!text-red-600" />
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
@@ -320,7 +584,6 @@ export function Header({ cartCount = 0 }: HeaderProps) {
               </Link>
             )}
           </div>
-
         </div>
       </div>
     </header>

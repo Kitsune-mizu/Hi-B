@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CheckCircle2, Package, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
+import { CyberGridBackdrop, CyberHudLines, HankoStamp } from "@/components/ui/neo-tokyo-accents";
 
 interface OrderDetails {
   id: string;
@@ -78,9 +79,6 @@ export default function OrderSuccessPage() {
         const deliveryDate = new Date();
         deliveryDate.setDate(deliveryDate.getDate() + 6);
 
-        // ==========================================
-        // FITUR BARU: SIMULASI DELAY AGAR LEBIH SMOOTH
-        // ==========================================
         setTimeout(() => {
           setOrder({
             id: data.id,
@@ -95,8 +93,7 @@ export default function OrderSuccessPage() {
             }),
           });
           setIsLoading(false);
-        }, 1200); // Penundaan halus selama 1.2 detik
-
+        }, 1200);
       } catch (error) {
         console.error("[v0] Error fetching order:", error);
         toast.error("Failed to load order details");
@@ -107,16 +104,12 @@ export default function OrderSuccessPage() {
     fetchOrder();
   }, [orderId, router, supabase]);
 
-  // ==========================================
-  // PEMBARUAN: LOADING DENGAN CARD ROUNDED ELEGAN
-  // ==========================================
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center px-4 select-none">
-        {/* Dibungkus ke dalam Card Rounded-2xl dengan border slate tipis */}
-        <Card className="w-full max-w-sm border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+      <div className="min-h-screen relative overflow-hidden bg-slate-50/35 flex items-center justify-center px-4 select-none">
+        <CyberGridBackdrop />
+        <Card className="relative z-10 w-full max-w-sm border-slate-200/60 shadow-sm rounded-2xl bg-white/95 overflow-hidden">
           <CardContent className="p-6 space-y-5">
-            {/* Header Status Minimalis */}
             <div className="flex items-center justify-between text-[10px] font-black tracking-[0.2em] text-slate-400">
               <span>UPDATING SYSTEM</span>
               <span className="text-red-600 bg-red-50 px-1.5 py-0.5 rounded border border-red-100 font-mono">
@@ -124,12 +117,10 @@ export default function OrderSuccessPage() {
               </span>
             </div>
 
-            {/* Bar Progres Linear Tak Terbatas */}
             <div className="h-[3px] w-full bg-slate-100 rounded-full overflow-hidden relative">
               <div className="h-full bg-red-600 rounded-full w-1/3 absolute left-0 top-0 animate-[loadingBar_1.5s_infinite_ease-in-out]" />
             </div>
 
-            {/* Teks Deskripsi Bawah */}
             <div className="space-y-1">
               <p className="text-sm font-black text-slate-900 tracking-tight">
                 Preparing Your Summary
@@ -154,17 +145,35 @@ export default function OrderSuccessPage() {
 
   if (!order) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen gap-3 bg-white">
-        <Package className="w-10 h-10 text-slate-300" />
-        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Order not found / 注文が見つかりません</p>
+      <div className="relative overflow-hidden flex flex-col items-center justify-center min-h-screen gap-3 bg-slate-50/35">
+        <CyberGridBackdrop />
+        <Package className="relative z-10 w-10 h-10 text-slate-300" />
+        <p className="relative z-10 text-xs font-bold text-slate-400 uppercase tracking-wider">
+          Order not found / 注文が見つかりません
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center pt-4 pb-12">
-      <div className="container mx-auto px-4 max-w-xl">
-        
+    <div className="min-h-screen relative overflow-hidden bg-slate-50/35 flex items-center justify-center pt-4 pb-12">
+      <CyberGridBackdrop />
+      <CyberHudLines code="AUTH // ORDER-SEALED" japaneseTag="ご注文確定" />
+
+      {/* Background Kanji Watermarks */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0"
+      >
+        <span className="absolute -right-6 top-8 text-[200px] font-black text-slate-200/45 leading-none tracking-tighter">
+          確定
+        </span>
+        <span className="absolute -left-10 bottom-10 text-[190px] font-black text-slate-200/35 leading-none tracking-tighter">
+          完了
+        </span>
+      </div>
+
+      <div className="container mx-auto px-4 max-w-xl relative z-10">
         {/* Success Header */}
         <div className="text-center mb-8">
           <div className="flex justify-center mb-4">
@@ -174,7 +183,8 @@ export default function OrderSuccessPage() {
             </div>
           </div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight uppercase whitespace-nowrap">
-            ORDER CONFIRMED <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-700">ご注文確定</span>
+            ORDER CONFIRMED <span className="text-red-600 mx-1.5 font-bold normal-case">/</span>{" "}
+            <span className="normal-case font-bold text-slate-700">ご注文確定</span>
           </h1>
           <p className="text-slate-400 text-xs font-medium mt-2 max-w-sm mx-auto leading-relaxed">
             Your package has been successfully authorized. Thank you for shopping with us.
@@ -182,28 +192,50 @@ export default function OrderSuccessPage() {
         </div>
 
         {/* Order Info Metrics Card */}
-        <Card className="mb-8 border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden divide-y divide-slate-100">
+        <Card className="mb-8 border-slate-200/60 shadow-sm rounded-2xl bg-white/95 overflow-hidden divide-y divide-slate-100">
           <div className="p-5 flex items-center justify-between gap-4">
             <div>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Order Number / 注文番号</p>
-              <p className="text-sm font-black text-slate-900 tracking-tight font-mono">#{order.order_number}</p>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">
+                Order Number / 注文番号
+              </p>
+              <p className="text-sm font-black text-slate-900 tracking-tight font-mono">
+                #{order.order_number}
+              </p>
             </div>
             <div className="text-right">
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Total Amount / 合計金額</p>
-              <p className="text-sm font-black text-red-600 tracking-tight">${order.total_price.toFixed(2)}</p>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">
+                Total Amount / 合計金額
+              </p>
+              <p className="text-sm font-black text-red-600 tracking-tight">
+                ${order.total_price.toFixed(2)}
+              </p>
             </div>
           </div>
-          
-          <div className="p-5">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Estimated Delivery / 配達予定日</p>
-            <p className="text-xs font-bold text-slate-700">{order.estimated_delivery}</p>
+
+          <div className="p-5 flex items-center justify-between gap-4">
+            <div>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                Estimated Delivery / 配達予定日
+              </p>
+              <p className="text-xs font-bold text-slate-700">{order.estimated_delivery}</p>
+            </div>
+
+            <HankoStamp
+              topChar="光"
+              bottomChar="冒"
+              subLabel="HIKARU"
+              className="-rotate-6 scale-90 origin-right shrink-0 bg-white/90"
+            />
           </div>
         </Card>
 
         {/* Action Controls */}
         <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
           <Link href="/account/orders" className="flex-1">
-            <Button variant="outline" className="w-full border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-900 h-10 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shadow-sm">
+            <Button
+              variant="outline"
+              className="w-full border-slate-200 bg-white/90 text-slate-500 hover:bg-slate-50 hover:text-slate-900 h-10 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shadow-sm"
+            >
               Order History
             </Button>
           </Link>
@@ -216,12 +248,14 @@ export default function OrderSuccessPage() {
         </div>
 
         {/* Support Footer Note */}
-        <div className="text-center mt-10 pt-4 border-t border-dashed border-slate-100">
+        <div className="text-center mt-10 pt-4 border-t border-dashed border-slate-200/70">
           <p className="text-slate-400 text-[11px] font-medium leading-relaxed">
-            Need assistance? <Link href="/support" className="text-red-600 hover:underline font-bold uppercase tracking-wider ml-1">Contact Support (お問い合わせ)</Link>
+            Need assistance?{" "}
+            <Link href="/support" className="text-red-600 hover:underline font-bold uppercase tracking-wider ml-1">
+              Contact Support (お問い合わせ)
+            </Link>
           </p>
         </div>
-
       </div>
     </div>
   );

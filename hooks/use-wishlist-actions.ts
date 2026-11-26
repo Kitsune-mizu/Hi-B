@@ -1,11 +1,11 @@
 /**
  * useWishlistActions Hook
- * Manages wishlist operations with loading states, retry logic, and user feedback
+ * Manages wishlist operations with loading states, retry logic, and real-time badge sync
  */
 
 "use client";
 
-import { useState, useEffect, useTransition, useCallback } from "react";
+import { useState, useEffect, useTransition, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/auth-context";
@@ -15,33 +15,41 @@ import {
 } from "@/app/actions/wishlist";
 
 const MAX_RETRIES = 3;
-const RETRY_DELAY = 1000; // ms
+const RETRY_DELAY = 1000;
+const WISHLIST_SYNC_EVENT = "hibi:wishlist-updated";
 
-/**
- * Hook for managing wishlist operations
- * Handles fetching wishlist items and toggling wishlist state with retry logic
- */
+function broadcastWishlistIds(ids: string[]) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(
+    new CustomEvent<{ wishlistIds: string[] }>(WISHLIST_SYNC_EVENT, {
+      detail: { wishlistIds: ids },
+    })
+  );
+}
+
 export function useWishlistActions() {
   const router = useRouter();
   const { isAuthenticated, loading, isVerified } = useAuth();
   const [isPending, startTransition] = useTransition();
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
+  const wishlistIdsRef = useRef<string[]>([]);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
 
-  /**
-   * Fetch user's current wishlist on mount with retry logic
-   */
+  useEffect(() => {
+    wishlistIdsRef.current = wishlistIds;
+  }, [wishlistIds]);
+
   const fetchWishlistIds = useCallback(async () => {
     if (!isAuthenticated) {
+      setWishlistIds([]);
+      setIsInitialized(false);
       return;
     }
 
     for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
       try {
-        console.log("[v0] Fetching wishlist - attempt", attempt);
-
         const result = (await getWishlistIdsAction()) as {
           data?: string[];
           error?: string;
@@ -49,35 +57,19 @@ export function useWishlistActions() {
 
         if (result.data) {
           setWishlistIds(result.data);
+          wishlistIdsRef.current = result.data;
+          broadcastWishlistIds(result.data);
           setRetryCount(0);
-
-          console.log(
-            "[v0] Wishlist fetched successfully:",
-            result.data.length,
-            "items",
-          );
-
           setIsInitialized(true);
           return;
         }
 
         if (!result.error || attempt >= MAX_RETRIES) {
-          console.error(
-            "[v0] Final wishlist fetch failed:",
-            result.error,
-          );
           toast.error("Failed to load wishlist");
           setIsInitialized(true);
           return;
         }
-
-        console.warn(
-          `[v0] Wishlist fetch failed (${attempt}/${MAX_RETRIES}):`,
-          result.error,
-        );
-      } catch (error) {
-        console.error("[v0] Wishlist fetch error:", error);
-
+      } catch {
         if (attempt >= MAX_RETRIES) {
           setIsInitialized(true);
           toast.error("Failed to load wishlist after retries");
@@ -85,9 +77,8 @@ export function useWishlistActions() {
         }
       }
 
-      // Exponential backoff before the next attempt.
       await new Promise((resolve) =>
-        setTimeout(resolve, RETRY_DELAY * Math.pow(2, attempt - 1)),
+        setTimeout(resolve, RETRY_DELAY * Math.pow(2, attempt - 1))
       );
 
       setRetryCount(attempt);
@@ -106,23 +97,32 @@ export function useWishlistActions() {
     };
   }, [fetchWishlistIds]);
 
-  /**
-   * Toggle product in wishlist (add/remove) with retry logic
-   */
+  useEffect(() => {
+    const handleSync = (event: Event) => {
+      const customEvent = event as CustomEvent<{ wishlistIds?: string[] }>;
+      if (Array.isArray(customEvent.detail?.wishlistIds)) {
+        setWishlistIds(customEvent.detail.wishlistIds);
+        wishlistIdsRef.current = customEvent.detail.wishlistIds;
+        setIsInitialized(true);
+      }
+    };
+
+    window.addEventListener(WISHLIST_SYNC_EVENT, handleSync);
+    return () => {
+      window.removeEventListener(WISHLIST_SYNC_EVENT, handleSync);
+    };
+  }, []);
+
   const toggleWishlist = useCallback(
     (productId: string) => {
-      // Don't act while loading
       if (loading) return;
 
-      // Check authentication and verification before attempting
       if (!isAuthenticated || !isVerified) {
-        toast.error(!isAuthenticated ? "Please sign in to use wishlist" : "Please verify your email to use wishlist");
-        router.push("/auth/login");
-        return;
-      }
-
-      if (!isAuthenticated) {
-        toast.error("Session expired, please sign in again");
+        toast.error(
+          !isAuthenticated
+            ? "Please sign in to use wishlist"
+            : "Please verify your email to use wishlist"
+        );
         router.push("/auth/login");
         return;
       }
@@ -130,7 +130,6 @@ export function useWishlistActions() {
       setLoadingId(productId);
       startTransition(async () => {
         try {
-          console.log("[v0] Toggling wishlist for product:", productId);
           const result = (await toggleWishlistAction(productId)) as {
             success?: boolean;
             error?: string;
@@ -138,7 +137,6 @@ export function useWishlistActions() {
           };
 
           if (result.error) {
-            console.error("[v0] Wishlist toggle error:", result.error);
             if (
               result.error === "Not authenticated" ||
               result.error.includes("UNAUTHENTICATED")
@@ -149,19 +147,21 @@ export function useWishlistActions() {
               toast.error(result.error || "Failed to update wishlist");
             }
           } else if (result.success && result.data) {
-            // Optimistic update
-            if (result.data.added) {
-              setWishlistIds((prev) => [...prev, productId]);
-              toast.success("Added to wishlist");
-            } else {
-              setWishlistIds((prev) => prev.filter((id) => id !== productId));
-              toast.success("Removed from wishlist");
-            }
-            console.log("[v0] Wishlist updated successfully");
+            const currentIds = wishlistIdsRef.current;
+            const nextIds = result.data.added
+              ? Array.from(new Set([...currentIds, productId]))
+              : currentIds.filter((id) => id !== productId);
+
+            setWishlistIds(nextIds);
+            wishlistIdsRef.current = nextIds;
+            broadcastWishlistIds(nextIds);
+
+            toast.success(
+              result.data.added ? "Added to wishlist" : "Removed from wishlist"
+            );
             router.refresh();
           }
-        } catch (error) {
-          console.error("[v0] Wishlist toggle exception:", error);
+        } catch {
           toast.error("Failed to update wishlist");
         } finally {
           setLoadingId(null);

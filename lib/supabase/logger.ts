@@ -1,61 +1,137 @@
 // =====================================================
-// SUPABASE QUERY LOGGING UTILITY - FIXED VERSION
+// SUPABASE QUERY LOGGING UTILITY - SANITIZED & RESILIENT
 // =====================================================
-// Comprehensive logging for all Supabase operations
-// to help diagnose schema and auth issues
+// Structured, sanitized, deduplicated logging for Supabase operations
 
-interface QueryLog {
+import {
+  classifyError,
+  type ErrorCategory,
+  type HibiErrorCode,
+} from "../errors/error-classifier";
+import {
+  logClassifiedError,
+  sanitizeLogData,
+} from "../errors/error-logger";
+
+export interface QueryLog {
   timestamp: string;
   operation: string;
   table?: string;
   method: string;
   userId?: string;
-  error?: any;
+  category?: ErrorCategory;
+  code?: HibiErrorCode;
+  isTransient?: boolean;
+  error?: {
+    message?: string;
+    code?: string;
+    category?: ErrorCategory;
+    hibiCode?: HibiErrorCode;
+  };
   duration?: number;
   context?: string;
-  metadata?: any;
+  metadata?: Record<string, unknown>;
 }
 
 class SupabaseLogger {
   private logs: QueryLog[] = [];
-  private maxLogs = 1000; // Keep last 1000 logs in memory
+  private maxLogs = 500;
 
-  // FIXED: Renamed from logQuery to avoid naming conflict
-  private writeLog(log: QueryLog) {
-    // Add to memory logs
-    this.logs.push(log);
-    
-    // Keep only recent logs
+  private writeLog(rawLog: {
+    timestamp: string;
+    operation: string;
+    table?: string;
+    method: string;
+    userId?: string;
+    error?: unknown;
+    duration?: number;
+    context?: string;
+    metadata?: Record<string, unknown>;
+  }) {
+    const sanitizedMetadata = rawLog.metadata
+      ? (sanitizeLogData(rawLog.metadata) as Record<string, unknown>)
+      : undefined;
+
+    if (rawLog.error) {
+      const classified = classifyError(rawLog.error);
+
+      // Expected unauthenticated state for guest users
+      if (
+        classified.code === "UNAUTHENTICATED" &&
+        rawLog.operation === "auth.getUser"
+      ) {
+        return;
+      }
+
+      const logContext = `${rawLog.context || "supabase"}:${rawLog.operation}${
+        rawLog.table ? `:${rawLog.table}` : ""
+      }`;
+
+      logClassifiedError(rawLog.error, {
+        context: logContext,
+        metadata: {
+          method: rawLog.method,
+          ...(rawLog.table ? { table: rawLog.table } : {}),
+          ...(rawLog.duration !== undefined ? { duration: rawLog.duration } : {}),
+          ...(sanitizedMetadata ? { metadata: sanitizedMetadata } : {}),
+        },
+      });
+
+      const entry: QueryLog = {
+        timestamp: rawLog.timestamp,
+        operation: rawLog.operation,
+        table: rawLog.table,
+        method: rawLog.method,
+        userId: rawLog.userId ? "[REDACTED]" : undefined,
+        category: classified.category,
+        code: classified.code,
+        isTransient: classified.isTransient,
+        error: {
+          message: classified.userMessage,
+          code: classified.rawCode,
+          category: classified.category,
+          hibiCode: classified.code,
+        },
+        duration: rawLog.duration,
+        context: rawLog.context,
+        metadata: sanitizedMetadata,
+      };
+
+      this.logs.push(entry);
+    } else {
+      const entry: QueryLog = {
+        timestamp: rawLog.timestamp,
+        operation: rawLog.operation,
+        table: rawLog.table,
+        method: rawLog.method,
+        userId: rawLog.userId ? "[REDACTED]" : undefined,
+        duration: rawLog.duration,
+        context: rawLog.context,
+        metadata: sanitizedMetadata,
+      };
+
+      this.logs.push(entry);
+
+      if (
+        typeof process !== "undefined" &&
+        process.env?.NODE_ENV === "development"
+      ) {
+        const message = `[SupabaseQuery][${entry.operation}] ${entry.method}${
+          entry.table ? ` on ${entry.table}` : ""
+        }`;
+        console.log(message, {
+          timestamp: entry.timestamp,
+          duration: entry.duration,
+          context: entry.context,
+        });
+      }
+    }
+
     if (this.logs.length > this.maxLogs) {
       this.logs = this.logs.slice(-this.maxLogs);
     }
-
-    // Console output with structured format
-    const logLevel = log.error ? 'error' : 'info';
-    const message = `[SupabaseQuery][${log.operation}] ${log.method}${log.table ? ` on ${log.table}` : ''}`;
-    
-    if (log.error) {
-      // Filter out "Auth session missing!" as it's expected for guest users
-      if (log.error?.message === "Auth session missing!") {
-        return; // Don't log this as an error - it's normal for unauthenticated users
-      }
-      
-      console.error(message, {
-        ...log,
-        error: {
-          message: log.error?.message,
-          details: log.error?.details,
-          hint: log.error?.hint,
-          code: log.error?.code,
-          stack: log.error?.stack
-        }
-      });
-    } else {
-      console.log(message, log);
-    }
   }
 
-  // Wrapper for any Supabase query with logging - FIXED VERSION
   async logQuery<T>(
     operation: string,
     queryFn: () => Promise<T>,
@@ -64,216 +140,232 @@ class SupabaseLogger {
       method: string;
       userId?: string;
       context?: string;
-      metadata?: any;
-    } = { method: 'unknown' }
+      metadata?: Record<string, unknown>;
+    } = { method: "unknown" },
   ): Promise<T> {
-    // FIXED: Add validation for queryFn
     if (typeof queryFn !== "function") {
       throw new TypeError("queryFn must be a function");
     }
 
     const startTime = Date.now();
-    const log: QueryLog = {
+    const baseLog = {
       timestamp: new Date().toISOString(),
       operation,
       table: options.table,
       method: options.method,
       userId: options.userId,
       context: options.context,
-      metadata: options.metadata
+      metadata: options.metadata,
     };
 
     try {
       const result = await queryFn();
-      
-      // FIXED: Use writeLog instead of recursive logQuery call
+      const maybeError =
+        result && typeof result === "object" && "error" in result
+          ? (result as { error?: unknown }).error
+          : undefined;
+
       this.writeLog({
-        ...log,
-        duration: Date.now() - startTime
+        ...baseLog,
+        duration: Date.now() - startTime,
+        ...(maybeError ? { error: maybeError } : {}),
       });
 
       return result;
     } catch (error) {
-      // FIXED: Use writeLog instead of recursive logQuery call
       this.writeLog({
-        ...log,
+        ...baseLog,
         duration: Date.now() - startTime,
-        error
+        error,
       });
 
       throw error;
     }
   }
 
-  // Get recent logs for debugging
   getRecentLogs(count: number = 50): QueryLog[] {
     return this.logs.slice(-count);
   }
 
-  // Get error logs only
   getErrorLogs(count: number = 20): QueryLog[] {
-    return this.logs
-      .filter(log => log.error)
-      .slice(-count);
+    return this.logs.filter((log) => log.error).slice(-count);
   }
 
-  // Clear logs
   clearLogs() {
     this.logs = [];
   }
 
-  // Export logs for analysis
   exportLogs(): QueryLog[] {
     return [...this.logs];
   }
 }
 
-// Global logger instance
 const supabaseLogger = new SupabaseLogger();
 
-// FIXED: Proxy-based Supabase client wrapper that preserves all methods
-export function createLoggedSupabaseClient(supabase: any, context: string = 'unknown') {
+export function createLoggedSupabaseClient(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
+  context: string = "unknown",
+) {
   return new Proxy(supabase, {
     get(target, prop) {
-      // Handle auth methods with logging
-      if (prop === 'auth') {
+      if (prop === "auth") {
         return new Proxy(target.auth, {
           get(authTarget, authProp) {
-            // Override specific auth methods with logging
-            if (authProp === 'signInWithPassword') {
+            if (authProp === "signInWithPassword") {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               return async (credentials: any) => {
                 return supabaseLogger.logQuery(
-                  'auth.signInWithPassword',
+                  "auth.signInWithPassword",
                   () => authTarget.signInWithPassword(credentials),
                   {
-                    method: 'signInWithPassword',
+                    method: "signInWithPassword",
                     context,
-                    metadata: { email: credentials.email }
-                  }
+                  },
                 );
               };
             }
-            
-            if (authProp === 'signUp') {
+
+            if (authProp === "signUp") {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               return async (credentials: any) => {
                 return supabaseLogger.logQuery(
-                  'auth.signUp',
+                  "auth.signUp",
                   () => authTarget.signUp(credentials),
                   {
-                    method: 'signUp',
+                    method: "signUp",
                     context,
-                    metadata: { email: credentials.email }
-                  }
+                  },
                 );
               };
             }
-            
-            if (authProp === 'signOut') {
+
+            if (authProp === "signOut") {
               return async () => {
                 return supabaseLogger.logQuery(
-                  'auth.signOut',
+                  "auth.signOut",
                   () => authTarget.signOut(),
                   {
-                    method: 'signOut',
-                    context
-                  }
+                    method: "signOut",
+                    context,
+                  },
                 );
               };
             }
-            
-            if (authProp === 'getUser') {
+
+            if (authProp === "getUser") {
               return async () => {
                 return supabaseLogger.logQuery(
-                  'auth.getUser',
+                  "auth.getUser",
                   () => authTarget.getUser(),
                   {
-                    method: 'getUser',
-                    context
-                  }
+                    method: "getUser",
+                    context,
+                  },
                 );
               };
             }
-            
-            // Return all other auth methods as-is
+
             return authTarget[authProp];
-          }
+          },
         });
       }
-      
-      // Handle 'from' method with query builder logging
-      if (prop === 'from') {
+
+      if (prop === "from") {
         return (table: string) => {
           const originalFrom = target.from(table);
-          return createLoggedQueryBuilder(originalFrom, 'select', table, context);
+          return createLoggedQueryBuilder(originalFrom, "select", table, context);
         };
       }
-      
-      // Return all other properties/methods as-is (rpc, storage, etc.)
+
       return target[prop];
-    }
+    },
   });
 }
 
-// FIXED: Query builder wrapper with recursion protection
-function createLoggedQueryBuilder(queryBuilder: any, method: string, table: string, context: string) {
-  // Add a marker to detect already wrapped objects
-  const wrappedSymbol = Symbol('wrapped');
-  
-  // If already wrapped, return as-is to prevent infinite recursion
-  if ((queryBuilder as any)[wrappedSymbol]) {
+function createLoggedQueryBuilder(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  queryBuilder: any,
+  method: string,
+  table: string,
+  context: string,
+) {
+  const wrappedSymbol = Symbol("wrapped");
+
+  if (queryBuilder && queryBuilder[wrappedSymbol]) {
     return queryBuilder;
   }
-  
+
   const wrappedQueryBuilder = new Proxy(queryBuilder, {
     get(target, prop) {
       const originalMethod = target[prop];
-      
-      // Handle terminal methods that execute queries
-      if (prop === 'single') {
+
+      if (prop === "single") {
         return () => {
           return supabaseLogger.logQuery(
             `${table}.${method}`,
             () => originalMethod.call(target),
             {
               table,
-              method: 'single',
-              context
-            }
+              method: "single",
+              context,
+            },
           );
         };
       }
-      
-      if (prop === 'maybeSingle') {
+
+      if (prop === "maybeSingle") {
         return () => {
           return supabaseLogger.logQuery(
             `${table}.${method}`,
             () => originalMethod.call(target),
             {
               table,
-              method: 'maybeSingle',
-              context
-            }
+              method: "maybeSingle",
+              context,
+            },
           );
         };
       }
-      
-      // Handle chaining methods
-      if (typeof originalMethod === 'function' && 
-          ['select', 'insert', 'update', 'delete', 'eq', 'neq', 'gt', 'gte', 'lt', 'lte', 
-           'like', 'ilike', 'in', 'order', 'limit', 'filter', 'match', 'not'].includes(prop as string)) {
+
+      if (
+        typeof originalMethod === "function" &&
+        [
+          "select",
+          "insert",
+          "update",
+          "delete",
+          "eq",
+          "neq",
+          "gt",
+          "gte",
+          "lt",
+          "lte",
+          "like",
+          "ilike",
+          "in",
+          "order",
+          "limit",
+          "filter",
+          "match",
+          "not",
+        ].includes(prop as string)
+      ) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         return (...args: any[]) => {
           const result = originalMethod.apply(target, args);
           return createLoggedQueryBuilder(result, method, table, context);
         };
       }
-      
-      // Return all other properties as-is
+
       return originalMethod;
-    }
+    },
   });
-  
-  // Mark as wrapped to prevent double-wrapping
-  (wrappedQueryBuilder as any)[wrappedSymbol] = true;
-  
+
+  if (wrappedQueryBuilder && typeof wrappedQueryBuilder === "object") {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (wrappedQueryBuilder as any)[wrappedSymbol] = true;
+  }
+
   return wrappedQueryBuilder;
 }

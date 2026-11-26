@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "tsx --test tests/database-rebuild-compatibility.test.ts tests/order-checkout-regressions.test.ts tests/security-regressions.test.ts"
+    "test": "tsx --test tests/database-rebuild-compatibility.test.ts tests/order-checkout-regressions.test.ts tests/security-regressions.test.ts tests/error-handling.test.ts"
   },
   "dependencies": {
     "@radix-ui/react-accordion": "1.2.12",

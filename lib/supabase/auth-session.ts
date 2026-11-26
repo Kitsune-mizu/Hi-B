@@ -1,30 +1,80 @@
-﻿import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
+import { classifyError } from "@/lib/errors/error-classifier";
+import { logClassifiedError } from "@/lib/errors/error-logger";
 
 export async function getAuthenticatedUserSession() {
-  const supabase = await createClient();
+  try {
+    const supabase = await createClient();
 
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
 
-  if (authError || !user) {
+    if (authError) {
+      const classified = classifyError(authError);
+
+      if (classified.isTransient) {
+        logClassifiedError(authError, {
+          context: "auth-session:getUser",
+        });
+
+        return {
+          ok: false as const,
+          reason: "service_unavailable" as const,
+          error: classified.userMessage,
+          code: classified.code,
+        };
+      }
+
+      return {
+        ok: false as const,
+        reason: "unauthenticated" as const,
+      };
+    }
+
+    if (!user) {
+      return {
+        ok: false as const,
+        reason: "unauthenticated" as const,
+      };
+    }
+
+    if (!user.email_confirmed_at) {
+      return {
+        ok: false as const,
+        reason: "unverified" as const,
+      };
+    }
+
+    return {
+      ok: true as const,
+      supabase,
+      user,
+    };
+  } catch (error) {
+    const classified = classifyError(error);
+
+    if (classified.isTransient) {
+      logClassifiedError(error, {
+        context: "auth-session:exception",
+      });
+
+      return {
+        ok: false as const,
+        reason: "service_unavailable" as const,
+        error: classified.userMessage,
+        code: classified.code,
+      };
+    }
+
+    logClassifiedError(error, {
+      context: "auth-session:unexpected",
+    });
+
     return {
       ok: false as const,
       reason: "unauthenticated" as const,
     };
   }
-
-  if (!user.email_confirmed_at) {
-    return {
-      ok: false as const,
-      reason: "unverified" as const,
-    };
-  }
-
-  return {
-    ok: true as const,
-    supabase,
-    user,
-  };
 }

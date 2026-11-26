@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { AccountSidebar } from "@/components/account/account-sidebar";
+import { CyberGridBackdrop, CyberHudLines, HankoStamp } from "@/components/ui/neo-tokyo-accents";
 
 export default async function AccountLayout({
   children,
@@ -40,8 +41,32 @@ export default async function AccountLayout({
   return (
     <div className="flex min-h-screen flex-col">
       <Header cartCount={cartCount || 0} />
-      <main className="flex-1">
-        <div className="container mx-auto px-4 py-8">
+      <main className="flex-1 relative overflow-hidden bg-slate-50/35">
+        <CyberGridBackdrop />
+        <CyberHudLines code="ACCOUNT // USER-HUB" japaneseTag="アカウント" />
+
+        {/* Background Kanji Watermarks & Hanko Stamp */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0"
+        >
+          <span className="absolute -right-6 top-8 text-[200px] font-black text-slate-200/45 leading-none tracking-tighter">
+            冒険者
+          </span>
+          <span className="absolute -left-10 bottom-16 text-[190px] font-black text-slate-200/35 leading-none tracking-tighter">
+            記録
+          </span>
+          <div className="hidden xl:block absolute right-10 top-10">
+            <HankoStamp
+              topChar="会員"
+              bottomChar="認証"
+              subLabel="HUB.ID"
+              className="-rotate-6 bg-white/80"
+            />
+          </div>
+        </div>
+
+        <div className="container mx-auto px-4 py-8 relative z-10">
           <div className="flex flex-col lg:flex-row gap-8">
             <aside className="w-full lg:w-64 shrink-0">
               <AccountSidebar user={user} />

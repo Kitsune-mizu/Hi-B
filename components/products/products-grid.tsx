@@ -2,6 +2,7 @@
 
 import { m } from "motion/react";
 import { ProductCard } from "./product-card";
+import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
 import { useCartActions } from "@/hooks/use-cart-actions";
 import { useWishlistActions } from "@/hooks/use-wishlist-actions";
 import type { Product } from "@/lib/types";
@@ -23,15 +24,15 @@ export function ProductsGrid({ products }: ProductsGridProps) {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: EASE_OUT_EXPO }}
-        className="flex flex-col items-center justify-center py-16 text-center bg-slate-50/40 border border-dashed border-slate-200 rounded-2xl p-8"
       >
-        <div className="rounded-2xl bg-slate-100 border border-slate-200/60 p-4 mb-4 shadow-sm text-slate-500">
-          <PackageX className="h-8 w-8 text-slate-400" />
-        </div>
-        <h3 className="text-base font-bold text-slate-900 mb-1">No products found</h3>
-        <p className="text-slate-400 text-sm max-w-sm font-medium">
-          Try adjusting your filters or search terms to explore other gears.
-        </p>
+        <EmptyAccentCard
+          icon={<PackageX className="h-5 w-5" />}
+          title="No Products Found"
+          japaneseTitle="商品未検出"
+          japaneseSubtitle="該当する商品が見つかりません"
+          description="Try adjusting your filters or search terms to explore other gears."
+          kanjiWatermark="品"
+        />
       </m.div>
     );
   }
@@ -49,6 +50,7 @@ export function ProductsGrid({ products }: ProductsGridProps) {
             delay: Math.min(index * 0.04, 0.24),
             ease: EASE_OUT_EXPO,
           }}
+          className="h-full"
         >
           <ProductCard
             product={product}

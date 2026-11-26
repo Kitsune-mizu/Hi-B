@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
 import { Users, Search, ChevronLeft, ChevronRight, Eye } from "lucide-react";
 
 interface Customer {
@@ -96,7 +97,7 @@ export function CustomersManagement() {
         {/* PEMBARUAN: Judul utama disesuaikan menggunakan format | TEXT UPPERCASE / text jepang */}
         <h1 className="font-heading text-3xl font-bold flex items-center uppercase tracking-tight text-slate-900 leading-none">
           <span className="text-red-600 mr-2 select-none normal-case">|</span>
-          CUSTOMERS <span className="text-red-600 mx-2 font-bold normal-case">/</span> <span className="normal-case text-2xl font-bold text-slate-700">é¡§å®¢ç®¡ç†</span>
+          CUSTOMERS <span className="text-red-600 mx-2 font-bold normal-case">/</span> <span className="normal-case text-2xl font-bold text-slate-700">顧客管理</span>
         </h1>
         <p className="text-xs font-medium text-slate-400 uppercase tracking-wider pl-4 mt-2">
           Manage and analyze registered customer profiles
@@ -109,7 +110,7 @@ export function CustomersManagement() {
         <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-3 space-y-4 md:space-y-0 md:flex md:flex-row md:items-center md:justify-between">
           {/* PEMBARUAN: CardTitle disesuaikan format TEXT UPPERCASE / text jepang */}
           <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
-            <Users className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" /> ALL CUSTOMERS ({totalCount}) <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">ç™»éŒ²ãƒ¦ãƒ¼ã‚¶ãƒ¼ä¸€è¦§</span>
+            <Users className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" /> ALL CUSTOMERS ({totalCount}) <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">登録ユーザー一覧</span>
           </CardTitle>
           
           {/* Search Input terintegrasi di dalam Header Card */}
@@ -162,10 +163,10 @@ export function CustomersManagement() {
                         {customer.name || <span className="text-slate-300 font-medium italic">No Name</span>}
                       </TableCell>
                       <TableCell className="text-xs font-medium text-slate-600">
-                        {customer.email || "â€”"}
+                        {customer.email || "—"}
                       </TableCell>
                       <TableCell className="text-xs font-semibold font-mono text-slate-500">
-                        {customer.phone || <span className="text-slate-200 font-sans font-medium">â€”</span>}
+                        {customer.phone || <span className="text-slate-200 font-sans font-medium">—</span>}
                       </TableCell>
                       <TableCell className="text-center">
                         <Badge 
@@ -203,9 +204,16 @@ export function CustomersManagement() {
                       colSpan={6}
                       className="text-center py-12 text-xs font-bold uppercase tracking-wider text-slate-400 bg-slate-50/10"
                     >
-                      <div className="flex flex-col items-center justify-center gap-1.5">
-                        <Users className="h-6 w-6 text-slate-300 opacity-60" />
-                        <span className="normal-case font-medium text-slate-400">No customers match your search criteria.</span>
+                      <div className="max-w-md mx-auto py-4">
+                        <EmptyAccentCard
+                          icon={<Users className="h-5 w-5" />}
+                          title="No Customers Found"
+                          japaneseTitle="顧客未検出"
+                          japaneseSubtitle="該当する顧客データがありません"
+                          description="No customers match your search criteria. Try adjusting your query."
+                          kanjiWatermark="客"
+                          compact
+                        />
                       </div>
                     </TableCell>
                   </TableRow>
