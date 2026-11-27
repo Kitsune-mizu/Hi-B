@@ -39,11 +39,11 @@ alter policy "reviews_owner_insert" on public.reviews
   with check (user_id = (select auth.uid()));
 
 alter policy "reviews_owner_update" on public.reviews
-  using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
+  using (user_id = (select auth.uid()) and created_at >= now() - interval '24 hours')
+  with check (user_id = (select auth.uid()) and created_at >= now() - interval '24 hours');
 
 alter policy "reviews_owner_delete" on public.reviews
-  using (user_id = (select auth.uid()));
+  using (user_id = (select auth.uid()) and created_at >= now() - interval '24 hours');
 
 alter policy "payment_methods_owner_all" on public.payment_methods
   using (user_id = (select auth.uid()))

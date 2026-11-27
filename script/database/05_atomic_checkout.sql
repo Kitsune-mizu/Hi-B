@@ -48,7 +48,7 @@ execute function private.serialize_cart_user_writes();
 -- SECTION 2 – ATOMIC CHECKOUT RPC (create_order_from_cart)
 -- =====================================================
 
-create or replace function public.create_order_from_cart(
+create or replace function private.create_order_from_cart_impl(
   p_order_number text,
   p_payment_method text,
   p_shipping_method text,
@@ -336,7 +336,7 @@ $$;
 -- SECTION 3 – ORDER CANCELLATION REQUEST (request_order_cancellation)
 -- =====================================================
 
-create or replace function public.request_order_cancellation(
+create or replace function private.request_order_cancellation_impl(
   p_order_id uuid,
   p_reason text
 )
@@ -435,18 +435,39 @@ execute function private.restore_order_stock_on_cancellation();
 -- SECTION 5 – GRANTS & REVOCATIONS
 -- =====================================================
 
+create or replace function public.create_order_from_cart(
+  p_order_number text, p_payment_method text, p_shipping_method text,
+  p_carrier text, p_shipping_address text, p_notes text, p_idempotency_key uuid
+)
+returns jsonb language sql security invoker
+set search_path = pg_catalog, pg_temp
+as $function$
+  select private.create_order_from_cart_impl(
+    p_order_number, p_payment_method, p_shipping_method, p_carrier,
+    p_shipping_address, p_notes, p_idempotency_key
+  );
+$function$;
+
+create or replace function public.request_order_cancellation(p_order_id uuid, p_reason text)
+returns boolean language sql security invoker
+set search_path = pg_catalog, pg_temp
+as $function$
+  select private.request_order_cancellation_impl(p_order_id, p_reason);
+$function$;
+
 revoke all on function private.serialize_cart_user_writes()
   from public, anon, authenticated, service_role;
 revoke all on function private.restore_order_stock_on_cancellation()
   from public, anon, authenticated, service_role;
-revoke all on function public.create_order_from_cart(
-  text, text, text, text, text, text, uuid
-) from public, anon, service_role;
+revoke all on function private.create_order_from_cart_impl(text, text, text, text, text, text, uuid)
+  from public, anon, authenticated, service_role;
+revoke all on function private.request_order_cancellation_impl(uuid, text)
+  from public, anon, authenticated, service_role;
+revoke all on function public.create_order_from_cart(text, text, text, text, text, text, uuid)
+  from public, anon, authenticated, service_role;
 revoke all on function public.request_order_cancellation(uuid, text)
-  from public, anon, service_role;
-
-grant execute on function public.create_order_from_cart(
-  text, text, text, text, text, text, uuid
-) to authenticated;
-grant execute on function public.request_order_cancellation(uuid, text)
-  to authenticated;
+  from public, anon, authenticated, service_role;
+grant execute on function private.create_order_from_cart_impl(text, text, text, text, text, text, uuid) to authenticated;
+grant execute on function private.request_order_cancellation_impl(uuid, text) to authenticated;
+grant execute on function public.create_order_from_cart(text, text, text, text, text, text, uuid) to authenticated;
+grant execute on function public.request_order_cancellation(uuid, text) to authenticated;

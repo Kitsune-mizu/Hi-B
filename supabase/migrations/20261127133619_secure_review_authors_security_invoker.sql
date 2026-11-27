@@ -19,7 +19,7 @@ $function$;
 
 alter function private.get_public_review_authors() owner to postgres;
 revoke all on function private.get_public_review_authors() from public, anon, authenticated, service_role;
-grant usage on schema private to anon;
+grant usage on schema private to anon, authenticated;
 grant execute on function private.get_public_review_authors() to anon, authenticated;
 
 create or replace view public.review_authors

@@ -12,6 +12,8 @@
 --   • payment_methods: customer access is mediated by public.saved_payment_methods view with write trigger; base table has strict column-level grants only.
 --   • service_role: full trusted access for server-side administration and internal workflows.
 
+grant usage on schema private to authenticated, service_role;
+
 -- =====================================================
 -- SECTION 1 – REVOKE ALL PERMISSIONS UPFRONT (DEFAULT DENY)
 -- =====================================================
@@ -99,35 +101,33 @@ grant update (
 grant select, insert, update, delete on public.users to service_role;
 
 drop policy if exists "users_read_self_or_admin" on public.users;
-drop policy if exists "users_read_own_profile"   on public.users;
+drop policy if exists "users_read_own_profile" on public.users;
 create policy "users_read_self_or_admin"
-on public.users for select
-to authenticated
-using (id = auth.uid() or private.is_admin_safe());
+on public.users for select to authenticated
+using (id = (select auth.uid()) or (select private.is_admin_safe()));
 
 drop policy if exists "users_public_review_names" on public.users;
-
-drop policy if exists "users_update_self"        on public.users;
+drop policy if exists "users_update_self" on public.users;
 drop policy if exists "users_update_own_profile" on public.users;
 create policy "users_update_self"
-on public.users for update
-to authenticated
-using (id = auth.uid())
-with check (id = auth.uid());
+on public.users for update to authenticated
+using (id = (select auth.uid()) or (select private.is_admin_safe()))
+with check (id = (select auth.uid()) or (select private.is_admin_safe()));
 
-drop policy if exists "admin_all_users"    on public.users;
+drop policy if exists "admin_all_users" on public.users;
+drop policy if exists "users_admin_insert" on public.users;
+create policy "users_admin_insert"
+on public.users for insert to authenticated
+with check ((select private.is_admin_safe()));
+
+drop policy if exists "users_admin_delete" on public.users;
+create policy "users_admin_delete"
+on public.users for delete to authenticated
+using ((select private.is_admin_safe()));
+
 drop policy if exists "service_role_users" on public.users;
-create policy "admin_all_users"
-on public.users for all
-to authenticated
-using      (private.is_admin_safe())
-with check (private.is_admin_safe());
-
 create policy "service_role_users"
-on public.users for all
-to service_role
-using      (true)
-with check (true);
+on public.users for all to service_role using (true) with check (true);
 
 -- =====================================================
 -- SECTION 4 – PRODUCTS & CATEGORIES
@@ -140,24 +140,30 @@ grant select, insert, update, delete on public.products to service_role;
 drop policy if exists "products_read_active" on public.products;
 drop policy if exists "products_public_read" on public.products;
 create policy "products_read_active"
-on public.products for select
-to anon, authenticated
-using (is_active);
+on public.products for select to anon using (is_active = true);
+
+drop policy if exists "products_read_active_or_admin" on public.products;
+create policy "products_read_active_or_admin"
+on public.products for select to authenticated
+using (is_active = true or (select private.is_admin_safe()));
 
 drop policy if exists "products_admin_manage" on public.products;
-drop policy if exists "admin_all_products"    on public.products;
-create policy "products_admin_manage"
-on public.products for all
-to authenticated
-using      (private.is_admin_safe())
-with check (private.is_admin_safe());
+drop policy if exists "admin_all_products" on public.products;
+drop policy if exists "products_admin_insert" on public.products;
+create policy "products_admin_insert"
+on public.products for insert to authenticated with check ((select private.is_admin_safe()));
+
+drop policy if exists "products_admin_update" on public.products;
+create policy "products_admin_update"
+on public.products for update to authenticated using ((select private.is_admin_safe())) with check ((select private.is_admin_safe()));
+
+drop policy if exists "products_admin_delete" on public.products;
+create policy "products_admin_delete"
+on public.products for delete to authenticated using ((select private.is_admin_safe()));
 
 drop policy if exists "service_role_products" on public.products;
 create policy "service_role_products"
-on public.products for all
-to service_role
-using      (true)
-with check (true);
+on public.products for all to service_role using (true) with check (true);
 
 grant select on public.categories to anon, authenticated, service_role;
 grant insert, update, delete on public.categories to authenticated, service_role;
@@ -169,19 +175,22 @@ to anon, authenticated, service_role
 using (true);
 
 drop policy if exists "categories_admin_manage" on public.categories;
-drop policy if exists "admin_all_categories"    on public.categories;
-create policy "categories_admin_manage"
-on public.categories for all
-to authenticated
-using      (private.is_admin_safe())
-with check (private.is_admin_safe());
+drop policy if exists "admin_all_categories" on public.categories;
+drop policy if exists "categories_admin_insert" on public.categories;
+create policy "categories_admin_insert"
+on public.categories for insert to authenticated with check ((select private.is_admin_safe()));
+
+drop policy if exists "categories_admin_update" on public.categories;
+create policy "categories_admin_update"
+on public.categories for update to authenticated using ((select private.is_admin_safe())) with check ((select private.is_admin_safe()));
+
+drop policy if exists "categories_admin_delete" on public.categories;
+create policy "categories_admin_delete"
+on public.categories for delete to authenticated using ((select private.is_admin_safe()));
 
 drop policy if exists "service_role_categories" on public.categories;
 create policy "service_role_categories"
-on public.categories for all
-to service_role
-using      (true)
-with check (true);
+on public.categories for all to service_role using (true) with check (true);
 
 -- =====================================================
 -- SECTION 5 – CART & WISHLIST
@@ -195,8 +204,8 @@ drop policy if exists "cart_own"       on public.cart;
 create policy "cart_owner_all"
 on public.cart for all
 to authenticated
-using      (user_id = auth.uid())
-with check (user_id = auth.uid());
+using      (user_id = (select auth.uid()))
+with check (user_id = (select auth.uid()));
 
 drop policy if exists "service_role_cart" on public.cart;
 create policy "service_role_cart"
@@ -213,8 +222,8 @@ drop policy if exists "wishlist_own"       on public.wishlist;
 create policy "wishlist_owner_all"
 on public.wishlist for all
 to authenticated
-using      (user_id = auth.uid())
-with check (user_id = auth.uid());
+using      (user_id = (select auth.uid()))
+with check (user_id = (select auth.uid()));
 
 drop policy if exists "service_role_wishlist" on public.wishlist;
 create policy "service_role_wishlist"
@@ -234,8 +243,8 @@ drop policy if exists "user_profile_entries_owner_all" on public.user_profile_en
 create policy "user_profile_entries_owner_all"
 on public.user_profile_entries for all
 to authenticated
-using      (user_id = auth.uid())
-with check (user_id = auth.uid());
+using      (user_id = (select auth.uid()))
+with check (user_id = (select auth.uid()));
 
 drop policy if exists "service_role_user_profile_entries" on public.user_profile_entries;
 create policy "service_role_user_profile_entries"
@@ -260,21 +269,21 @@ drop policy if exists "orders_read_own"            on public.orders;
 create policy "orders_read_owner_or_admin"
 on public.orders for select
 to authenticated
-using (user_id = auth.uid() or private.is_admin_safe());
+using (user_id = (select auth.uid()) or (select private.is_admin_safe()));
 
 drop policy if exists "orders_admin_update" on public.orders;
 create policy "orders_admin_update"
 on public.orders for update
 to authenticated
-using      (private.is_admin_safe())
-with check (private.is_admin_safe());
+using      ((select private.is_admin_safe()))
+with check ((select private.is_admin_safe()));
 
 drop policy if exists "orders_admin_delete_terminal" on public.orders;
 create policy "orders_admin_delete_terminal"
 on public.orders for delete
 to authenticated
 using (
-  private.is_admin_safe()
+  (select private.is_admin_safe())
   and status in ('delivered', 'cancelled')
 );
 
@@ -294,12 +303,12 @@ create policy "order_items_read_owner_or_admin"
 on public.order_items for select
 to authenticated
 using (
-  private.is_admin_safe()
+  (select private.is_admin_safe())
   or exists (
     select 1
     from public.orders as o
     where o.id = order_items.order_id
-      and o.user_id = auth.uid()
+      and o.user_id = (select auth.uid())
   )
 );
 
@@ -329,18 +338,18 @@ drop policy if exists "reviews_owner_insert" on public.reviews;
 create policy "reviews_owner_insert"
 on public.reviews for insert
 to authenticated
-with check (user_id = auth.uid());
+with check (user_id = (select auth.uid()));
 
 drop policy if exists "reviews_owner_update" on public.reviews;
 create policy "reviews_owner_update"
 on public.reviews for update
 to authenticated
 using (
-  user_id = auth.uid()
+  user_id = (select auth.uid())
   and created_at >= now() - interval '24 hours'
 )
 with check (
-  user_id = auth.uid()
+  user_id = (select auth.uid())
   and created_at >= now() - interval '24 hours'
 );
 
@@ -349,7 +358,7 @@ create policy "reviews_owner_delete"
 on public.reviews for delete
 to authenticated
 using (
-  user_id = auth.uid()
+  user_id = (select auth.uid())
   and created_at >= now() - interval '24 hours'
 );
 
@@ -408,8 +417,8 @@ drop policy if exists "admin_read_payment_methods"     on public.payment_methods
 create policy "payment_methods_owner_all"
 on public.payment_methods for all
 to authenticated
-using      (user_id = auth.uid())
-with check (user_id = auth.uid());
+using      (user_id = (select auth.uid()))
+with check (user_id = (select auth.uid()));
 
 drop policy if exists "service_role_payment_methods" on public.payment_methods;
 create policy "service_role_payment_methods"
@@ -436,26 +445,26 @@ drop policy if exists "notifications_own"                     on public.notifica
 create policy "notifications_owner_read"
 on public.notifications for select
 to authenticated
-using (user_id = auth.uid() or private.is_admin_safe());
+using (user_id = (select auth.uid()) or (select private.is_admin_safe()));
 
 drop policy if exists "notifications_owner_or_admin_insert" on public.notifications;
 create policy "notifications_owner_or_admin_insert"
 on public.notifications for insert
 to authenticated
-with check (user_id = auth.uid() or private.is_admin_safe());
+with check (user_id = (select auth.uid()) or (select private.is_admin_safe()));
 
 drop policy if exists "notifications_owner_or_admin_update" on public.notifications;
 create policy "notifications_owner_or_admin_update"
 on public.notifications for update
 to authenticated
-using      (user_id = auth.uid() or private.is_admin_safe())
-with check (user_id = auth.uid() or private.is_admin_safe());
+using      (user_id = (select auth.uid()) or (select private.is_admin_safe()))
+with check (user_id = (select auth.uid()) or (select private.is_admin_safe()));
 
 drop policy if exists "notifications_owner_or_admin_delete" on public.notifications;
 create policy "notifications_owner_or_admin_delete"
 on public.notifications for delete
 to authenticated
-using (user_id = auth.uid() or private.is_admin_safe());
+using (user_id = (select auth.uid()) or (select private.is_admin_safe()));
 
 drop policy if exists "service_role_notifications" on public.notifications;
 create policy "service_role_notifications"
@@ -496,20 +505,20 @@ drop policy if exists "notification_settings_own"          on public.notificatio
 create policy "notification_settings_owner_select"
 on public.notification_settings for select
 to authenticated
-using (user_id = auth.uid());
+using (user_id = (select auth.uid()));
 
 drop policy if exists "notification_settings_owner_insert" on public.notification_settings;
 create policy "notification_settings_owner_insert"
 on public.notification_settings for insert
 to authenticated
-with check (user_id = auth.uid());
+with check (user_id = (select auth.uid()));
 
 drop policy if exists "notification_settings_owner_update" on public.notification_settings;
 create policy "notification_settings_owner_update"
 on public.notification_settings for update
 to authenticated
-using      (user_id = auth.uid())
-with check (user_id = auth.uid());
+using      (user_id = (select auth.uid()))
+with check (user_id = (select auth.uid()));
 
 drop policy if exists "service_role_notification_settings" on public.notification_settings;
 create policy "service_role_notification_settings"
@@ -530,7 +539,7 @@ drop policy if exists "Users can view their own login history"   on public.login
 create policy "login_history_owner_read"
 on public.login_history for select
 to authenticated
-using (user_id = auth.uid());
+using (user_id = (select auth.uid()));
 
 drop policy if exists "service_role_login_history"             on public.login_history;
 drop policy if exists "Service role can view login history"    on public.login_history;
@@ -546,7 +555,7 @@ drop policy if exists "Users can view their own password history"   on public.pa
 create policy "password_history_owner_read"
 on public.password_history for select
 to authenticated
-using (user_id = auth.uid());
+using (user_id = (select auth.uid()));
 
 drop policy if exists "service_role_password_history"             on public.password_history;
 drop policy if exists "Service role can view password history"    on public.password_history;
@@ -565,25 +574,31 @@ grant select on public.coupons to anon, authenticated;
 grant all on public.coupons to service_role;
 
 drop policy if exists "coupons_public_read" on public.coupons;
+drop policy if exists "coupons_read_active_or_admin" on public.coupons;
 create policy "coupons_public_read"
-on public.coupons for select
-to anon, authenticated
-using (status = 'active');
+on public.coupons for select to anon using (status = 'active');
+
+create policy "coupons_read_active_or_admin"
+on public.coupons for select to authenticated
+using (status = 'active' or (select private.is_admin_safe()));
 
 drop policy if exists "coupons_admin_manage" on public.coupons;
-drop policy if exists "admin_all_coupons"    on public.coupons;
-create policy "coupons_admin_manage"
-on public.coupons for all
-to authenticated
-using      (private.is_admin_safe())
-with check (private.is_admin_safe());
+drop policy if exists "admin_all_coupons" on public.coupons;
+drop policy if exists "coupons_admin_insert" on public.coupons;
+create policy "coupons_admin_insert"
+on public.coupons for insert to authenticated with check ((select private.is_admin_safe()));
+
+drop policy if exists "coupons_admin_update" on public.coupons;
+create policy "coupons_admin_update"
+on public.coupons for update to authenticated using ((select private.is_admin_safe())) with check ((select private.is_admin_safe()));
+
+drop policy if exists "coupons_admin_delete" on public.coupons;
+create policy "coupons_admin_delete"
+on public.coupons for delete to authenticated using ((select private.is_admin_safe()));
 
 drop policy if exists "service_role_coupons" on public.coupons;
 create policy "service_role_coupons"
-on public.coupons for all
-to service_role
-using      (true)
-with check (true);
+on public.coupons for all to service_role using (true) with check (true);
 
 grant select, insert on public.coupon_usage to authenticated;
 grant all on public.coupon_usage to service_role;
@@ -592,8 +607,8 @@ drop policy if exists "coupon_usage_owner" on public.coupon_usage;
 create policy "coupon_usage_owner"
 on public.coupon_usage for all
 to authenticated
-using      (user_id = auth.uid())
-with check (user_id = auth.uid());
+using      (user_id = (select auth.uid()))
+with check (user_id = (select auth.uid()));
 
 drop policy if exists "service_role_coupon_usage" on public.coupon_usage;
 create policy "service_role_coupon_usage"
@@ -606,26 +621,31 @@ grant select on public.shipping_methods to anon, authenticated;
 grant all on public.shipping_methods to service_role;
 
 drop policy if exists "shipping_methods_public_read" on public.shipping_methods;
-drop policy if exists "shipping_public_read"         on public.shipping_methods;
+drop policy if exists "shipping_methods_read_active_or_admin" on public.shipping_methods;
 create policy "shipping_methods_public_read"
-on public.shipping_methods for select
-to anon, authenticated
-using (is_active);
+on public.shipping_methods for select to anon using (is_active = true);
+
+create policy "shipping_methods_read_active_or_admin"
+on public.shipping_methods for select to authenticated
+using (is_active = true or (select private.is_admin_safe()));
 
 drop policy if exists "shipping_methods_admin_manage" on public.shipping_methods;
-drop policy if exists "admin_all_shipping"            on public.shipping_methods;
-create policy "shipping_methods_admin_manage"
-on public.shipping_methods for all
-to authenticated
-using      (private.is_admin_safe())
-with check (private.is_admin_safe());
+drop policy if exists "admin_all_shipping" on public.shipping_methods;
+drop policy if exists "shipping_methods_admin_insert" on public.shipping_methods;
+create policy "shipping_methods_admin_insert"
+on public.shipping_methods for insert to authenticated with check ((select private.is_admin_safe()));
+
+drop policy if exists "shipping_methods_admin_update" on public.shipping_methods;
+create policy "shipping_methods_admin_update"
+on public.shipping_methods for update to authenticated using ((select private.is_admin_safe())) with check ((select private.is_admin_safe()));
+
+drop policy if exists "shipping_methods_admin_delete" on public.shipping_methods;
+create policy "shipping_methods_admin_delete"
+on public.shipping_methods for delete to authenticated using ((select private.is_admin_safe()));
 
 drop policy if exists "service_role_shipping" on public.shipping_methods;
 create policy "service_role_shipping"
-on public.shipping_methods for all
-to service_role
-using      (true)
-with check (true);
+on public.shipping_methods for all to service_role using (true) with check (true);
 
 -- =====================================================
 -- SECTION 13 – AUDIT, LOGS, & USER SESSIONS
@@ -642,8 +662,8 @@ drop policy if exists "sessions_own"            on public.user_sessions;
 create policy "user_sessions_owner_all"
 on public.user_sessions for all
 to authenticated
-using      (user_id = auth.uid())
-with check (user_id = auth.uid());
+using      (user_id = (select auth.uid()))
+with check (user_id = (select auth.uid()));
 
 drop policy if exists "service_role_sessions" on public.user_sessions;
 create policy "service_role_sessions"
@@ -657,7 +677,7 @@ drop policy if exists "admin_read_auth_logs" on public.auth_logs;
 create policy "auth_logs_admin_read"
 on public.auth_logs for select
 to authenticated
-using (private.is_admin_safe());
+using ((select private.is_admin_safe()));
 
 drop policy if exists "service_role_auth_logs" on public.auth_logs;
 create policy "service_role_auth_logs"
@@ -671,7 +691,7 @@ drop policy if exists "admin_read_verification_logs"   on public.verification_lo
 create policy "verification_logs_admin_read"
 on public.verification_logs for select
 to authenticated
-using (private.is_admin_safe());
+using ((select private.is_admin_safe()));
 
 drop policy if exists "service_role_verification_logs" on public.verification_logs;
 create policy "service_role_verification_logs"
@@ -685,7 +705,7 @@ drop policy if exists "admin_read_audit_logs"      on public.admin_audit_log;
 create policy "admin_audit_log_admin_read"
 on public.admin_audit_log for select
 to authenticated
-using (private.is_admin_safe());
+using ((select private.is_admin_safe()));
 
 drop policy if exists "service_role_admin_audit_log" on public.admin_audit_log;
 drop policy if exists "service_role_audit_log"       on public.admin_audit_log;
@@ -700,7 +720,7 @@ drop policy if exists "service_role_audit_logs" on public.audit_logs;
 create policy "audit_logs_admin_read"
 on public.audit_logs for select
 to authenticated
-using (private.is_admin_safe());
+using ((select private.is_admin_safe()));
 
 create policy "service_role_audit_logs"
 on public.audit_logs for all
