@@ -344,15 +344,21 @@ test("canonical baseline checkout RPC prices cart and locks stock", async () => 
   assert.match(checkout, /create trigger restore_order_stock_on_cancellation/i);
 });
 
-test("canonical baseline cron automation schedules targeted unverified user cleanup", async () => {
+test("canonical baseline defines cleanup helpers without enabling cron", async () => {
   const cron = await source("script/database/06_cron_automation.sql");
-  assert.match(cron, /create extension if not exists pg_cron/i);
+  const optInCron = await source("script/database/optional/enable_unverified_cleanup_cron.sql");
+
   assert.match(cron, /create or replace function private\.cleanup_expired_unverified_users/i);
   assert.match(cron, /au\.email_confirmed_at is null/i);
   assert.match(cron, /au\.created_at < now\(\) - interval '5 minutes'/i);
   assert.match(cron, /pu\.role = 'admin'/i);
-  assert.match(cron, /cleanup-unverified-users/i);
-  assert.match(cron, /cron\.schedule\(/i);
+
+  assert.doesNotMatch(cron, /create extension.*pg_cron/i);
+  assert.doesNotMatch(cron, /cron\.schedule\s*\(/i);
+
+  assert.match(optInCron, /create extension if not exists pg_cron/i);
+  assert.match(optInCron, /cron\.schedule\s*\(/i);
+  assert.match(optInCron, /cleanup-unverified-users/i);
 });
 
 test("maintenance reset scripts are safely scoped and do not drop pg_cron extension", async () => {

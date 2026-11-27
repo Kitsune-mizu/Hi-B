@@ -1,25 +1,15 @@
 -- =====================================================
 -- 06_CRON_AUTOMATION.SQL
--- Hikaru Bouken – Canonical Database Cron Baseline (Step 6)
+-- Hibi cleanup function definitions (scheduler disabled).
 -- =====================================================
--- Purpose: Scheduled cleanup of unverified auth users via pg_cron.
--- Policy:
---   • Supabase Database Cron (pg_cron) is the sole automated scheduler.
---   • Accounts unverified after 5 minutes (email_confirmed_at IS NULL and
---     created_at < now() - interval '5 minutes') are deleted.
---   • Admin accounts are strictly protected from deletion.
---   • The schedule runs periodically every 5 minutes (*/5 * * * *).
---   • Privacy: user emails are not leaked to log tables.
---   • Fully idempotent: replaces functions and safely cleans up prior job schedules.
---
--- Prerequisites: pg_cron extension must be active (standard in Supabase projects).
+-- Defines cleanup helpers only. No automatic schedule is installed.
+-- Scheduled cleanup is opt-in through optional/enable_unverified_cleanup_cron.sql.
+-- WARNING: Cleanup deletes unverified Auth accounts older than five minutes,
+-- except accounts whose public profile role is admin.
+-- Review and approve the retention policy before enabling it.
 -- =====================================================
 
--- Ensure pg_cron extension exists
-create extension if not exists pg_cron;
-
--- =====================================================
--- SECTION 1 – CLEANUP FUNCTION
+-- SECTION 1 - CLEANUP FUNCTION
 -- =====================================================
 
 create or replace function private.cleanup_expired_unverified_users()
@@ -35,7 +25,7 @@ declare
   v_start         timestamp := clock_timestamp();
   v_deleted_count bigint    := 0;
 begin
-  -- ── Delete unverified non-admin users older than 5 minutes ──────────────
+  -- Delete unverified non-admin users older than 5 minutes
   -- Deleting from auth.users cascades to public.users and dependent tables.
   delete from auth.users as au
   where au.email_confirmed_at is null
@@ -67,7 +57,7 @@ grant execute on function private.cleanup_expired_unverified_users()
   to service_role;
 
 -- =====================================================
--- SECTION 2 – SCHEDULE DEDUPLICATION HELPER
+-- SECTION 2 - SCHEDULE DEDUPLICATION HELPER
 -- =====================================================
 
 create or replace function private.cleanup_duplicate_schedules()
@@ -115,29 +105,3 @@ grant execute on function private.cleanup_duplicate_schedules()
   to service_role;
 
 -- =====================================================
--- SECTION 3 – IDEMPOTENT CRON SCHEDULE
--- Safely unschedules any existing Hibi cleanup jobs by name
--- before scheduling the 5-minute recurring job.
--- =====================================================
-
-do $$
-declare
-  v_job_id integer;
-begin
-  if to_regclass('cron.job') is not null then
-    for v_job_id in
-      select jobid from cron.job
-      where jobname in ('cleanup-unverified-users', 'hibi_cleanup_unverified_users')
-    loop
-      perform cron.unschedule(v_job_id);
-    end loop;
-  end if;
-end $$;
-
-select cron.schedule(
-  'cleanup-unverified-users',
-  '*/5 * * * *',      -- runs every 5 minutes
-  $cmd$
-    select * from private.cleanup_expired_unverified_users();
-  $cmd$
-);
