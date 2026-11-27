@@ -128,18 +128,23 @@ grant insert, update, delete on public.categories
 
 drop policy if exists categories_public_read on public.categories;
 
-create policy categories_public_readon public.categories for select
+create policy categories_public_read
+on public.categories for select
 to anon, authenticated, service_role
 using (true);
 
-create policy categories_admin_manage on public.categories for all
+drop policy if exists categories_admin_manage on public.categories;
+
+create policy categories_admin_manage
+on public.categories for all
 to authenticated
 using (private.is_admin_safe())
 with check (private.is_admin_safe());
 
-drop policy if exists service_role_categories on public.coupons;
+drop policy if exists service_role_categories on public.categories;
 
-create policy service_role_categorieson public.categories for all
+create policy service_role_categories
+on public.categories for all
 to service_role
 using (true)
 with check (true);
@@ -156,18 +161,23 @@ grant all on public.coupons
 
 drop policy if exists coupons_public_read on public.coupons;
 
-create policy coupons_public_readon public.coupons for select
+create policy coupons_public_read
+on public.coupons for select
 to anon, authenticated
 using (status = 'active');
 
-create policy coupons_admin_manage on public.coupons for all
+drop policy if exists coupons_admin_manage on public.coupons;
+
+create policy coupons_admin_manage
+on public.coupons for all
 to authenticated
 using (private.is_admin_safe())
 with check (private.is_admin_safe());
 
-drop policy if exists service_role_coupons on public.coupon_usage;
+drop policy if exists service_role_coupons on public.coupons;
 
-create policy service_role_couponson public.coupons for all
+create policy service_role_coupons
+on public.coupons for all
 to service_role
 using (true)
 with check (true);
@@ -184,12 +194,16 @@ grant all on public.coupon_usage
 
 drop policy if exists coupon_usage_owner on public.coupon_usage;
 
-create policy coupon_usage_owneron public.coupon_usage for all
+create policy coupon_usage_owner
+on public.coupon_usage for all
 to authenticated
 using (user_id = auth.uid())
 with check (user_id = auth.uid());
 
-create policy service_role_coupon_usage on public.coupon_usage for all
+drop policy if exists service_role_coupon_usage on public.coupon_usage;
+
+create policy service_role_coupon_usage
+on public.coupon_usage for all
 to service_role
 using (true)
 with check (true);
@@ -206,18 +220,23 @@ grant all on public.shipping_methods
 
 drop policy if exists shipping_methods_public_read on public.shipping_methods;
 
-create policy shipping_methods_public_readon public.shipping_methods for select
+create policy shipping_methods_public_read
+on public.shipping_methods for select
 to anon, authenticated
 using (is_active);
 
-create policy shipping_methods_admin_manage on public.shipping_methods for all
+drop policy if exists shipping_methods_admin_manage on public.shipping_methods;
+
+create policy shipping_methods_admin_manage
+on public.shipping_methods for all
 to authenticated
 using (private.is_admin_safe())
 with check (private.is_admin_safe());
 
-drop policy if exists service_role_shipping on public.user_sessions;
+drop policy if exists service_role_shipping on public.shipping_methods;
 
-create policy service_role_shippingon public.shipping_methods for all
+create policy service_role_shipping
+on public.shipping_methods for all
 to service_role
 using (true)
 with check (true);
@@ -231,12 +250,16 @@ grant select, insert, update, delete on public.user_sessions
 
 drop policy if exists user_sessions_owner_all on public.user_sessions;
 
-create policy user_sessions_owner_allon public.user_sessions for all
+create policy user_sessions_owner_all
+on public.user_sessions for all
 to authenticated
 using (user_id = auth.uid())
 with check (user_id = auth.uid());
 
-create policy service_role_sessions on public.user_sessions for all
+drop policy if exists service_role_sessions on public.user_sessions;
+
+create policy service_role_sessions
+on public.user_sessions for all
 to service_role
 using (true)
 with check (true);

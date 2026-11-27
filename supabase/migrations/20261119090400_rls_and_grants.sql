@@ -62,11 +62,15 @@ grant select, insert, update, delete on public.users to service_role;
 
 drop policy if exists users_read_self_or_admin on public.users;
 
-create policy users_read_self_or_adminon public.users for select
+create policy users_read_self_or_admin
+on public.users for select
 to authenticated
 using (id = auth.uid() or private.is_admin_safe());
 
-create policy users_public_review_names on public.users for select
+drop policy if exists users_public_review_names on public.users;
+
+create policy users_public_review_names
+on public.users for select
 to anon, authenticated
 using (
   exists (
@@ -76,9 +80,10 @@ using (
   )
 );
 
-drop policy if exists users_update_self on public.products;
+drop policy if exists users_update_self on public.users;
 
-create policy users_update_selfon public.users for update
+create policy users_update_self
+on public.users for update
 to authenticated
 using (id = auth.uid())
 with check (id = auth.uid());
@@ -89,11 +94,15 @@ grant select, insert, update, delete on public.products to service_role;
 
 drop policy if exists products_read_active on public.products;
 
-create policy products_read_activeon public.products for select
+create policy products_read_active
+on public.products for select
 to anon, authenticated
 using (is_active);
 
-create policy products_admin_manage on public.products for all
+drop policy if exists products_admin_manage on public.products;
+
+create policy products_admin_manage
+on public.products for all
 to authenticated
 using (private.is_admin_safe())
 with check (private.is_admin_safe());
@@ -101,9 +110,10 @@ with check (private.is_admin_safe());
 grant select, insert, update, delete on public.cart to authenticated;
 grant select, insert, update, delete on public.cart to service_role;
 
-drop policy if exists cart_owner_all on public.wishlist;
+drop policy if exists cart_owner_all on public.cart;
 
-create policy cart_owner_allon public.cart for all
+create policy cart_owner_all
+on public.cart for all
 to authenticated
 using (user_id = auth.uid())
 with check (user_id = auth.uid());
@@ -111,9 +121,10 @@ with check (user_id = auth.uid());
 grant select, insert, delete on public.wishlist to authenticated;
 grant select, insert, update, delete on public.wishlist to service_role;
 
-drop policy if exists wishlist_owner_all on public.user_profile_entries;
+drop policy if exists wishlist_owner_all on public.wishlist;
 
-create policy wishlist_owner_allon public.wishlist for all
+create policy wishlist_owner_all
+on public.wishlist for all
 to authenticated
 using (user_id = auth.uid())
 with check (user_id = auth.uid());
@@ -121,9 +132,10 @@ with check (user_id = auth.uid());
 grant select, insert, update, delete on public.user_profile_entries to authenticated;
 grant select, insert, update, delete on public.user_profile_entries to service_role;
 
-drop policy if exists user_profile_entries_owner_all on public.orders;
+drop policy if exists user_profile_entries_owner_all on public.user_profile_entries;
 
-create policy user_profile_entries_owner_allon public.user_profile_entries for all
+create policy user_profile_entries_owner_all
+on public.user_profile_entries for all
 to authenticated
 using (user_id = auth.uid())
 with check (user_id = auth.uid());
@@ -134,18 +146,23 @@ grant select, insert, update, delete on public.orders to service_role;
 
 drop policy if exists orders_read_owner_or_admin on public.orders;
 
-create policy orders_read_owner_or_adminon public.orders for select
+create policy orders_read_owner_or_admin
+on public.orders for select
 to authenticated
 using (user_id = auth.uid() or private.is_admin_safe());
 
-create policy orders_admin_update on public.orders for update
+drop policy if exists orders_admin_update on public.orders;
+
+create policy orders_admin_update
+on public.orders for update
 to authenticated
 using (private.is_admin_safe())
 with check (private.is_admin_safe());
 
-drop policy if exists orders_admin_delete_terminal on public.order_items;
+drop policy if exists orders_admin_delete_terminal on public.orders;
 
-create policy orders_admin_delete_terminalon public.orders for delete
+create policy orders_admin_delete_terminal
+on public.orders for delete
 to authenticated
 using (
   private.is_admin_safe()
@@ -155,9 +172,10 @@ using (
 grant select on public.order_items to authenticated;
 grant select, insert, update, delete on public.order_items to service_role;
 
-drop policy if exists order_items_read_owner_or_admin on public.reviews;
+drop policy if exists order_items_read_owner_or_admin on public.order_items;
 
-create policy order_items_read_owner_or_adminon public.order_items for select
+create policy order_items_read_owner_or_admin
+on public.order_items for select
 to authenticated
 using (
   private.is_admin_safe()
@@ -175,17 +193,22 @@ grant select, insert, update, delete on public.reviews to service_role;
 
 drop policy if exists reviews_public_read on public.reviews;
 
-create policy reviews_public_readon public.reviews for select
+create policy reviews_public_read
+on public.reviews for select
 to anon, authenticated
 using (true);
 
-create policy reviews_owner_insert on public.reviews for insert
+drop policy if exists reviews_owner_insert on public.reviews;
+
+create policy reviews_owner_insert
+on public.reviews for insert
 to authenticated
 with check (user_id = auth.uid());
 
-drop policy if exists reviews_owner_delete on public.payment_methods;
+drop policy if exists reviews_owner_delete on public.reviews;
 
-create policy reviews_owner_deleteon public.reviews for delete
+create policy reviews_owner_delete
+on public.reviews for delete
 to authenticated
 using (user_id = auth.uid());
 
@@ -222,9 +245,10 @@ grant update (is_default, is_active) on public.payment_methods to authenticated;
 grant delete on public.payment_methods to authenticated;
 grant select, insert, update, delete on public.payment_methods to service_role;
 
-drop policy if exists payment_methods_owner_all on public.saved_payment_methods;
+drop policy if exists payment_methods_owner_all on public.payment_methods;
 
-create policy payment_methods_owner_allon public.payment_methods for all
+create policy payment_methods_owner_all
+on public.payment_methods for all
 to authenticated
 using (user_id = auth.uid())
 with check (user_id = auth.uid());
@@ -238,22 +262,30 @@ grant select, insert, update, delete on public.notifications to service_role;
 
 drop policy if exists notifications_owner_read on public.notifications;
 
-create policy notifications_owner_readon public.notifications for select
+create policy notifications_owner_read
+on public.notifications for select
 to authenticated
 using (user_id = auth.uid() or private.is_admin_safe());
 
-create policy notifications_owner_or_admin_insert on public.notifications for insert
+drop policy if exists notifications_owner_or_admin_insert on public.notifications;
+
+create policy notifications_owner_or_admin_insert
+on public.notifications for insert
 to authenticated
 with check (user_id = auth.uid() or private.is_admin_safe());
 
 drop policy if exists notifications_owner_or_admin_update on public.notifications;
 
-create policy notifications_owner_or_admin_updateon public.notifications for update
+create policy notifications_owner_or_admin_update
+on public.notifications for update
 to authenticated
 using (user_id = auth.uid() or private.is_admin_safe())
 with check (user_id = auth.uid() or private.is_admin_safe());
 
-create policy notifications_owner_or_admin_delete on public.notifications for delete
+drop policy if exists notifications_owner_or_admin_delete on public.notifications;
+
+create policy notifications_owner_or_admin_delete
+on public.notifications for delete
 to authenticated
 using (user_id = auth.uid() or private.is_admin_safe());
 
@@ -286,17 +318,22 @@ grant select, insert, update, delete on public.notification_settings to service_
 
 drop policy if exists notification_settings_owner_select on public.notification_settings;
 
-create policy notification_settings_owner_selecton public.notification_settings for select
+create policy notification_settings_owner_select
+on public.notification_settings for select
 to authenticated
 using (user_id = auth.uid());
 
-create policy notification_settings_owner_insert on public.notification_settings for insert
+drop policy if exists notification_settings_owner_insert on public.notification_settings;
+
+create policy notification_settings_owner_insert
+on public.notification_settings for insert
 to authenticated
 with check (user_id = auth.uid());
 
-drop policy if exists notification_settings_owner_update on public.login_history;
+drop policy if exists notification_settings_owner_update on public.notification_settings;
 
-create policy notification_settings_owner_updateon public.notification_settings for update
+create policy notification_settings_owner_update
+on public.notification_settings for update
 to authenticated
 using (user_id = auth.uid())
 with check (user_id = auth.uid());
@@ -304,13 +341,17 @@ with check (user_id = auth.uid());
 grant select on public.login_history, public.password_history to authenticated;
 grant select, insert on public.login_history, public.password_history to service_role;
 
-drop policy if exists login_history_owner_read on public.password_history;
+drop policy if exists login_history_owner_read on public.login_history;
 
-create policy login_history_owner_readon public.login_history for select
+create policy login_history_owner_read
+on public.login_history for select
 to authenticated
 using (user_id = auth.uid());
 
-create policy password_history_owner_read on public.password_history for select
+drop policy if exists password_history_owner_read on public.password_history;
+
+create policy password_history_owner_read
+on public.password_history for select
 to authenticated
 using (user_id = auth.uid());
 
