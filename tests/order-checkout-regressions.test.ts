@@ -218,14 +218,21 @@ test("public order RPCs are SECURITY INVOKER wrappers around private implementat
   const sql = await source("../script/database/05_atomic_checkout.sql");
   assert.match(extractFunction(sql, "create_order_from_cart_impl", "private"), /security definer/i);
   assert.match(extractFunction(sql, "request_order_cancellation_impl", "private"), /security definer/i);
-  const checkout = sql.match(/create or replace function public\\.create_order_from_cart\\([\\s\\S]*?\\$function\\$;/i)?.[0];
-  const cancel = sql.match(/create or replace function public\\.request_order_cancellation\\([\\s\\S]*?\\$function\\$;/i)?.[0];
-  assert.ok(checkout);
-  assert.ok(cancel);
+
+  const checkoutStart = sql.indexOf("create or replace function public.create_order_from_cart(");
+  const cancelStart = sql.indexOf("create or replace function public.request_order_cancellation(");
+  assert.notEqual(checkoutStart, -1);
+  assert.notEqual(cancelStart, -1);
+  const checkoutEnd = sql.indexOf("$function$;", checkoutStart);
+  const cancelEnd = sql.indexOf("$function$;", cancelStart);
+  assert.notEqual(checkoutEnd, -1);
+  assert.notEqual(cancelEnd, -1);
+  const checkout = sql.slice(checkoutStart, checkoutEnd + "$function$;".length);
+  const cancel = sql.slice(cancelStart, cancelEnd + "$function$;".length);
   assert.match(checkout, /security invoker/i);
-  assert.match(checkout, /private\\.create_order_from_cart_impl/i);
+  assert.ok(checkout.includes("private.create_order_from_cart_impl"));
   assert.match(cancel, /security invoker/i);
-  assert.match(cancel, /private\\.request_order_cancellation_impl/i);
+  assert.ok(cancel.includes("private.request_order_cancellation_impl"));
 });
 
 test("canonical baseline 05_atomic_checkout matches checkout contract and idempotency", async () => {
