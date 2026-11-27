@@ -6,7 +6,7 @@
 -- NULL means unset/unknown, not a preference chosen by the user.
 -- Full PAN/CVV and payment provider tokens are not stored.
 
-create table public.payment_methods (
+create table if not exists public.payment_methods (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.users (id) on delete cascade,
   method_type text not null,
@@ -42,13 +42,13 @@ create table public.payment_methods (
   )
 );
 
-create unique index payment_methods_one_default_per_user
+create unique index if not exists payment_methods_one_default_per_user
   on public.payment_methods (user_id)
   where is_default;
-create index payment_methods_user_created_idx
+create index if not exists payment_methods_user_created_idx
   on public.payment_methods (user_id, created_at desc);
 
-create table public.notifications (
+create table if not exists public.notifications (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.users (id) on delete cascade,
   title text,
@@ -63,13 +63,13 @@ create table public.notifications (
   created_at timestamptz not null default now()
 );
 
-create index notifications_user_created_idx
+create index if not exists notifications_user_created_idx
   on public.notifications (user_id, created_at desc);
-create index notifications_user_unread_idx
+create index if not exists notifications_user_unread_idx
   on public.notifications (user_id, created_at desc)
   where not read_status;
 
-create table public.notification_settings (
+create table if not exists public.notification_settings (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null unique
     references public.users (id) on delete cascade,
@@ -101,19 +101,19 @@ create table public.notification_settings (
   updated_at timestamptz not null default now()
 );
 
-create table public.login_history (
+create table if not exists public.login_history (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.users (id) on delete cascade,
   created_at timestamptz not null default now()
 );
 
-create table public.password_history (
+create table if not exists public.password_history (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.users (id) on delete cascade,
   created_at timestamptz not null default now()
 );
 
-create table public.auth_logs (
+create table if not exists public.auth_logs (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references public.users (id) on delete set null,
   email text not null,
@@ -124,7 +124,7 @@ create table public.auth_logs (
   created_at timestamptz not null default now()
 );
 
-create table public.verification_logs (
+create table if not exists public.verification_logs (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references public.users (id) on delete set null,
   event_type text not null,
@@ -133,7 +133,7 @@ create table public.verification_logs (
   created_at timestamptz not null default now()
 );
 
-create table public.admin_audit_log (
+create table if not exists public.admin_audit_log (
   id uuid primary key default gen_random_uuid(),
   admin_id uuid references public.users (id) on delete set null,
   action text not null,
@@ -145,7 +145,7 @@ create table public.admin_audit_log (
   created_at timestamptz not null default now()
 );
 
-create table public.audit_logs (
+create table if not exists public.audit_logs (
   id uuid primary key default gen_random_uuid(),
   event_type text not null,
   severity text not null default 'low'
@@ -156,18 +156,18 @@ create table public.audit_logs (
   created_at timestamptz not null default now()
 );
 
-create index login_history_user_created_idx
+create index if not exists login_history_user_created_idx
   on public.login_history (user_id, created_at desc);
-create index password_history_user_created_idx
+create index if not exists password_history_user_created_idx
   on public.password_history (user_id, created_at desc);
-create index auth_logs_created_idx on public.auth_logs (created_at desc);
-create index verification_logs_created_idx
+create index if not exists auth_logs_created_idx on public.auth_logs (created_at desc);
+create index if not exists verification_logs_created_idx
   on public.verification_logs (created_at desc);
-create index admin_audit_log_created_idx
+create index if not exists admin_audit_log_created_idx
   on public.admin_audit_log (created_at desc);
-create index admin_audit_log_target_idx
+create index if not exists admin_audit_log_target_idx
   on public.admin_audit_log (target_user_id, created_at desc);
-create index audit_logs_created_idx on public.audit_logs (created_at desc);
+create index if not exists audit_logs_created_idx on public.audit_logs (created_at desc);
 
 alter table public.payment_methods enable row level security;
 alter table public.notifications enable row level security;

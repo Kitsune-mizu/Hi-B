@@ -32,6 +32,8 @@ begin
 end;
 $$;
 
+drop trigger if exists serialize_cart_user_writes on public.cart;
+
 create trigger serialize_cart_user_writes
 before insert or update or delete on public.cart
 for each statement
@@ -407,6 +409,8 @@ begin
   return new;
 end;
 $$;
+
+drop trigger if exists restore_order_stock_on_cancellation on public.orders;
 
 create trigger restore_order_stock_on_cancellation
 before update of status on public.orders

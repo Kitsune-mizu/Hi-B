@@ -71,6 +71,8 @@ begin
 end;
 $$;
 
+drop trigger if exists users_guard_role on public.users;
+
 create trigger users_guard_role
 before insert or update of role on public.users
 for each row execute function private.guard_user_role();
@@ -86,33 +88,49 @@ begin
 end;
 $$;
 
+drop trigger if exists users_set_updated_at on public.users;
+
 create trigger users_set_updated_at
 before update on public.users
 for each row execute function private.set_updated_at();
+
+drop trigger if exists products_set_updated_at on public.products;
 
 create trigger products_set_updated_at
 before update on public.products
 for each row execute function private.set_updated_at();
 
+drop trigger if exists cart_set_updated_at on public.cart;
+
 create trigger cart_set_updated_at
 before update on public.cart
 for each row execute function private.set_updated_at();
+
+drop trigger if exists orders_set_updated_at on public.orders;
 
 create trigger orders_set_updated_at
 before update on public.orders
 for each row execute function private.set_updated_at();
 
+drop trigger if exists user_profile_entries_set_updated_at on public.user_profile_entries;
+
 create trigger user_profile_entries_set_updated_at
 before update on public.user_profile_entries
 for each row execute function private.set_updated_at();
+
+drop trigger if exists reviews_set_updated_at on public.reviews;
 
 create trigger reviews_set_updated_at
 before update on public.reviews
 for each row execute function private.set_updated_at();
 
+drop trigger if exists payment_methods_set_updated_at on public.payment_methods;
+
 create trigger payment_methods_set_updated_at
 before update on public.payment_methods
 for each row execute function private.set_updated_at();
+
+drop trigger if exists notification_settings_set_updated_at on public.notification_settings;
 
 create trigger notification_settings_set_updated_at
 before update on public.notification_settings
@@ -191,7 +209,7 @@ begin
 end;
 $$;
 
-create view public.saved_payment_methods
+create or replace view public.saved_payment_methods
 with (security_invoker = true)
 as
 select
@@ -335,6 +353,8 @@ begin
   raise exception 'Unsupported saved payment method operation';
 end;
 $$;
+
+drop trigger if exists saved_payment_methods_write on public.saved_payment_methods;
 
 create trigger saved_payment_methods_write
 instead of insert or update or delete on public.saved_payment_methods

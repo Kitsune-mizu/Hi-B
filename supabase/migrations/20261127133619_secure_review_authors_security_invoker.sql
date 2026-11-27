@@ -1,4 +1,4 @@
-﻿begin;
+begin;
 
 create or replace function private.get_public_review_authors()
 returns table (id uuid, name text)

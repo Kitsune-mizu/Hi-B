@@ -7,7 +7,7 @@
 -- Product tax_rate/payment_methods are retained as admin-editable metadata but are
 -- not checkout authorities.
 
-create table public.users (
+create table if not exists public.users (
   id uuid primary key references auth.users (id) on delete cascade,
   name text,
   email text not null unique,
@@ -27,7 +27,7 @@ create table public.users (
   updated_at timestamptz not null default now()
 );
 
-create table public.products (
+create table if not exists public.products (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   slug text not null unique,
@@ -47,7 +47,7 @@ create table public.products (
   updated_at timestamptz not null default now()
 );
 
-create table public.cart (
+create table if not exists public.cart (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.users (id) on delete cascade,
   product_id uuid not null references public.products (id) on delete cascade,
@@ -57,7 +57,7 @@ create table public.cart (
   constraint cart_user_product_key unique (user_id, product_id)
 );
 
-create table public.wishlist (
+create table if not exists public.wishlist (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.users (id) on delete cascade,
   product_id uuid not null references public.products (id) on delete cascade,
@@ -65,7 +65,7 @@ create table public.wishlist (
   constraint wishlist_user_product_key unique (user_id, product_id)
 );
 
-create table public.orders (
+create table if not exists public.orders (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references public.users (id) on delete set null,
   order_number text not null unique,
@@ -109,11 +109,11 @@ create table public.orders (
   )
 );
 
-create unique index orders_user_checkout_idempotency_key
+create unique index if not exists orders_user_checkout_idempotency_key
   on public.orders (user_id, checkout_idempotency_key)
   where checkout_idempotency_key is not null;
 
-create table public.order_items (
+create table if not exists public.order_items (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null references public.orders (id) on delete cascade,
   product_id uuid references public.products (id) on delete set null,
@@ -123,7 +123,7 @@ create table public.order_items (
   created_at timestamptz not null default now()
 );
 
-create table public.user_profile_entries (
+create table if not exists public.user_profile_entries (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.users (id) on delete cascade,
   entry_type text not null check (entry_type in ('name', 'phone', 'address')),
@@ -134,7 +134,7 @@ create table public.user_profile_entries (
   updated_at timestamptz not null default now()
 );
 
-create table public.reviews (
+create table if not exists public.reviews (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.users (id) on delete cascade,
   product_id uuid not null references public.products (id) on delete cascade,
@@ -146,17 +146,17 @@ create table public.reviews (
   constraint reviews_user_product_key unique (user_id, product_id)
 );
 
-create index products_active_category_idx
+create index if not exists products_active_category_idx
   on public.products (is_active, category);
-create index orders_user_created_idx
+create index if not exists orders_user_created_idx
   on public.orders (user_id, created_at desc);
-create index orders_status_created_idx
+create index if not exists orders_status_created_idx
   on public.orders (status, created_at desc);
-create index order_items_order_id_idx on public.order_items (order_id);
-create index order_items_product_id_idx on public.order_items (product_id);
-create index user_profile_entries_user_type_primary_idx
+create index if not exists order_items_order_id_idx on public.order_items (order_id);
+create index if not exists order_items_product_id_idx on public.order_items (product_id);
+create index if not exists user_profile_entries_user_type_primary_idx
   on public.user_profile_entries (user_id, entry_type, is_primary desc);
-create index reviews_product_created_idx
+create index if not exists reviews_product_created_idx
   on public.reviews (product_id, created_at desc);
 
 alter table public.users enable row level security;
