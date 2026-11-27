@@ -89,7 +89,7 @@ export function BrandShowcase() {
                 aria-hidden="true"
                 className="text-red-600/30 font-mono text-xs font-bold select-none"
               >
-                //
+                {"//"}
               </span>
             </div>
           ))}

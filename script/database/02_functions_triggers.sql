@@ -1174,14 +1174,14 @@ language sql
 stable
 security definer
 set search_path = pg_catalog, pg_temp
-as $
+as $function$
   select u.id, u.name
   from public.users as u
   where exists (
     select 1 from public.reviews as r
     where r.user_id = u.id and r.is_anonymous = false
   );
-$;
+$function$;
 
 alter function private.get_public_review_authors() owner to postgres;
 revoke all on function private.get_public_review_authors()

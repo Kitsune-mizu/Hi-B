@@ -530,6 +530,7 @@ create index if not exists order_items_product_id_idx    on public.order_items(p
 -- =====================================================
 
 create index if not exists idx_cart_user_id      on public.cart(user_id);
+create index if not exists idx_cart_product_id   on public.cart(product_id);
 create index if not exists idx_cart_user_product on public.cart(user_id, product_id);
 create index if not exists idx_cart_updated      on public.cart(updated_at desc);
 
@@ -538,6 +539,7 @@ create index if not exists idx_cart_updated      on public.cart(updated_at desc)
 -- =====================================================
 
 create index if not exists idx_wishlist_user_id      on public.wishlist(user_id);
+create index if not exists idx_wishlist_product_id   on public.wishlist(product_id);
 create index if not exists idx_wishlist_user_product on public.wishlist(user_id, product_id);
 
 -- =====================================================
@@ -604,6 +606,7 @@ create index if not exists notifications_user_unread_idx       on public.notific
 -- AUTH LOGS
 -- =====================================================
 
+create index if not exists idx_auth_logs_user_id          on public.auth_logs(user_id);
 create index if not exists idx_auth_logs_email            on public.auth_logs(email);
 create index if not exists idx_auth_logs_activity_type    on public.auth_logs(activity_type);
 create index if not exists idx_auth_logs_created          on public.auth_logs(created_at);

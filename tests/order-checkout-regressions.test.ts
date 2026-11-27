@@ -139,7 +139,7 @@ test("checkout retries are idempotent and only consume captured cart rows", asyn
   assert.match(createOrder, /checkout_idempotency_key = p_idempotency_key/i);
   assert.match(createOrder, /'created', false/);
   assert.match(createOrder, /'created', true/);
-  assert.match(core, /create unique index orders_user_checkout_idempotency_key/i);
+  assert.match(core, /create unique index (?:if not exists )?orders_user_checkout_idempotency_key/i);
   assert.match(
     migration,
     /revoke all on function public\.create_order_from_cart\([\s\S]*?\)\s+from public, anon, service_role/i,
@@ -214,24 +214,33 @@ test("migration documentation records local runner rollback validation", async (
 });
 
 
+function extractFunctionDefinition(sql: string, name: string, schema = "public"): string {
+  const def = sql.match(
+    new RegExp(
+      `create or replace function ${schema}\\.${name}\\([\\s\\S]*?as (\\$\\$|\\$function\\$)[\\s\\S]*?\\1;`,
+      "i",
+    ),
+  )?.[0];
+  assert.ok(def, `${schema}.${name}() definition was not found`);
+  return def;
+}
+
 test("public order RPCs are SECURITY INVOKER wrappers around private implementations", async () => {
   const sql = await source("../script/database/05_atomic_checkout.sql");
-  assert.match(extractFunction(sql, "create_order_from_cart_impl", "private"), /security definer/i);
-  assert.match(extractFunction(sql, "request_order_cancellation_impl", "private"), /security definer/i);
+  const createImpl = extractFunctionDefinition(sql, "create_order_from_cart_impl", "private");
+  const cancelImpl = extractFunctionDefinition(sql, "request_order_cancellation_impl", "private");
+  assert.match(createImpl, /security definer/i);
+  assert.match(createImpl, /set search_path = pg_catalog, pg_temp/i);
+  assert.match(cancelImpl, /security definer/i);
+  assert.match(cancelImpl, /set search_path = pg_catalog, pg_temp/i);
 
-  const checkoutStart = sql.indexOf("create or replace function public.create_order_from_cart(");
-  const cancelStart = sql.indexOf("create or replace function public.request_order_cancellation(");
-  assert.notEqual(checkoutStart, -1);
-  assert.notEqual(cancelStart, -1);
-  const checkoutEnd = sql.indexOf("$function$;", checkoutStart);
-  const cancelEnd = sql.indexOf("$function$;", cancelStart);
-  assert.notEqual(checkoutEnd, -1);
-  assert.notEqual(cancelEnd, -1);
-  const checkout = sql.slice(checkoutStart, checkoutEnd + "$function$;".length);
-  const cancel = sql.slice(cancelStart, cancelEnd + "$function$;".length);
+  const checkout = extractFunctionDefinition(sql, "create_order_from_cart", "public");
+  const cancel = extractFunctionDefinition(sql, "request_order_cancellation", "public");
   assert.match(checkout, /security invoker/i);
+  assert.match(checkout, /set search_path = pg_catalog, pg_temp/i);
   assert.ok(checkout.includes("private.create_order_from_cart_impl"));
   assert.match(cancel, /security invoker/i);
+  assert.match(cancel, /set search_path = pg_catalog, pg_temp/i);
   assert.ok(cancel.includes("private.request_order_cancellation_impl"));
 });
 

@@ -13,6 +13,7 @@
 --   • service_role: full trusted access for server-side administration and internal workflows.
 
 grant usage on schema private to authenticated, service_role;
+grant usage on schema private to anon;
 
 -- =====================================================
 -- SECTION 1 – REVOKE ALL PERMISSIONS UPFRONT (DEFAULT DENY)

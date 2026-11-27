@@ -17,7 +17,7 @@ async function getPublicTablesAndViews(): Promise<Set<string>> {
   );
   const sql = migrations.join("\n");
   return new Set([
-    ...sql.matchAll(/create\s+table\s+public\.(\w+)/gi),
+    ...sql.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?public\.(\w+)/gi),
     ...sql.matchAll(/create\s+(?:or\s+replace\s+)?view\s+public\.(\w+)/gi),
   ].map((match) => match[1]));
 }
@@ -108,7 +108,7 @@ test("notification preferences preserve NULL and partial update semantics", asyn
   assert.match(action, /insertError\?\.code === "23505"/);
 
   const preferences = migration.match(
-    /create table public\.notification_settings\s*\(([\s\S]*?)\n\);/i,
+    /create table (?:if not exists )?public\.notification_settings\s*\(([\s\S]*?)\n\);/i,
   )?.[1];
   assert.ok(preferences);
 
@@ -301,7 +301,7 @@ test("canonical baseline user_profile_entries schema and RLS match requirements"
 
   assert.match(rls, /alter table public\.user_profile_entries\s+enable row level security/i);
   assert.match(rls, /grant select,\s*insert,\s*update,\s*delete on public\.user_profile_entries to authenticated/i);
-  assert.match(rls, /user_id\s*=\s*auth\.uid\(\)/);
+  assert.match(rls, /user_id\s*=\s*(?:auth\.uid\(\)|\(\s*select\s+auth\.uid\(\)\s*\))/i);
 });
 
 test("canonical baseline saved_payment_methods view and write trigger match requirements", async () => {
@@ -381,9 +381,9 @@ test("canonical baseline review_authors is an invoker view over a restricted pub
 
   const helperStart = functions.indexOf("create or replace function private.get_public_review_authors()");
   assert.notEqual(helperStart, -1);
-  const helperEnd = functions.indexOf("$$;", helperStart);
+  const helperEnd = functions.indexOf("$function$;", helperStart);
   assert.notEqual(helperEnd, -1);
-  const helper = functions.slice(helperStart, helperEnd + 3);
+  const helper = functions.slice(helperStart, helperEnd + "$function$;".length);
   assert.match(helper, /security definer/i);
   assert.match(helper, /set search_path = pg_catalog, pg_temp/i);
   assert.match(helper, /is_anonymous = false/i);

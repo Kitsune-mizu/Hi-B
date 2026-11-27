@@ -70,7 +70,7 @@ export function FeaturedProducts({ products }: FeaturedProductsProps) {
               New Arrivals
             </span>
             <span className="hidden sm:inline-block font-mono text-[10px] text-slate-300 tracking-widest">
-              // 01-08
+              {"// 01-08"}
             </span>
           </div>
 

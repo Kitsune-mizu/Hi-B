@@ -203,7 +203,6 @@ class SupabaseLogger {
 const supabaseLogger = new SupabaseLogger();
 
 export function createLoggedSupabaseClient(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase: any,
   context: string = "unknown",
 ) {
@@ -213,7 +212,6 @@ export function createLoggedSupabaseClient(
         return new Proxy(target.auth, {
           get(authTarget, authProp) {
             if (authProp === "signInWithPassword") {
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               return async (credentials: any) => {
                 return supabaseLogger.logQuery(
                   "auth.signInWithPassword",
@@ -227,7 +225,6 @@ export function createLoggedSupabaseClient(
             }
 
             if (authProp === "signUp") {
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               return async (credentials: any) => {
                 return supabaseLogger.logQuery(
                   "auth.signUp",
@@ -284,7 +281,6 @@ export function createLoggedSupabaseClient(
 }
 
 function createLoggedQueryBuilder(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   queryBuilder: any,
   method: string,
   table: string,
@@ -351,7 +347,6 @@ function createLoggedQueryBuilder(
           "not",
         ].includes(prop as string)
       ) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         return (...args: any[]) => {
           const result = originalMethod.apply(target, args);
           return createLoggedQueryBuilder(result, method, table, context);
@@ -363,7 +358,6 @@ function createLoggedQueryBuilder(
   });
 
   if (wrappedQueryBuilder && typeof wrappedQueryBuilder === "object") {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (wrappedQueryBuilder as any)[wrappedSymbol] = true;
   }
 
