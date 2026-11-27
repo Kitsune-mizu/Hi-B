@@ -9,10 +9,10 @@ import {
 const source = (relativePath: string) =>
   readFile(new URL(relativePath, import.meta.url), "utf8");
 
-function extractFunction(sql: string, name: string): string {
+function extractFunction(sql: string, name: string, schema = "public"): string {
   const body = sql.match(
     new RegExp(
-      `create or replace function public\\.${name}\\([\\s\\S]*?as \\$\\$([\\s\\S]*?)\\$\\$;`,
+      "create or replace function " + schema + "\\." + name + "\\([\\s\\S]*?as \\$\\$([\\s\\S]*?)\\$\\$;",
       "i",
     ),
   )?.[1];
@@ -214,9 +214,23 @@ test("migration documentation records local runner rollback validation", async (
 });
 
 
+test("public order RPCs are SECURITY INVOKER wrappers around private implementations", async () => {
+  const sql = await source("../script/database/05_atomic_checkout.sql");
+  assert.match(extractFunction(sql, "create_order_from_cart_impl", "private"), /security definer/i);
+  assert.match(extractFunction(sql, "request_order_cancellation_impl", "private"), /security definer/i);
+  const checkout = sql.match(/create or replace function public\\.create_order_from_cart\\([\\s\\S]*?\\$function\\$;/i)?.[0];
+  const cancel = sql.match(/create or replace function public\\.request_order_cancellation\\([\\s\\S]*?\\$function\\$;/i)?.[0];
+  assert.ok(checkout);
+  assert.ok(cancel);
+  assert.match(checkout, /security invoker/i);
+  assert.match(checkout, /private\\.create_order_from_cart_impl/i);
+  assert.match(cancel, /security invoker/i);
+  assert.match(cancel, /private\\.request_order_cancellation_impl/i);
+});
+
 test("canonical baseline 05_atomic_checkout matches checkout contract and idempotency", async () => {
   const checkoutSql = await source("../script/database/05_atomic_checkout.sql");
-  const createOrder = extractFunction(checkoutSql, "create_order_from_cart");
+  const createOrder = extractFunction(checkoutSql, "create_order_from_cart_impl", "private");
 
   assert.match(createOrder, /auth\.uid\(\)/);
   assert.match(createOrder, /from public\.cart as c\s+join public\.products as p/i);

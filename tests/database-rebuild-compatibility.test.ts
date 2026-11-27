@@ -373,48 +373,31 @@ test("maintenance reset scripts are safely scoped and do not drop pg_cron extens
   assert.match(resetPublic, /DROP SCHEMA IF EXISTS public CASCADE/i);
 });
 
-test("canonical baseline review_authors view exposes only public author fields", async () => {
+test("canonical baseline review_authors uses an invoker view over a restricted helper", async () => {
   const functions = await source("script/database/02_functions_triggers.sql");
   const rls = await source("script/database/03_rls_grants.sql");
   const types = await source("lib/database-types.ts");
   const productPage = await source("app/products/[slug]/page.tsx");
 
-  // View hanya menyediakan ID dan nama penulis review
-  const viewDefinition = functions.match(
-    /create or replace view public\.review_authors[\s\S]*?;/i,
-  )?.[0];
+  const helper = functions.match(new RegExp(
+    "create or replace function private\\\\.get_public_review_authors\\\\(\\\\)[\\\\s\\\\S]*?\\\\$\\\\$;",
+    "i",
+  ))?.[0];
+  assert.ok(helper, "public review-author helper must exist");
+  assert.match(helper, /security definer/i);
+  assert.match(helper, /set search_path = pg_catalog, pg_temp/i);
+  assert.match(helper, /r\\.is_anonymous = false/i);
+  assert.doesNotMatch(helper, /\\bu\\.(email|phone|address|role)\\b/i);
 
-  assert.ok(viewDefinition, "review_authors view must exist");
-  assert.match(viewDefinition, /security_barrier\s*=\s*true/i);
-  assert.match(
-    viewDefinition,
-    /select\s+u\.id\s*,\s*u\.name\s+from\s+public\.users/i,
-  );
-  assert.match(viewDefinition, /from\s+public\.reviews/i);
-
-  // View menggunakan owner tepercaya
-  assert.match(
-    functions,
-    /alter view public\.review_authors owner to postgres/i,
-  );
-
-  // View tidak boleh mengekspos informasi pribadi
-  assert.doesNotMatch(
-    viewDefinition,
-    /\bu\.(email|phone|address|role)\b/i,
-  );
-
-  // Hak baca view diberikan kepada pengguna publik
-  assert.match(
-    rls,
-    /grant select on public\.review_authors\s+to anon,\s*authenticated/i,
-  );
-
-  // Tipe TypeScript tersedia
-  assert.match(types, /"review_authors"\s*:\s*\{/);
-  assert.match(types, /id:\s*string/);
-
-  // Halaman produk menggunakan view, bukan join tabel users
-  assert.match(productPage, /\.from\("review_authors"\)/);
-  assert.doesNotMatch(productPage, /users:user_id\s*\(\s*id,\s*name\s*\)/);
+  const view = functions.match(/create or replace view public\\.review_authors[\\s\\S]*?;/i)?.[0];
+  assert.ok(view);
+  assert.match(view, /security_invoker\\s*=\\s*true/i);
+  assert.match(view, /security_barrier\\s*=\\s*true/i);
+  assert.match(view, /from private\\.get_public_review_authors\\(\\)/i);
+  assert.match(functions, /alter view public\\.review_authors owner to postgres/i);
+  assert.match(rls, /grant select on public\\.review_authors\\s+to anon, authenticated/i);
+  assert.match(rls, /grant usage on schema private to authenticated/i);
+  assert.match(types, /"review_authors"\\s*:\\s*\\{/);
+  assert.match(productPage, /\\.from\\("review_authors"\\)/);
+  assert.doesNotMatch(productPage, /users:user_id\\s*\\(\\s*id,\\s*name\\s*\\)/);
 });

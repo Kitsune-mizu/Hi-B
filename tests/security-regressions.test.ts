@@ -117,7 +117,7 @@ test("public review author access cannot expose private user profiles", async ()
   )?.[0];
 
   assert.ok(ownProfilePolicy, "User profile policy must exist");
-  assert.match(ownProfilePolicy, /id\s*=\s*auth\.uid\(\)/i);
+  assert.match(ownProfilePolicy, /id\s*=\s*\(select\s+auth\.uid\(\)\)/i);
   assert.match(ownProfilePolicy, /private\.is_admin_safe\(\)/i);
 
   // Nama publik hanya tersedia melalui view khusus

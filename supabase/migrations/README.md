@@ -60,9 +60,10 @@ for this local runner; it is not evidence of deployment to staging or production
   trigger without changing signup would cause a duplicate-key failure.
 - `public.provision_user(uuid,text,text)` is executable only by `service_role` and
   records role changes in `admin_audit_log`.
-- `public.create_order_from_cart` and `public.request_order_cancellation` are the
-  only customer checkout/cancellation writes. Order and order-item direct customer
-  INSERT privileges are absent.
+- `public.create_order_from_cart` and `public.request_order_cancellation` are
+  SECURITY INVOKER RPC facades. Their SECURITY DEFINER implementations live in
+  the unexposed `private` schema. Order and order-item direct customer INSERT
+  privileges are absent.
 - The `saved_payment_methods` view writes to the one `payment_methods` table and
   provides the field aliases used by payment APIs and account settings. It rejects
   any card number other than a masked `****-****-****-NNNN` value. Only the last
