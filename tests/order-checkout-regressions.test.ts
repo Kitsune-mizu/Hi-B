@@ -51,7 +51,7 @@ test("checkout summary follows the selected shipping method", async () => {
   const form = await source("../components/checkout/checkout-form.tsx");
 
   assert.match(content, /calculateCheckoutQuote\(subtotal, shippingMethod\)/);
-  assert.match(form, /onShippingMethodChange\(shippingMethod\)/);
+  assert.match(form, /onShippingMethodChange\(nextMethod\)/);
 });
 
 test("checkout action delegates order pricing and writes to the atomic RPC", async () => {
