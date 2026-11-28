@@ -18,10 +18,23 @@ function hasSupabaseSessionCookie(request: NextRequest): boolean {
     );
 }
 
-export async function updateSession(request: NextRequest) {
-  const supabaseResponse = NextResponse.next({
-    request,
-  });
+export interface UpdateSessionOptions {
+  requestHeaders?: Headers;
+}
+
+export async function updateSession(
+  request: NextRequest,
+  options?: UpdateSessionOptions,
+) {
+  const supabaseResponse = options?.requestHeaders
+    ? NextResponse.next({
+        request: {
+          headers: options.requestHeaders,
+        },
+      })
+    : NextResponse.next({
+        request,
+      });
 
   try {
     const config = getServerSupabaseConfig();
