@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,6 +19,10 @@ import { toast } from "sonner";
 import { Loader2, Trash2, Check, CreditCard, Plus } from "lucide-react";
 import type { SavedPaymentMethod } from "@/lib/types";
 import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
+import {
+  paymentMethodFormSchema,
+  type PaymentMethodFormValues,
+} from "@/lib/validations";
 
 interface PaymentMethodsListProps {
   methods: SavedPaymentMethod[];
@@ -35,39 +41,38 @@ export function PaymentMethodsList({
   methods = [],
   onMethodAdded,
 }: PaymentMethodsListProps) {
-  const [isLoading, setIsLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
-  const [formData, setFormData] = useState({
-    card_number: "",
-    card_holder: "",
-    card_brand: "visa",
-    expiry_date: "",
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    reset,
+    formState: { isSubmitting, errors },
+  } = useForm<PaymentMethodFormValues>({
+    resolver: zodResolver(paymentMethodFormSchema),
+    defaultValues: {
+      card_number: "",
+      card_holder: "",
+      card_brand: "visa",
+      expiry_date: "",
+    },
   });
 
-  const handleAddPaymentMethod = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const cardBrand = watch("card_brand");
 
-    if (
-      !formData.card_number ||
-      !formData.card_holder ||
-      !formData.expiry_date
-    ) {
-      toast.error("Please fill in all required fields");
-      return;
-    }
-
-    setIsLoading(true);
-
+  const onValidSubmit = async (values: PaymentMethodFormValues) => {
     try {
       const response = await fetch("/api/payment-methods", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           method_type: "card",
-          card_number: formData.card_number.replace(/\s/g, ""),
-          card_holder: formData.card_holder,
-          card_brand: formData.card_brand,
-          expiry_date: formData.expiry_date,
+          card_number: values.card_number.replace(/\s/g, ""),
+          card_holder: values.card_holder.toUpperCase(),
+          card_brand: values.card_brand,
+          expiry_date: values.expiry_date,
           is_default: methods.length === 0,
         }),
       });
@@ -78,20 +83,13 @@ export function PaymentMethodsList({
       }
 
       toast.success("Payment method added successfully");
-      setFormData({
-        card_number: "",
-        card_holder: "",
-        card_brand: "visa",
-        expiry_date: "",
-      });
+      reset();
       setShowForm(false);
       onMethodAdded?.();
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Failed to add payment method",
       );
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -108,7 +106,7 @@ export function PaymentMethodsList({
 
       toast.success("Payment method deleted");
       onMethodAdded?.();
-    } catch (error) {
+    } catch {
       toast.error("Failed to delete payment method");
     }
   };
@@ -125,39 +123,34 @@ export function PaymentMethodsList({
 
       toast.success("Default payment method updated");
       onMethodAdded?.();
-    } catch (error) {
+    } catch {
       toast.error("Failed to update payment method");
     }
   };
 
   return (
     <div className="space-y-4">
-      {/* Add Payment Method Form */}
       {showForm && (
         <Card className="border-red-100 bg-red-50/5 rounded-2xl overflow-hidden shadow-none mt-2">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-black text-slate-900 tracking-tight flex items-center uppercase">
-              NEW PAYMENT METHOD <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">新規登録</span>
+              NEW PAYMENT METHOD <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">{"\u65b0\u898f\u767b\u9332"}</span>
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleAddPaymentMethod} className="space-y-4">
+            <form onSubmit={handleSubmit(onValidSubmit)} className="space-y-4">
               <div className="grid sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="card_number" className="text-xs font-bold text-slate-500 uppercase tracking-wider">Card Number *</Label>
                   <Input
                     id="card_number"
                     placeholder="1234 5678 9012 3456"
-                    value={formData.card_number}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        card_number: e.target.value,
-                      }))
-                    }
+                    {...register("card_number")}
                     className="h-10 rounded-xl border-slate-200 bg-white text-slate-800 text-sm focus-visible:ring-1 focus-visible:ring-slate-400 focus-visible:border-slate-400 shadow-none"
-                    required
                   />
+                  {errors.card_number && (
+                    <p className="text-[11px] font-medium text-red-500">{errors.card_number.message}</p>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">
@@ -165,16 +158,18 @@ export function PaymentMethodsList({
                   <Input
                     id="card_holder"
                     placeholder="JOHN DOE"
-                    value={formData.card_holder}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        card_holder: e.target.value.toUpperCase(),
-                      }))
-                    }
+                    {...register("card_holder", {
+                      onChange: (e) => {
+                        setValue("card_holder", e.target.value.toUpperCase(), {
+                          shouldValidate: true,
+                        });
+                      },
+                    })}
                     className="h-10 rounded-xl border-slate-200 bg-white text-slate-800 text-sm focus-visible:ring-1 focus-visible:ring-slate-400 focus-visible:border-slate-400 shadow-none"
-                    required
                   />
+                  {errors.card_holder && (
+                    <p className="text-[11px] font-medium text-red-500">{errors.card_holder.message}</p>
+                  )}
                 </div>
               </div>
 
@@ -182,12 +177,9 @@ export function PaymentMethodsList({
                 <div className="space-y-1.5">
                   <Label htmlFor="card_brand" className="text-xs font-bold text-slate-500 uppercase tracking-wider">Card Network Brand *</Label>
                   <Select
-                    value={formData.card_brand}
+                    value={cardBrand}
                     onValueChange={(value) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        card_brand: value,
-                      }))
+                      setValue("card_brand", value, { shouldValidate: true })
                     }
                   >
                     <SelectTrigger className="h-10 rounded-xl border-slate-200 bg-white text-slate-800 text-sm focus:ring-1 focus:ring-slate-400 shadow-none">
@@ -208,27 +200,23 @@ export function PaymentMethodsList({
                   <Input
                     id="expiry_date"
                     placeholder="12/28"
-                    value={formData.expiry_date}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        expiry_date: e.target.value,
-                      }))
-                    }
+                    {...register("expiry_date")}
                     maxLength={5}
                     className="h-10 rounded-xl border-slate-200 bg-white text-slate-800 text-sm focus-visible:ring-1 focus-visible:ring-slate-400 focus-visible:border-slate-400 shadow-none font-mono"
-                    required
                   />
+                  {errors.expiry_date && (
+                    <p className="text-[11px] font-medium text-red-500">{errors.expiry_date.message}</p>
+                  )}
                 </div>
               </div>
 
               <div className="flex gap-2.5 pt-1">
-                <Button 
-                  type="submit" 
-                  disabled={isLoading}
+                <Button
+                  type="submit"
+                  disabled={isSubmitting}
                   className="bg-slate-900 text-white hover:bg-slate-800 h-9 px-4 rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm transition-colors"
                 >
-                  {isLoading ? (
+                  {isSubmitting ? (
                     <div className="flex items-center gap-1.5">
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       <span>Adding...</span>
@@ -240,7 +228,10 @@ export function PaymentMethodsList({
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setShowForm(false)}
+                  onClick={() => {
+                    reset();
+                    setShowForm(false);
+                  }}
                   className="border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-900 h-9 px-4 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shadow-none"
                 >
                   Cancel
@@ -265,12 +256,11 @@ export function PaymentMethodsList({
                     <div className="space-y-0.5">
                       <div className="flex items-center gap-2">
                         <p className="font-mono font-black text-sm text-slate-800 uppercase tracking-wider">
-                          {/* PERBAIKAN 2: Proteksi opsional chaining (?.) untuk method.card_number jika datanya null */}
-                          {method.card_brand?.toUpperCase()} •••• {method.card_number?.slice(-4) ?? "----"}
+                          {method.card_brand?.toUpperCase()} {"\u2022\u2022\u2022\u2022"} {method.card_number?.slice(-4) ?? "----"}
                         </p>
                         {method.is_default && (
                           <Badge className="bg-red-600 text-white rounded-md text-[9px] font-black uppercase px-1.5 py-0.5 tracking-wide shadow-none border-none select-none">
-                            Default / 既定
+                            Default / {"\u65e2\u5b9a"}
                           </Badge>
                         )}
                       </div>
@@ -311,16 +301,15 @@ export function PaymentMethodsList({
           <EmptyAccentCard
             icon={<CreditCard className="h-5 w-5" />}
             title="No Payment Methods"
-            japaneseTitle="決済方法未登録"
-            japaneseSubtitle="お支払い方法が登録されていません"
+            japaneseTitle={"\u6c7a\u6e08\u65b9\u6cd5\u672a\u767b\u9332"}
+            japaneseSubtitle={"\u304a\u652f\u6255\u3044\u65b9\u6cd5\u304c\u767b\u9332\u3055\u308c\u3066\u3044\u307e\u305b\u3093"}
             description="Add a payment method above for a faster and smoother checkout."
-            kanjiWatermark="払"
+            kanjiWatermark={"\u6255"}
             compact
           />
         )
       )}
 
-      {/* Main Add Trigger Button */}
       {!showForm && (
         <Button
           variant="outline"

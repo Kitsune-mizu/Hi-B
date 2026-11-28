@@ -1,10 +1,11 @@
-﻿"use server";
+"use server";
 
 import { createAdminClient } from "@/lib/supabase/server";
 import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
 import { revalidatePath } from "next/cache";
 import { generateOrderId } from "@/lib/order-id";
 import { notifyAdminsNewOrder } from "@/lib/helpers/notification-helpers";
+import { createOrderPayloadSchema, validateWithSchema } from "@/lib/validations";
 import type { Json } from "@/lib/database-types";
 import {
   isValidShippingMethod,
@@ -93,27 +94,9 @@ export async function createOrderAction(params: CreateOrderParams) {
 
   const { supabase, user } = auth;
 
-  if (
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-      params.idempotencyKey,
-    )
-  ) {
-    return { error: "Invalid checkout request. Please try again." };
-  }
-
-  if (params.paymentMethod !== "card" && params.paymentMethod !== "cod") {
-    return { error: "Invalid payment method" };
-  }
-
-  if (
-    typeof params.shippingAddress !== "string" ||
-    params.shippingAddress.split("\n").length < 2
-  ) {
-    return { error: "Invalid shipping address format" };
-  }
-
-  if (typeof params.notes !== "undefined" && params.notes.length > 500) {
-    return { error: "Order notes cannot exceed 500 characters" };
+  const validated = validateWithSchema(createOrderPayloadSchema, params);
+  if (!validated.success) {
+    return { error: validated.error };
   }
 
   if (!isValidShippingMethod(params.shippingMethod)) {
@@ -211,4 +194,3 @@ export async function createOrderAction(params: CreateOrderParams) {
     orderId: order.id,
   };
 }
-

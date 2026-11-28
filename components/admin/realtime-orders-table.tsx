@@ -1,9 +1,19 @@
 "use client";
-import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
-import { ShoppingBag } from "lucide-react";
 
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import {
+  flexRender,
+  getCoreRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type ColumnDef,
+  type RowSelectionState,
+  type SortingState,
+} from "@tanstack/react-table";
+import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
+import { ArrowUpDown, ChevronLeft, ChevronRight, ShoppingBag, Printer, Trash2, X } from "lucide-react";
 import { useRealtimeOrders } from "@/lib/hooks/use-realtime";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -34,12 +44,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatPrice } from "@/lib/format";
 import { toast } from "sonner";
-import { Printer, Trash2, X } from "lucide-react";
 
 const statusColors: Record<string, string> = {
   pending: "bg-yellow-500/10 text-yellow-600 border-yellow-500/20",
@@ -53,14 +61,14 @@ const statusColors: Record<string, string> = {
 };
 
 const statusJapanese: Record<string, string> = {
-  pending: "保留中",
-  processing: "処理中",
-  confirmed: "確認済",
-  preparing: "ご準備中",
-  shipped: "発送済み",
-  delivered: "配達完了",
-  cancelled: "キャンセル",
-  canceled_request: "キャンセル要求",
+  pending: "\u4fdd\u7559\u4e2d",
+  processing: "\u51e6\u7406\u4e2d",
+  confirmed: "\u78ba\u8a8d\u6e08",
+  preparing: "\u3054\u6e96\u5099\u4e2d",
+  shipped: "\u767a\u9001\u6e08\u307f",
+  delivered: "\u914d\u9054\u5b8c\u4e86",
+  cancelled: "\u30ad\u30e3\u30f3\u30bb\u30eb",
+  canceled_request: "\u30ad\u30e3\u30f3\u30bb\u30eb\u8981\u6c42",
 };
 
 const cancelShortcuts = [
@@ -107,15 +115,19 @@ export function RealtimeOrdersTable() {
   const [query, setQuery] = useState(() => searchParam ?? "");
   const [manualFilterView, setManualFilterView] =
     useState<"all" | "archive">("all");
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
   const matchedSearchOrder = useMemo(() => {
     if (!searchParam || query !== searchParam) return null;
 
-    return orders.find((order: any) =>
-      [order.id, order.order_number].some((value) =>
-        String(value || "").toLowerCase().includes(searchParam.toLowerCase())
-      )
-    ) ?? null;
+    return (
+      orders.find((order: any) =>
+        [order.id, order.order_number].some((value) =>
+          String(value || "").toLowerCase().includes(searchParam.toLowerCase()),
+        ),
+      ) ?? null
+    );
   }, [searchParam, query, orders]);
 
   const filterView = matchedSearchOrder
@@ -126,12 +138,10 @@ export function RealtimeOrdersTable() {
 
   const [updating, setUpdating] = useState<string | null>(null);
   const [processing, setProcessing] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState<string | null>(null);
 
   const [activeOrder, setActiveOrder] = useState<any>(null);
   const [detailOrder, setDetailOrder] = useState<any>(null);
   const [detailOrderItems, setDetailOrderItems] = useState<any[]>([]);
-  const [selectedForDelete, setSelectedForDelete] = useState<Set<string>>(new Set());
 
   const [activeDialog, setActiveDialog] = useState<
     "approve_request" | "reject_request" | "manual_cancel" | null
@@ -142,7 +152,6 @@ export function RealtimeOrdersTable() {
 
   const filteredOrders = useMemo(() => {
     let result = [...orders];
-
     const lower = query.trim().toLowerCase();
 
     if (filterView === "archive") {
@@ -150,8 +159,8 @@ export function RealtimeOrdersTable() {
         ["delivered", "cancelled"].includes(order.status),
       );
     } else {
-      result = result.filter((order: any) =>
-        !["delivered", "cancelled"].includes(order.status),
+      result = result.filter(
+        (order: any) => !["delivered", "cancelled"].includes(order.status),
       );
     }
 
@@ -183,31 +192,23 @@ export function RealtimeOrdersTable() {
     try {
       setUpdating(orderId);
 
-      const response = await fetch(
-        `/api/admin/orders/${orderId}/status`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(payload),
+      const response = await fetch(`/api/admin/orders/${orderId}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
         },
-      );
+        body: JSON.stringify(payload),
+      });
 
       if (!response.ok) {
         const body = await response.json().catch(() => null);
-
-        throw new Error(
-          body?.error || "Failed to update order status",
-        );
+        throw new Error(body?.error || "Failed to update order status");
       }
 
       toast.success(successMessage);
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Error updating order",
+        error instanceof Error ? error.message : "Error updating order",
       );
     } finally {
       setUpdating(null);
@@ -219,13 +220,15 @@ export function RealtimeOrdersTable() {
     }
   };
 
-  const handleStatusChange = async (
-    order: any,
-    newStatus: string,
-  ) => {
-    if (newStatus === order.status) {
-      return;
-    }
+  const openManualCancelDialog = (order: any) => {
+    setActiveOrder(order);
+    setActiveDialog("manual_cancel");
+    setDialogShortcut("");
+    setDialogReason("Cancelled by admin.");
+  };
+
+  const handleStatusChange = async (order: any, newStatus: string) => {
+    if (newStatus === order.status) return;
 
     if (order.status === "canceled_request") {
       toast.error("Cancel request must be reviewed by admin.");
@@ -237,11 +240,7 @@ export function RealtimeOrdersTable() {
       return;
     }
 
-    await patchOrder(
-      order.id,
-      { status: newStatus },
-      "Order status updated",
-    );
+    await patchOrder(order.id, { status: newStatus }, "Order status updated");
   };
 
   const openApproveDialog = (order: any) => {
@@ -258,40 +257,32 @@ export function RealtimeOrdersTable() {
     setDialogReason("Cancellation rejected by admin.");
   };
 
-  const openManualCancelDialog = (order: any) => {
-    setActiveOrder(order);
-    setActiveDialog("manual_cancel");
-    setDialogShortcut("");
-    setDialogReason("Cancelled by admin.");
-  };
-
   const confirmDialog = async () => {
-    if (!activeOrder || !activeDialog) {
-      return;
-    }
+    if (!activeOrder || !activeDialog) return;
 
     setProcessing(activeOrder.id);
 
-    if (activeDialog === "approve_request" || activeDialog === "manual_cancel") {
+    if (
+      activeDialog === "approve_request" ||
+      activeDialog === "manual_cancel"
+    ) {
       await patchOrder(
         activeOrder.id,
         {
           status: "cancelled",
-          cancel_reason:
-            dialogReason || "Cancelled by admin.",
+          cancel_reason: dialogReason || "Cancelled by admin.",
         },
-        activeDialog === "approve_request" ? "Cancellation request approved" : "Order cancelled",
+        activeDialog === "approve_request"
+          ? "Cancellation request approved"
+          : "Order cancelled",
       );
-
       return;
     }
 
     let originalStatus = "processing";
-
     try {
       if (activeOrder.cancel_reason) {
         const parsed = JSON.parse(activeOrder.cancel_reason);
-
         if (parsed?.from) {
           originalStatus = parsed.from;
         }
@@ -302,51 +293,10 @@ export function RealtimeOrdersTable() {
       activeOrder.id,
       {
         restore_status: originalStatus,
-        reject_reason:
-          dialogReason ||
-          "Cancellation rejected by admin.",
+        reject_reason: dialogReason || "Cancellation rejected by admin.",
       },
       "Cancellation request rejected",
     );
-  };
-
-  const handleDeleteOrder = async (orderId: string) => {
-    const confirmed = window.confirm(
-      "Delete this completed or cancelled order permanently?",
-    );
-
-    if (!confirmed) {
-      return;
-    }
-
-    try {
-      setDeleting(orderId);
-
-      const response = await fetch(
-        `/api/admin/orders/${orderId}`,
-        {
-          method: "DELETE",
-        },
-      );
-
-      if (!response.ok) {
-        const body = await response.json().catch(() => null);
-
-        throw new Error(
-          body?.error || "Failed to delete order",
-        );
-      }
-
-      toast.success("Order deleted");
-    } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Error deleting order",
-      );
-    } finally {
-      setDeleting(null);
-    }
   };
 
   const openDetailModal = async (order: any) => {
@@ -368,53 +318,266 @@ export function RealtimeOrdersTable() {
     window.print();
   };
 
-  const toggleSelectOrder = (orderId: string) => {
-    const newSelected = new Set(selectedForDelete);
-    if (newSelected.has(orderId)) {
-      newSelected.delete(orderId);
-    } else {
-      newSelected.add(orderId);
+  const columns = useMemo<ColumnDef<any>[]>(() => {
+    const baseCols: ColumnDef<any>[] = [
+      {
+        accessorKey: "order_number",
+        header: "Order ID",
+        cell: ({ row }) => {
+          const order = row.original;
+          return (
+            <div>
+              <div className="font-bold text-sm text-slate-800 leading-none">
+                {order.order_number || "N/A"}
+              </div>
+              <div className="font-mono text-[10px] font-medium text-slate-400 mt-1 leading-none">
+                #{order.id.slice(0, 8).toUpperCase()}
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "created_at",
+        header: "Date",
+        cell: ({ row }) => (
+          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+            {new Date(row.original.created_at).toLocaleDateString(undefined, {
+              year: "numeric",
+              month: "short",
+              day: "numeric",
+            })}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "status",
+        header: "Status",
+        cell: ({ row }) => {
+          const order = row.original;
+          return (
+            <Badge
+              className={`text-[9px] font-black uppercase tracking-wider rounded px-1.5 py-0.5 border shadow-none select-none inline-flex items-center ${
+                statusColors[order.status] || ""
+              }`}
+              variant="outline"
+            >
+              <span>{order.status.replace("_", " ")}</span>
+              <span className="ml-1.5 opacity-60 font-medium normal-case border-l pl-1.5 border-current">
+                {statusJapanese[order.status]}
+              </span>
+            </Badge>
+          );
+        },
+      },
+      {
+        accessorKey: "total_price",
+        header: "Total",
+        cell: ({ row }) => (
+          <span className="text-xs font-bold text-slate-800 font-mono">
+            {formatPrice(row.original.total_price)}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "notes",
+        enableSorting: false,
+        header: "Notes",
+        cell: ({ row }) => (
+          <span className="max-w-[200px] truncate block text-xs font-medium text-slate-400">
+            {row.original.notes || <span className="text-slate-200">{"\u2014"}</span>}
+          </span>
+        ),
+      },
+      {
+        id: "action",
+        enableSorting: false,
+        header: () => <span className="block text-right">Action</span>,
+        cell: ({ row }) => {
+          const order = row.original;
+          if (filterView === "archive") {
+            return (
+              <div className="text-right">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => openDetailModal(order)}
+                  className="border-slate-200 text-[10px] font-bold uppercase tracking-wider h-8 rounded-xl px-3 shadow-none hover:bg-slate-900 hover:text-white hover:border-slate-900 transition-all inline-flex items-center"
+                >
+                  View Details
+                </Button>
+              </div>
+            );
+          }
+
+          if (order.status === "canceled_request") {
+            return (
+              <div className="flex items-center justify-end gap-1.5">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => openDetailModal(order)}
+                  className="bg-slate-100 text-slate-700 hover:bg-slate-200 text-[10px] font-bold uppercase tracking-wider h-7 rounded-lg px-2.5 shadow-none transition-all inline-flex items-center"
+                >
+                  Review
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => openRejectDialog(order)}
+                  disabled={processing === order.id}
+                  className="border-slate-200 text-slate-500 text-[10px] font-bold uppercase tracking-wider h-7 rounded-lg px-2.5 shadow-none hover:bg-slate-50 transition-all inline-flex items-center"
+                >
+                  Reject
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={() => openApproveDialog(order)}
+                  disabled={processing === order.id}
+                  className="bg-red-600 text-white hover:bg-red-700 text-[10px] font-bold uppercase tracking-wider h-7 rounded-lg px-2.5 shadow-sm transition-all inline-flex items-center"
+                >
+                  Approve
+                </Button>
+              </div>
+            );
+          }
+
+          return (
+            <div className="flex items-center justify-end gap-2">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => openDetailModal(order)}
+                className="text-[10px] font-bold uppercase tracking-wider h-8 rounded-xl px-3 text-blue-600 hover:text-blue-700 hover:bg-blue-50/60 transition-all inline-flex items-center"
+              >
+                Details
+              </Button>
+              <Select
+                value={order.status}
+                onValueChange={(newStatus) => handleStatusChange(order, newStatus)}
+                disabled={
+                  updating === order.id ||
+                  ["delivered", "cancelled", "canceled_request"].includes(order.status)
+                }
+              >
+                <SelectTrigger className="w-32 h-8 text-[11px] font-bold uppercase tracking-wider rounded-xl border-slate-200 text-slate-700 focus:ring-1 focus:ring-slate-400 shadow-none inline-flex items-center justify-between">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-slate-200 shadow-lg">
+                  <SelectItem value="pending" className="text-xs rounded-lg font-medium text-slate-700 cursor-pointer">Pending</SelectItem>
+                  <SelectItem value="processing" className="text-xs rounded-lg font-medium text-slate-700 cursor-pointer">Processing</SelectItem>
+                  <SelectItem value="confirmed" className="text-xs rounded-lg font-medium text-slate-700 cursor-pointer">Confirmed</SelectItem>
+                  <SelectItem value="preparing" className="text-xs rounded-lg font-medium text-slate-700 cursor-pointer">Preparing</SelectItem>
+                  <SelectItem value="shipped" className="text-xs rounded-lg font-medium text-slate-700 cursor-pointer">Shipped</SelectItem>
+                  <SelectItem value="delivered" className="text-xs rounded-lg font-medium text-slate-700 cursor-pointer">Delivered</SelectItem>
+                  <SelectItem value="cancelled" className="text-xs rounded-lg font-bold text-red-600 focus:text-red-600 focus:bg-red-50 cursor-pointer">
+                    Cancel Order
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          );
+        },
+      },
+    ];
+
+    if (filterView === "archive") {
+      return [
+        {
+          id: "select",
+          enableSorting: false,
+          header: ({ table }) => (
+            <Checkbox
+              checked={
+                table.getIsAllPageRowsSelected() &&
+                table.getRowModel().rows.length > 0
+              }
+              onCheckedChange={(checked) =>
+                table.toggleAllPageRowsSelected(!!checked)
+              }
+              className="rounded-md border-slate-300 data-[state=checked]:bg-slate-900 data-[state=checked]:border-slate-900"
+            />
+          ),
+          cell: ({ row }) => (
+            <div className="flex items-center justify-center">
+              <Checkbox
+                checked={row.getIsSelected()}
+                onCheckedChange={(checked) => row.toggleSelected(!!checked)}
+                className="rounded-md border-slate-300 data-[state=checked]:bg-slate-900 data-[state=checked]:border-slate-900"
+              />
+            </div>
+          ),
+        },
+        ...baseCols,
+      ];
     }
-    setSelectedForDelete(newSelected);
-  };
+
+    return baseCols;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterView, updating, processing]);
+
+  const table = useReactTable({
+    data: filteredOrders,
+    columns,
+    getRowId: (row) => row.id,
+    enableRowSelection: filterView === "archive",
+    state: {
+      sorting,
+      rowSelection,
+    },
+    initialState: {
+      pagination: { pageSize: 15 },
+    },
+    onSortingChange: setSorting,
+    onRowSelectionChange: setRowSelection,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+  });
+
+  const selectedIds = Object.keys(rowSelection).filter((k) => rowSelection[k]);
 
   const handleBulkDelete = async () => {
-    if (selectedForDelete.size === 0) {
+    if (selectedIds.length === 0) {
       toast.error("Select orders to delete");
       return;
     }
 
     const confirmed = window.confirm(
-      `Delete ${selectedForDelete.size} order(s) permanently?`,
+      `Delete ${selectedIds.length} order(s) permanently?`,
     );
 
     if (!confirmed) return;
 
     try {
-      for (const orderId of selectedForDelete) {
+      for (const orderId of selectedIds) {
         await fetch(`/api/admin/orders/${orderId}`, {
           method: "DELETE",
         });
       }
-      toast.success(`${selectedForDelete.size} order(s) deleted`);
-      setSelectedForDelete(new Set());
-    } catch (error) {
+      toast.success(`${selectedIds.length} order(s) deleted`);
+      setRowSelection({});
+    } catch {
       toast.error("Failed to delete orders");
     }
   };
+
+  const pageCount = table.getPageCount();
+  const pageIndex = table.getState().pagination.pageIndex;
 
   return (
     <Card className="shadow-sm border-slate-200/60 rounded-2xl bg-white overflow-hidden select-none">
       <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 bg-slate-50/50 pb-3">
         <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
           {filterView === "archive" ? (
-            <>ARCHIVED ORDERS <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">アーカイブ注文</span></>
+            <>ARCHIVED ORDERS <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">{"\u30a2\u30fc\u30ab\u30a4\u30d6\u6ce8\u6587"}</span></>
           ) : (
-            <>LIVE ORDERS <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">ライブ注文状況</span></>
+            <>LIVE ORDERS <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">{"\u30e9\u30a4\u30d6\u6ce8\u6587\u72b6\u6cc1"}</span></>
           )}
         </CardTitle>
         <div className="flex gap-2 items-center">
-          {filterView === "archive" && selectedForDelete.size > 0 && (
+          {filterView === "archive" && selectedIds.length > 0 && (
             <Button
               variant="destructive"
               size="sm"
@@ -422,7 +585,7 @@ export function RealtimeOrdersTable() {
               className="text-[10px] font-bold uppercase tracking-wider h-8 rounded-xl px-3 transition-colors"
             >
               <Trash2 className="h-3.5 w-3.5 mr-1" />
-              Delete {selectedForDelete.size}
+              Delete {selectedIds.length}
             </Button>
           )}
           <div className="bg-slate-100 rounded-xl p-0.5 flex border border-slate-200/40">
@@ -431,7 +594,7 @@ export function RealtimeOrdersTable() {
               size="sm"
               onClick={() => {
                 setManualFilterView("all");
-                setSelectedForDelete(new Set());
+                setRowSelection({});
               }}
               disabled={!!query}
               className={`text-[10px] font-black uppercase tracking-wider h-7 px-3 rounded-lg transition-all ${
@@ -445,7 +608,7 @@ export function RealtimeOrdersTable() {
               size="sm"
               onClick={() => {
                 setManualFilterView("archive");
-                setSelectedForDelete(new Set());
+                setRowSelection({});
               }}
               disabled={!!query}
               className={`text-[10px] font-black uppercase tracking-wider h-7 px-3 rounded-lg transition-all ${
@@ -468,7 +631,7 @@ export function RealtimeOrdersTable() {
                 setManualFilterView(
                   ["delivered", "cancelled"].includes(matchedSearchOrder.status)
                     ? "archive"
-                    : "all"
+                    : "all",
                 );
               }
               setQuery(event.target.value);
@@ -484,30 +647,42 @@ export function RealtimeOrdersTable() {
         <div className="overflow-x-auto border-t border-slate-100">
           <Table>
             <TableHeader className="bg-slate-50/60 border-b border-slate-100">
-              <TableRow className="hover:bg-transparent border-none">
-                {filterView === "archive" && (
-                  <TableHead className="w-12 text-center h-11">
-                    <Checkbox
-                      checked={selectedForDelete.size === filteredOrders.length && filteredOrders.length > 0}
-                      onCheckedChange={(checked) => {
-                        if (checked) {
-                          const allIds = new Set(filteredOrders.map((o: any) => o.id));
-                          setSelectedForDelete(allIds);
-                        } else {
-                          setSelectedForDelete(new Set());
-                        }
-                      }}
-                      className="rounded-md border-slate-300 data-[state=checked]:bg-slate-900 data-[state=checked]:border-slate-900"
-                    />
-                  </TableHead>
-                )}
-                <TableHead className="font-bold text-[10px] uppercase tracking-wider text-slate-400 h-11 align-middle">Order ID</TableHead>
-                <TableHead className="font-bold text-[10px] uppercase tracking-wider text-slate-400 h-11 align-middle">Date</TableHead>
-                <TableHead className="font-bold text-[10px] uppercase tracking-wider text-slate-400 h-11 align-middle">Status</TableHead>
-                <TableHead className="font-bold text-[10px] uppercase tracking-wider text-slate-400 h-11 align-middle">Total</TableHead>
-                <TableHead className="font-bold text-[10px] uppercase tracking-wider text-slate-400 h-11 max-w-[200px] align-middle">Notes</TableHead>
-                <TableHead className="text-right font-bold text-[10px] uppercase tracking-wider text-slate-400 h-11 pr-5 align-middle">Action</TableHead>
-              </TableRow>
+              {table.getHeaderGroups().map((headerGroup) => (
+                <TableRow key={headerGroup.id} className="hover:bg-transparent border-none">
+                  {headerGroup.headers.map((header) => {
+                    const canSort = header.column.getCanSort();
+                    const isSelect = header.column.id === "select";
+                    const isAction = header.column.id === "action";
+                    return (
+                      <TableHead
+                        key={header.id}
+                        className={`font-bold text-[10px] uppercase tracking-wider text-slate-400 h-11 align-middle ${
+                          isSelect ? "w-12 text-center" : ""
+                        } ${isAction ? "text-right pr-5" : ""}`}
+                      >
+                        {header.isPlaceholder ? null : canSort ? (
+                          <button
+                            type="button"
+                            onClick={header.column.getToggleSortingHandler()}
+                            className="inline-flex items-center gap-1 hover:text-slate-800 transition-colors uppercase"
+                          >
+                            {flexRender(
+                              header.column.columnDef.header,
+                              header.getContext(),
+                            )}
+                            <ArrowUpDown className="h-3 w-3 opacity-60" />
+                          </button>
+                        ) : (
+                          flexRender(
+                            header.column.columnDef.header,
+                            header.getContext(),
+                          )
+                        )}
+                      </TableHead>
+                    );
+                  })}
+                </TableRow>
+              ))}
             </TableHeader>
 
             <TableBody>
@@ -532,142 +707,42 @@ export function RealtimeOrdersTable() {
                     <TableCell className="text-right pr-5 align-middle h-16"><Skeleton className="h-7 w-20 ml-auto rounded-xl" /></TableCell>
                   </TableRow>
                 ))
-              ) : filteredOrders.length > 0 ? (
-                filteredOrders.map((order: any) => (
-                  <TableRow key={order.id} className="border-b border-slate-50 hover:bg-slate-50/40 transition-colors">
-                    {filterView === "archive" && (
-                      <TableCell className="text-center align-middle h-16">
-                        <div className="flex items-center justify-center">
-                          <Checkbox
-                            checked={selectedForDelete.has(order.id)}
-                            onCheckedChange={() => toggleSelectOrder(order.id)}
-                            className="rounded-md border-slate-300 data-[state=checked]:bg-slate-900 data-[state=checked]:border-slate-900"
-                          />
-                        </div>
-                      </TableCell>
-                    )}
-                    <TableCell className="py-3 align-middle h-16">
-                      <div className="font-bold text-sm text-slate-800 leading-none">{order.order_number || "N/A"}</div>
-                      <div className="font-mono text-[10px] font-medium text-slate-400 mt-1 leading-none">#{order.id.slice(0, 8).toUpperCase()}</div>
-                    </TableCell>
-
-                    <TableCell className="text-xs font-semibold text-slate-500 uppercase tracking-wide align-middle h-16">
-                      {new Date(order.created_at).toLocaleDateString(undefined, { 
-                        year: 'numeric', month: 'short', day: 'numeric' 
-                      })}
-                    </TableCell>
-
-                    <TableCell className="align-middle h-16">
-                      <Badge
-                        className={`text-[9px] font-black uppercase tracking-wider rounded px-1.5 py-0.5 border shadow-none select-none inline-flex items-center ${statusColors[order.status] || ""}`}
-                        variant="outline"
-                      >
-                        <span>{order.status.replace("_", " ")}</span>
-                        <span className="ml-1.5 opacity-60 font-medium normal-case border-l pl-1.5 border-current">
-                          {statusJapanese[order.status]}
-                        </span>
-                      </Badge>
-                    </TableCell>
-
-                    <TableCell className="text-xs font-bold text-slate-800 font-mono align-middle h-16">
-                      {formatPrice(order.total_price)}
-                    </TableCell>
-
-                    <TableCell className="max-w-[200px] truncate text-xs font-medium text-slate-400 align-middle h-16">
-                      {order.notes || <span className="text-slate-200">—</span>}
-                    </TableCell>
-
-                    <TableCell className="text-right pr-5 align-middle h-16">
-                      {filterView === "archive" ? (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => openDetailModal(order)}
-                          className="border-slate-200 text-[10px] font-bold uppercase tracking-wider h-8 rounded-xl px-3 shadow-none hover:bg-slate-900 hover:text-white hover:border-slate-900 transition-all inline-flex items-center"
+              ) : table.getRowModel().rows.length > 0 ? (
+                table.getRowModel().rows.map((row) => (
+                  <TableRow key={row.id} className="border-b border-slate-50 hover:bg-slate-50/40 transition-colors">
+                    {row.getVisibleCells().map((cell) => {
+                      const isSelect = cell.column.id === "select";
+                      const isAction = cell.column.id === "action";
+                      return (
+                        <TableCell
+                          key={cell.id}
+                          className={`align-middle h-16 ${isSelect ? "text-center" : ""} ${
+                            isAction ? "text-right pr-5" : ""
+                          }`}
                         >
-                          View Details
-                        </Button>
-                      ) : order.status === "canceled_request" ? (
-                        <div className="flex items-center justify-end gap-1.5">
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            onClick={() => openDetailModal(order)}
-                            className="bg-slate-100 text-slate-700 hover:bg-slate-200 text-[10px] font-bold uppercase tracking-wider h-7 rounded-lg px-2.5 shadow-none transition-all inline-flex items-center"
-                          >
-                            Review
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => openRejectDialog(order)}
-                            disabled={processing === order.id}
-                            className="border-slate-200 text-slate-500 text-[10px] font-bold uppercase tracking-wider h-7 rounded-lg px-2.5 shadow-none hover:bg-slate-50 transition-all inline-flex items-center"
-                          >
-                            Reject
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="destructive"
-                            onClick={() => openApproveDialog(order)}
-                            disabled={processing === order.id}
-                            className="bg-red-600 text-white hover:bg-red-700 text-[10px] font-bold uppercase tracking-wider h-7 rounded-lg px-2.5 shadow-sm transition-all inline-flex items-center"
-                          >
-                            Approve
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="flex items-center justify-end gap-2">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => openDetailModal(order)}
-                            className="text-[10px] font-bold uppercase tracking-wider h-8 rounded-xl px-3 text-blue-600 hover:text-blue-700 hover:bg-blue-50/60 transition-all inline-flex items-center"
-                          >
-                            Details
-                          </Button>
-                          <Select
-                            value={order.status}
-                            onValueChange={(newStatus) => handleStatusChange(order, newStatus)}
-                            disabled={
-                              updating === order.id ||
-                              ["delivered", "cancelled", "canceled_request"].includes(order.status)
-                            }
-                          >
-                            <SelectTrigger className="w-32 h-8 text-[11px] font-bold uppercase tracking-wider rounded-xl border-slate-200 text-slate-700 focus:ring-1 focus:ring-slate-400 shadow-none inline-flex items-center justify-between">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent className="rounded-xl border-slate-200 shadow-lg">
-                              <SelectItem value="pending" className="text-xs rounded-lg font-medium text-slate-700 cursor-pointer">Pending</SelectItem>
-                              <SelectItem value="processing" className="text-xs rounded-lg font-medium text-slate-700 cursor-pointer">Processing</SelectItem>
-                              <SelectItem value="confirmed" className="text-xs rounded-lg font-medium text-slate-700 cursor-pointer">Confirmed</SelectItem>
-                              <SelectItem value="preparing" className="text-xs rounded-lg font-medium text-slate-700 cursor-pointer">Preparing</SelectItem>
-                              <SelectItem value="shipped" className="text-xs rounded-lg font-medium text-slate-700 cursor-pointer">Shipped</SelectItem>
-                              <SelectItem value="delivered" className="text-xs rounded-lg font-medium text-slate-700 cursor-pointer">Delivered</SelectItem>
-                              <SelectItem value="cancelled" className="text-xs rounded-lg font-bold text-red-600 focus:text-red-600 focus:bg-red-50 cursor-pointer">
-                                Cancel Order
-                              </SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      )}
-                    </TableCell>
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext(),
+                          )}
+                        </TableCell>
+                      );
+                    })}
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
                   <TableCell
-                    colSpan={7}
+                    colSpan={table.getVisibleLeafColumns().length}
                     className="py-10 text-center bg-slate-50/10 align-middle"
                   >
                     <div className="max-w-md mx-auto">
                       <EmptyAccentCard
                         icon={<ShoppingBag className="h-5 w-5" />}
                         title="No Orders Found"
-                        japaneseTitle="注文データなし"
-                        japaneseSubtitle="該当する注文が見つかりません"
+                        japaneseTitle={"\u6ce8\u6587\u30c7\u30fc\u30bf\u306a\u3057"}
+                        japaneseSubtitle={"\u8a72\u5f53\u3059\u308b\u6ce8\u6587\u304c\u898b\u3064\u304b\u308a\u307e\u305b\u3093"}
                         description="There are no orders matching the current view or filter."
-                        kanjiWatermark="注"
+                        kanjiWatermark={"\u6ce8"}
                         compact
                       />
                     </div>
@@ -677,6 +752,38 @@ export function RealtimeOrdersTable() {
             </TableBody>
           </Table>
         </div>
+
+        {pageCount > 1 && (
+          <div className="flex items-center justify-between p-4 border-t border-slate-100 bg-slate-50/30">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Showing page{" "}
+              <span className="text-slate-900 font-black font-mono">{pageIndex + 1}</span>{" "}
+              of <span className="text-slate-900 font-black font-mono">{pageCount}</span>
+            </p>
+            <div className="flex gap-1.5">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => table.previousPage()}
+                disabled={!table.getCanPreviousPage()}
+                className="h-8 px-2.5 rounded-xl border-slate-200 shadow-none text-[10px] font-bold uppercase tracking-wider text-slate-500 hover:bg-white transition-all disabled:opacity-40"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Previous
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => table.nextPage()}
+                disabled={!table.getCanNextPage()}
+                className="h-8 px-2.5 rounded-xl border-slate-200 shadow-none text-[10px] font-bold uppercase tracking-wider text-slate-500 hover:bg-white transition-all disabled:opacity-40"
+              >
+                Next
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* Modal Dialogs for Actions */}
         <AlertDialog
@@ -695,7 +802,7 @@ export function RealtimeOrdersTable() {
               <>
                 <AlertDialogHeader>
                   <AlertDialogTitle className="text-base font-black text-slate-900 tracking-tight flex items-center uppercase">
-                    APPROVE CANCEL REQUEST <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">キャンセル承認</span>
+                    APPROVE CANCEL REQUEST <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">{"\u30ad\u30e3\u30f3\u30bb\u30eb\u627f\u8a8d"}</span>
                   </AlertDialogTitle>
                   <AlertDialogDescription className="text-slate-400 text-xs font-medium">Review customer cancellation request parameters</AlertDialogDescription>
                 </AlertDialogHeader>
@@ -708,7 +815,7 @@ export function RealtimeOrdersTable() {
                     <div className="flex justify-between text-xs font-semibold border-t border-slate-100 pt-2">
                       <span className="text-slate-400 uppercase tracking-wider">Customer Reason:</span>
                       <span className="font-medium text-right max-w-[200px] text-red-600 normal-case">
-                        {getCancelReasonText(activeOrder?.cancel_reason) || "—"}
+                        {getCancelReasonText(activeOrder?.cancel_reason) || "\u2014"}
                       </span>
                     </div>
                   </div>
@@ -729,7 +836,7 @@ export function RealtimeOrdersTable() {
               <>
                 <AlertDialogHeader>
                   <AlertDialogTitle className="text-base font-black text-slate-900 tracking-tight flex items-center uppercase">
-                    REJECT CANCEL REQUEST <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">キャンセル拒否</span>
+                    REJECT CANCEL REQUEST <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">{"\u30ad\u30e3\u30f3\u30bb\u30eb\u62d2\u5426"}</span>
                   </AlertDialogTitle>
                   <AlertDialogDescription className="text-slate-400 text-xs font-medium">Provide a reason for rejecting the cancellation</AlertDialogDescription>
                 </AlertDialogHeader>
@@ -745,8 +852,8 @@ export function RealtimeOrdersTable() {
                           setDialogReason(shortcut);
                         }}
                         className={`text-xs justify-start h-auto py-2.5 px-3.5 rounded-xl transition-all border ${
-                          dialogShortcut === shortcut 
-                            ? "bg-slate-950 text-white border-slate-950" 
+                          dialogShortcut === shortcut
+                            ? "bg-slate-950 text-white border-slate-950"
                             : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
                         }`}
                       >
@@ -766,7 +873,7 @@ export function RealtimeOrdersTable() {
               <>
                 <AlertDialogHeader>
                   <AlertDialogTitle className="text-base font-black text-slate-900 tracking-tight flex items-center uppercase">
-                    CANCEL ORDER MANUALLY <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">注文強制取消</span>
+                    CANCEL ORDER MANUALLY <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">{"\u6ce8\u6587\u5f37\u5236\u53d6\u6d88"}</span>
                   </AlertDialogTitle>
                   <AlertDialogDescription className="text-slate-400 text-xs font-medium">Select a reason to cancel this order as an admin.</AlertDialogDescription>
                 </AlertDialogHeader>
@@ -782,8 +889,8 @@ export function RealtimeOrdersTable() {
                           setDialogReason(shortcut);
                         }}
                         className={`text-xs justify-start h-auto py-2.5 px-3.5 rounded-xl transition-all border ${
-                          dialogShortcut === shortcut 
-                            ? "bg-slate-100 text-slate-900 border-slate-200 font-bold" 
+                          dialogShortcut === shortcut
+                            ? "bg-slate-100 text-slate-900 border-slate-200 font-bold"
                             : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
                         }`}
                       >
@@ -806,14 +913,14 @@ export function RealtimeOrdersTable() {
         {/* DETAIL ORDER MODAL */}
         {detailOrder && (
           <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 sm:p-6 print:p-0 print:bg-white backdrop-blur-sm select-none">
-            <Card 
-              id="print-section" 
+            <Card
+              id="print-section"
               className="w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-white shadow-2xl border border-slate-100 rounded-2xl flex flex-col relative print:max-h-none print:shadow-none print:w-full print:m-0 print:overflow-visible"
             >
               <div className="flex items-center justify-between sticky top-0 bg-white border-b border-slate-100 px-6 py-3.5 z-10 no-print">
                 <div>
                   <h2 className="text-xs font-black text-slate-900 tracking-tight uppercase flex items-center">
-                    ORDER DETAILS <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">注文明細情報</span>
+                    ORDER DETAILS <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">{"\u6ce8\u6587\u660e\u7d30\u60c5\u5831"}</span>
                   </h2>
                   <p className="text-[10px] font-mono font-medium text-slate-400 mt-0.5">ID: {detailOrder.id.toUpperCase()}</p>
                 </div>
@@ -842,8 +949,8 @@ export function RealtimeOrdersTable() {
                     <div>
                       <h1 className="text-2xl font-black text-slate-900 tracking-tight font-mono">ORDER #{detailOrder.order_number || "N/A"}</h1>
                       <p className="text-xs font-medium text-slate-400 mt-1 uppercase tracking-wide">
-                        {new Date(detailOrder.created_at).toLocaleString('en-US', {
-                          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute:'2-digit'
+                        {new Date(detailOrder.created_at).toLocaleString("en-US", {
+                          weekday: "long", year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit",
                         })}
                       </p>
                     </div>
@@ -892,7 +999,7 @@ export function RealtimeOrdersTable() {
                   </div>
 
                   {detailOrder.notes && (
-                    <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+                    <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mt-4">
                       <h3 className="text-[10px] font-black text-amber-700 uppercase tracking-wider mb-2 flex items-center gap-2">
                         <span className="w-2 h-2 bg-amber-500 rounded-full"></span>
                         Order Notes
@@ -946,7 +1053,7 @@ export function RealtimeOrdersTable() {
                   <div className="w-full max-w-xs space-y-2 text-xs font-semibold">
                     <div className="flex justify-between text-slate-400 uppercase tracking-wider text-[10px]">
                       <span>Payment Method</span>
-                      <span className="capitalize font-bold text-slate-700">{detailOrder.payment_method || "—"}</span>
+                      <span className="capitalize font-bold text-slate-700">{detailOrder.payment_method || "\u2014"}</span>
                     </div>
                     <div className="flex justify-between items-center border-t-2 border-slate-900 pt-3 mt-3">
                       <span className="text-xs font-black uppercase tracking-wider text-slate-800">Total Amount</span>
@@ -961,7 +1068,7 @@ export function RealtimeOrdersTable() {
                     <p className="text-xs font-bold text-red-600 normal-case">{getCancelReasonText(detailOrder.cancel_reason)}</p>
                   </div>
                 )}
-                
+
                 {detailOrder.invoice_url && (
                   <div className="mt-4 text-center no-print pt-2">
                     <a

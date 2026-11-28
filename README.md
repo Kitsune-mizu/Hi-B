@@ -33,18 +33,21 @@ Hikaru Bouken (光る冒険) diterjemahkan sebagai "Petualangan yang Bersinar" d
 | Kategori | Teknologi | Deskripsi |
 | :--- | :--- | :--- |
 | **Frontend** | Next.js 16 | Framework React dengan App Router |
-| | React 19.2 | Pustaka UI Utama |
+| | React 19.2 | Pustaka UI utama |
 | | Tailwind CSS 4 | Penataan berbasis utilitas |
-| | ShadCN UI | Koleksi komponen UI berkualitas tinggi |
+| | ShadCN UI (Radix UI) | Koleksi komponen UI aksesibel dan modular |
 | | TypeScript | Pengembangan berbasis tipe data aman |
+| | Motion (`motion/react`) | Animasi transisi dan interaksi UI |
+| | TanStack Table | Tabel data admin (sorting, filtering, pagination) |
+| | Recharts | Visualisasi grafik pada dashboard analytics |
+| **Formulir & Validasi** | React Hook Form | Manajemen state formulir performa tinggi (`@hookform/resolvers`) |
+| | Zod | Validasi skema client & server (`lib/validations/`, `lib/env/`) |
 | **Backend** | API Routes | Titik akhir RESTful melalui Next.js |
-| | Server Actions | Mutasi data dan pengiriman formulir aman |
-| | Middleware | Manajemen sesi dan proteksi otentikasi |
-| **Database** | Supabase | Database PostgreSQL & Backend-as-a-Service |
-| | Supabase Auth | Otentikasi Email dan Kata Sandi |
-| | RLS | Row Level Security untuk kontrol akses data |
-| **Peralatan** | Sonner & Lucide | Notifikasi toast dan sistem ikonografi |
-| | Zod | Validasi skema dan formulir |
+| | Server Actions | Mutasi data dan pengiriman formulir aman (`app/actions/`) |
+| | Proxy (`proxy.ts`) | Manajemen sesi dan proteksi otentikasi rute |
+| **Database** | Supabase | Database PostgreSQL, Auth, RLS, dan Realtime (tanpa TanStack Query; data menggunakan Server Components, Server Actions, dan Supabase Realtime) |
+| **Peralatan** | Sonner & Lucide | Notifikasi toast dan sistem ikonografi (`lucide-react`) |
+| | Lenis | Smooth scrolling |
 
 ---
 
@@ -65,7 +68,8 @@ Sistem desain menggunakan kontras tinggi dan warna aksen yang berani untuk meman
 
 ### Komponen UI
 - Tata letak produk berbasis kartu dan sistem grid.
-- Animasi transisi dan efek hover yang halus.
+- Animasi transisi dan efek hover yang halus dengan `motion/react`.
+- Tabel data admin interaktif dengan `@tanstack/react-table` dan grafik analytics dengan `recharts`.
 - Sistem notifikasi real-time untuk umpan balik pengguna.
 
 ---
@@ -74,9 +78,13 @@ Sistem desain menggunakan kontras tinggi dan warna aksen yang berani untuk meman
 
 ```text
 HIKARU-BOUKEN
- ┣ app          # Next.js App Router (Halaman, Layout, API Routes)
- ┣ components   # Komponen UI (ShadCN dan Custom UI)
- ┣ actions      # Server Actions untuk mutasi database
- ┣ lib          # Utilitas, Skema Zod, Tipe Data, Konfigurasi
- ┣ scripts      # Migrasi database dan data awal (seed)
- ┗ middleware.ts # Middleware untuk Otentikasi dan Routing
+ ┣ app          # Next.js App Router (Halaman, Layout, API Routes, Server Actions)
+ ┣ components   # Komponen UI (ShadCN, Home, Products, Checkout, Account, Admin)
+ ┣ contexts     # React Context (Auth, Cart, Wishlist, dsb.)
+ ┣ hooks        # Custom React Hooks (termasuk Supabase Realtime)
+ ┣ lib          # Utilitas, Skema Zod (validations), Tipe Database, Konfigurasi Env
+ ┣ script       # Canonical database SQL baseline (script/database/)
+ ┣ supabase     # Konfigurasi Supabase CLI, seed lokal, dan riwayat migration
+ ┣ tests        # Regression tests (kompatibilitas database, checkout, keamanan, error)
+ ┗ proxy.ts     # Proxy/Middleware untuk otentikasi dan routing
+```

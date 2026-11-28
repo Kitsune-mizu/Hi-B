@@ -1,7 +1,8 @@
-﻿"use server";
+"use server";
 
 import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
 import { revalidatePath } from "next/cache";
+import { updateProfilePayloadSchema, validateWithSchema } from "@/lib/validations";
 
 interface UpdateProfileParams {
   name: string;
@@ -27,25 +28,31 @@ export async function updateProfileAction(params: UpdateProfileParams) {
     };
   }
 
+  const validated = validateWithSchema(updateProfilePayloadSchema, params);
+  if (!validated.success) {
+    return { error: validated.error };
+  }
+
   const { supabase, user } = auth;
+  const clean = validated.data;
 
   const profileData = {
-    name: params.name?.trim() || null,
-    phone: params.phone?.trim() || null,
-    address: params.address?.trim() || null,
-    country: params.country?.trim() || null,
-    province: params.province?.trim() || null,
-    city: params.city?.trim() || null,
-    district: params.district?.trim() || null,
-    subdistrict: params.subdistrict?.trim() || null,
-    street: params.street?.trim() || null,
+    name: clean.name || null,
+    phone: clean.phone || null,
+    address: clean.address || null,
+    country: clean.country || null,
+    province: clean.province || null,
+    city: clean.city || null,
+    district: clean.district || null,
+    subdistrict: clean.subdistrict || null,
+    street: clean.street || null,
   };
 
   const { error } = await supabase
     .from("users")
     .update({
       ...profileData,
-      postal_code: params.postalCode?.trim() || null,
+      postal_code: clean.postalCode || null,
     })
     .eq("id", user.id);
 
