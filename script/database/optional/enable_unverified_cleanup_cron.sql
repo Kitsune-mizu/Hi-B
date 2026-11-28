@@ -4,7 +4,7 @@
 DO $check$
 BEGIN
   IF to_regprocedure('private.cleanup_expired_unverified_users()') IS NULL THEN
-    RAISE EXCEPTION 'Run 06_cron_automation.sql first.';
+    RAISE EXCEPTION 'Run optional/cleanup_unverified_functions.sql first.';
   END IF;
 END;
 $check$;

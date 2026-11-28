@@ -1,98 +1,78 @@
-# Hikaru Bouken (Hibi) – Canonical Database Baseline
+# Hibi - Database SQL Scripts
 
-Folder `script/database/` adalah **sumber utama (canonical baseline)** untuk membangun database Hibi baru dari nol secara manual (misalnya melalui Supabase SQL Editor atau psql).
+`supabase/migrations/` adalah **sumber riwayat schema untuk deployment**. Migration bertimestamp yang sudah diterapkan ke Production tidak boleh dihapus, digabung, diganti nama, atau diedit.
 
-Seluruh skrip dalam folder ini telah diaudit dan diselaraskan secara penuh dengan:
-- Kebutuhan kode aplikasi Hibi aktif (`app/`, `components/`, `lib/`, `hooks/`, `contexts/`).
-- Kontrak tipe TypeScript di `lib/database-types.ts`.
-- Migrasi Supabase CLI di `supabase/migrations/`.
-- Seluruh rangkaian pengujian di `tests/`.
+Folder ini berisi SQL pendukung untuk bootstrap manual dan operasi khusus. File baseline harus ditinjau dan diselaraskan setiap kali migration mengubah schema, fungsi, policy, atau publication. Jalankan pengujian parity sebelum menganggap baseline manual identik dengan migration terbaru.
 
----
+## 1. Baseline manual - urutan wajib
 
-## 1. Urutan Eksekusi Baseline Utama (Wajib)
+Gunakan urutan berikut hanya untuk membangun database baru secara manual. Jangan jalankan ulang seluruh baseline pada Production yang sudah berjalan.
 
-Jalankan file SQL berikut secara berurutan saat membangun database baru dari nol:
+| Urutan | File | Tanggung jawab |
+|---:|---|---|
+| 1 | `01_schema_indexes.sql` | Extensions/schema pendukung, tabel aktif, constraints, generated columns, dan indeks. |
+| 2 | `02_functions_triggers.sql` | Fungsi helper, validasi, provisioning, timestamps, trigger, serta view `saved_payment_methods`. |
+| 3 | `03_rls_grants.sql` | Default-deny, RLS, grants, policy, schema usage, PostgREST cache, dan publication Realtime untuk `orders` serta `notifications`. |
+| 4 | `04_atomic_checkout.sql` | RPC checkout atomik, idempotensi, serialisasi keranjang, pembatalan pesanan, dan pemulihan stok. |
 
-| Urutan | File | Fungsi Utama | Keterangan |
-|:---:|---|---|---|
-| **1** | `01_schema_indexes.sql` | Extensions, schemas (`private`, `private_admin`), seluruh tabel, kolom terstruktur, generated columns, dan indeks. | Mendefinisikan tabel `users`, `products`, `categories`, `orders`, `order_items`, `cart`, `wishlist`, `user_profile_entries`, `reviews`, `coupons`, `coupon_usage`, `shipping_methods`, `payment_methods`, `notifications`, `notification_settings`, `login_history`, `password_history`, `auth_logs`, `verification_logs`, `user_sessions`, `admin_audit_log`, `audit_logs`. |
-| **2** | `02_functions_triggers.sql` | Fungsi helper, validator, timestamps (`set_updated_at`), role guard (`guard_user_role`), provisioning (`provision_user`), view `saved_payment_methods`, dan write trigger view. | Semua fungsi `SECURITY DEFINER` menggunakan `set search_path = pg_catalog, pg_temp`. View `saved_payment_methods` menggunakan `security_invoker = true` dan trigger `INSTEAD OF` untuk menulis ke tabel `payment_methods`. |
-| **3** | `03_rls_grants.sql` | Default deny, enable RLS di seluruh tabel, kebijakan akses baris (RLS), dan GRANT dengan prinsip least privilege. | Hak akses customer pada `payment_methods` dibatasi ke kolom aman dan view. Hak tulis langsung pesanan (`orders`, `order_items`) oleh customer ditutup; order hanya bisa dibuat via atomic checkout RPC. User biasa tidak dapat menaikkan role menjadi `admin`. |
-| **4** | `04_realtime_publication.sql` | Publikasi Realtime Supabase (`supabase_realtime`) secara aditif. | Hanya mendaftarkan tabel yang benar-benar memiliki subscription aktif di aplikasi (`orders` dan `notifications`), tanpa membebani WAL replication. |
-| **5** | `05_atomic_checkout.sql` | Transaksi checkout atomik dan idempotensi pesanan (`create_order_from_cart`), pembatalan pesanan (`request_order_cancellation`), serialisasi cart (`serialize_cart_user_writes`), dan pemulihan stok tepat satu kali (`restore_order_stock_on_cancellation`). | Mencegah overselling dengan row locking (`FOR UPDATE`), memvalidasi harga dan stok di database, serta menjamin idempotensi pesanan via `checkout_idempotency_key`. |
-| **6** | `06_cron_automation.sql` | Definisi fungsi cleanup akun belum terverifikasi. | Hanya mendefinisikan fungsi cleanup dan deduplikasi cron. Tidak memasang extension atau jadwal otomatis. Aktivasi memerlukan skrip opt-in dan persetujuan eksplisit. |
+Konfigurasi publication Realtime digabung ke `03_rls_grants.sql`; checkout atomik menjadi langkah keempat.
 
----
+## 2. Tabel aktif yang menjadi target baseline
 
-## 2. File Opsional (`optional/`)
+- `users`
+- `products`
+- `orders`
+- `order_items`
+- `cart`
+- `wishlist`
+- `user_profile_entries`
+- `reviews`
+- `payment_methods`
+- `notifications`
+- `notification_settings`
+- `login_history`
+- `password_history`
+- `auth_logs`
+- `admin_audit_log`
 
-File dalam subfolder `optional/` **tidak wajib** dijalankan untuk operasional aplikasi, melainkan digunakan untuk inisialisasi lingkungan khusus:
+View `saved_payment_methods` bukan tabel terpisah; view itu memediasi akses ke `payment_methods`.
 
-| File | Kapan Digunakan |
+Tabel berikut sudah dikeluarkan dari schema aktif oleh migration `20261128002422_remove_unused_database_tables.sql` dan tidak boleh dibuat kembali di baseline: `categories`, `coupons`, `coupon_usage`, `shipping_methods`, `user_sessions`, `verification_logs`, dan `audit_logs`.
+
+## 3. File opsional - jangan dijalankan sebagai bootstrap wajib
+
+| File | Fungsi / batasan |
 |---|---|
-| `optional/provision_admin.sql` | Digunakan untuk mengangkat user Auth tertentu menjadi administrator pada lingkungan production. Edit variabel `v_email` dan `v_name` sebelum dieksekusi oleh `service_role`. |
-| `optional/seed_development.sql` | Digunakan untuk mengisi atau menyinkronkan akun pengujian pada lingkungan lokal/development/staging/QA. Dilengkapi guard ketat (`app.seed_environment`) agar tidak dapat dieksekusi di database non-testing. |
-| `optional/enable_unverified_cleanup_cron.sql` | Hanya dijalankan manual setelah persetujuan eksplisit atas kebijakan keamanan, retensi, dan penghapusan akun. Mengaktifkan pg_cron untuk cleanup setiap lima menit. Bersifat destruktif. |
+| `optional/provision_admin.sql` | Operasi provisioning admin secara manual. Jalankan hanya setelah membuat akun Auth dan meninjau nilai email/nama. Memerlukan hak operator tepercaya. |
+| `optional/seed_development.sql` | Akun/fixture pengujian untuk lokal, staging, atau QA. Jangan jalankan di Production. |
+| `optional/cleanup_unverified_functions.sql` | Mendefinisikan helper cleanup akun belum terverifikasi; tidak memasang scheduler. Tidak diperlukan untuk fitur aplikasi normal. |
+| `optional/enable_unverified_cleanup_cron.sql` | Mengaktifkan pg_cron untuk penghapusan akun belum terverifikasi setiap lima menit. Destruktif; jangan aktifkan tanpa persetujuan retention policy. Jalankan helper cleanup terlebih dahulu. |
 
----
+## 4. File maintenance - sangat destruktif
 
-## 3. Skrip Pemeliharaan Destruktif (`maintenance/`)
+| File | Fungsi / batasan |
+|---|---|
+| `maintenance/00_reset_pg_cron.sql` | Menghapus job cron khusus Hibi dan helper terkait. Bukan bagian bootstrap. |
+| `maintenance/01_reset_public_and_auth.sql` | Menghapus seluruh objek schema `public` dan seluruh user Auth. Hanya untuk lingkungan lokal/disposable setelah backup; jangan jalankan di Production. |
 
-> [!CAUTION]
-> Skrip di folder `maintenance/` bersifat **manual dan destruktif**. File-file ini **TIDAK PERNAH** dijalankan otomatis oleh baseline. Jalankan hanya jika Anda secara sengaja ingin mereset database lokal/disposable. Jangan jalankan di database production!
+Jangan menghapus file maintenance hanya karena tidak dipanggil aplikasi. Keduanya merupakan alat operator manual, bukan runtime feature.
 
-| File | Cakupan & Tindakan | Batasan Keamanan |
-|---|---|---|
-| `maintenance/00_reset_pg_cron.sql` | Menghentikan dan menghapus (unschedule) jadwal cron job Hibi (`cleanup-unverified-users`, `hibi_cleanup_unverified_users`) serta menghapus fungsi cleanup terkait. | **Hanya menghapus job Hibi.** Tidak menghapus cron job milik aplikasi lain. **Tidak melepas extension `pg_cron`** managed Supabase. |
-| `maintenance/01_reset_public_and_auth.sql` | Mereset schema `public` (`DROP SCHEMA public CASCADE; CREATE SCHEMA public;`) dan mengosongkan seluruh data user `auth.users CASCADE`. | **Hanya mereset schema `public` dan user Auth.** Tidak mereset Storage buckets, Edge Functions, environment secrets, konfigurasi provider Auth, atau extension managed Supabase. |
+## 5. Pemeriksaan dan sinkronisasi
 
----
-
-## 4. Mekanisme Cron Cleanup Akun Belum Verifikasi
-
-**Kebijakan default: cron cleanup tidak aktif.** Baseline utama tidak menjadwalkan penghapusan akun secara otomatis.
-
-1. **Definisi fungsi:** `06_cron_automation.sql` menyediakan fungsi cleanup dan helper deduplikasi jadwal, tetapi tidak membuat extension `pg_cron` atau menjalankan `cron.schedule()`.
-2. **Kriteria cleanup jika diaktifkan:**
-   - `au.email_confirmed_at IS NULL`.
-   - `au.created_at < now() - interval '5 minutes'`.
-   - Akun dengan `public.users.role = 'admin'` dikecualikan.
-3. **Dampak:** fungsi menghapus langsung dari `auth.users`; foreign key cascade dapat menghapus profil dan data terkait.
-4. **Keamanan:** fungsi menggunakan `SECURITY DEFINER`, `SET search_path = pg_catalog, pg_temp`, dan tidak mencatat email atau kredensial ke log publik.
-5. **Aktivasi opt-in:** hanya melalui `optional/enable_unverified_cleanup_cron.sql`, dijalankan manual oleh database owner tepercaya setelah persetujuan eksplisit atas kebijakan keamanan, retensi, dan penghapusan akun. Skrip tersebut menjadwalkan cleanup setiap lima menit.
-6. **API endpoint:** `app/api/cron/cleanup-unverified/route.ts` tetap merupakan endpoint terpisah yang dilindungi `CRON_SECRET`; endpoint ini tidak mengaktifkan recurring scheduler.
-
-> **PERINGATAN:** Jangan menjalankan skrip opt-in sebelum kebijakan retensi lima menit disetujui. Penghapusan akun bersifat destruktif.
-
----
-## 5. Hubungan Baseline Manual dan Supabase CLI (`supabase/migrations/`)
-
-- **`script/database/` (Canonical Baseline):** sumber rujukan untuk membangun skema database Hibi secara manual. File cron hanya mendefinisikan helper; scheduler tetap nonaktif secara default.
-- **`supabase/migrations/` (Supabase CLI):** rangkaian 19 migration bertanggal yang membangun dan menyelaraskan skema secara bertahap.
-- **Hasil replay:** seluruh 19 migration telah berhasil dijalankan berurutan pada database uji terisolasi dengan bootstrap Auth minimum. Signature kolom, constraints, policies, triggers, dan views cocok dengan database baseline yang dibandingkan.
-- **Perbedaan yang disengaja:** beberapa helper/alias legacy dan fungsi cron tidak dibuat oleh migration chain. Dua indeks tambahan pada database baseline lokal tidak tercantum dalam sumber SQL dan tidak dimasukkan ke migration. Scheduler cron tidak diaktifkan.
-- **Batas pengujian:** replay tersebut membuktikan migration dapat dieksekusi pada lingkungan uji dengan prasyarat Supabase Auth minimum; bukan pengganti pengujian penuh seluruh layanan Supabase atau pencatatan riwayat migration deployment.
-
----
-## 6. Cara Menjalankan Uji Validasi
-
-Untuk menjalankan seluruh rangkaian pengujian kompatibilitas database, aturan checkout, dan regresi keamanan:
+Dari root project:
 
 ```powershell
-# Jalankan test suite terintegrasi
+npx supabase migration list --remote
+npx supabase db push --dry-run --remote
 npm test
-
-# Atau jalankan via tsx secara eksplisit
-npx tsx --test tests/database-rebuild-compatibility.test.ts tests/order-checkout-regressions.test.ts tests/security-regressions.test.ts
-
-# Jalankan type checking TypeScript
-npx tsc --noEmit
+npm run lint
+npm run build
 ```
 
----
+Jika Docker Desktop tersedia, pemeriksaan schema parity tambahan dapat dilakukan dengan:
 
-## 7. Batasan Validasi yang Belum Diverifikasi
+```powershell
+npx supabase db diff --from migrations --to remote --schema public,private,private_admin
+```
 
-1. **Database Remote Tidak Diakses:** Seluruh pengujian dalam audit ini dilakukan secara lokal melalui static code/AST analysis, regex assertions, dan TypeScript type-checking. Database remote/production tidak disentuh sama sekali sesuai Aturan Keselamatan Wajib.
-2. **Eksekusi SQL Nyata:** Jika ingin memvalidasi eksekusi langsung ke PostgreSQL, gunakan instance PostgreSQL/Supabase lokal yang benar-benar terisolasi dan disposable.
+Perintah diff hanya membandingkan schema dan tidak menerapkan hasilnya. Tinjau output jika ada perbedaan. Jangan memakai `supabase migration squash` pada riwayat Production yang sudah diterapkan sebagai cara mengurangi jumlah file.

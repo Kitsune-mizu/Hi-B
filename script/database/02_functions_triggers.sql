@@ -10,7 +10,7 @@
 --   • public.provision_user() added; required by app via .rpc().
 --   • saved_payment_methods view + write trigger added.
 --   • Per-table updated_at triggers created matching migration patterns.
---   • Atomic checkout is cleanly isolated in 05_atomic_checkout.sql.
+--   • Atomic checkout is cleanly isolated in 04_atomic_checkout.sql.
 --
 -- NOTE on private.handle_new_user():
 --   The migration (090300) deliberately does NOT install an on_auth_user_created
@@ -324,26 +324,6 @@ begin
   );
 
   return true;
-end;
-$$;
-
--- ── Verification activity logger ──────────────────────────────────────────────
-
-create or replace function private.log_verification_activity(
-  p_user_id    uuid,
-  p_email      text,
-  p_status     text,
-  p_user_agent text default null,
-  p_ip_address text default null
-)
-returns void
-language plpgsql
-security definer
-set search_path = pg_catalog, pg_temp
-as $$
-begin
-  insert into public.verification_logs (user_id, email, status, user_agent, ip_address)
-  values (p_user_id, p_email, p_status, p_user_agent, p_ip_address);
 end;
 $$;
 
@@ -1153,8 +1133,7 @@ revoke all on function private.demote_from_admin(uuid, text)
   from public, anon, authenticated, service_role;
 revoke all on function private.log_admin_action(text, uuid, text, uuid, jsonb, jsonb)
   from public, anon, authenticated, service_role;
-revoke all on function private.log_verification_activity(uuid, text, text, text, text)
-  from public, anon, authenticated, service_role;
+
 revoke all on function private.handle_new_user()
   from public, anon, authenticated, service_role;
 revoke all on function private.get_admin_users()

@@ -6,7 +6,7 @@
 --
 -- Security model:
 --   • Default deny: all permissions are revoked upfront from all roles.
---   • anon: minimal read-only access to public catalog (products, categories, shipping methods, coupons, review author names).
+--   • anon: minimal read-only access to public catalog (products and review author names).
 --   • authenticated: scoped access to own data (cart, wishlist, user_profile_entries, payment methods via view, reviews, own notifications/settings, own login/password history).
 --   • orders & order_items: customer writes are RESTRICTED; order creation must go through the atomic checkout RPC (create_order_from_cart).
 --   • payment_methods: customer access is mediated by public.saved_payment_methods view with write trigger; base table has strict column-level grants only.
@@ -22,26 +22,19 @@ grant usage on schema private to anon;
 revoke all on table
   public.users,
   public.products,
-  public.categories,
   public.orders,
   public.order_items,
   public.cart,
   public.wishlist,
   public.user_profile_entries,
   public.reviews,
-  public.coupons,
-  public.coupon_usage,
-  public.shipping_methods,
   public.payment_methods,
   public.notifications,
   public.notification_settings,
   public.login_history,
   public.password_history,
   public.auth_logs,
-  public.verification_logs,
   public.admin_audit_log,
-  public.audit_logs,
-  public.user_sessions,
   public.saved_payment_methods
 from public, anon, authenticated, service_role;
 
@@ -51,26 +44,19 @@ from public, anon, authenticated, service_role;
 
 alter table public.users                 enable row level security;
 alter table public.products              enable row level security;
-alter table public.categories            enable row level security;
 alter table public.orders                enable row level security;
 alter table public.order_items           enable row level security;
 alter table public.cart                  enable row level security;
 alter table public.wishlist              enable row level security;
 alter table public.user_profile_entries  enable row level security;
 alter table public.reviews               enable row level security;
-alter table public.coupons               enable row level security;
-alter table public.coupon_usage          enable row level security;
-alter table public.shipping_methods      enable row level security;
 alter table public.payment_methods       enable row level security;
 alter table public.notifications         enable row level security;
 alter table public.notification_settings enable row level security;
 alter table public.login_history         enable row level security;
 alter table public.password_history      enable row level security;
 alter table public.auth_logs             enable row level security;
-alter table public.verification_logs     enable row level security;
 alter table public.admin_audit_log       enable row level security;
-alter table public.audit_logs            enable row level security;
-alter table public.user_sessions         enable row level security;
 
 -- =====================================================
 -- SECTION 3 – USERS
@@ -165,33 +151,6 @@ on public.products for delete to authenticated using ((select private.is_admin_s
 drop policy if exists "service_role_products" on public.products;
 create policy "service_role_products"
 on public.products for all to service_role using (true) with check (true);
-
-grant select on public.categories to anon, authenticated, service_role;
-grant insert, update, delete on public.categories to authenticated, service_role;
-
-drop policy if exists "categories_public_read" on public.categories;
-create policy "categories_public_read"
-on public.categories for select
-to anon, authenticated, service_role
-using (true);
-
-drop policy if exists "categories_admin_manage" on public.categories;
-drop policy if exists "admin_all_categories" on public.categories;
-drop policy if exists "categories_admin_insert" on public.categories;
-create policy "categories_admin_insert"
-on public.categories for insert to authenticated with check ((select private.is_admin_safe()));
-
-drop policy if exists "categories_admin_update" on public.categories;
-create policy "categories_admin_update"
-on public.categories for update to authenticated using ((select private.is_admin_safe())) with check ((select private.is_admin_safe()));
-
-drop policy if exists "categories_admin_delete" on public.categories;
-create policy "categories_admin_delete"
-on public.categories for delete to authenticated using ((select private.is_admin_safe()));
-
-drop policy if exists "service_role_categories" on public.categories;
-create policy "service_role_categories"
-on public.categories for all to service_role using (true) with check (true);
 
 -- =====================================================
 -- SECTION 5 – CART & WISHLIST
@@ -568,110 +527,13 @@ using      (true)
 with check (true);
 
 -- =====================================================
--- SECTION 12 – COUPONS & SHIPPING METHODS
--- =====================================================
-
-grant select on public.coupons to anon, authenticated;
-grant all on public.coupons to service_role;
-
-drop policy if exists "coupons_public_read" on public.coupons;
-drop policy if exists "coupons_read_active_or_admin" on public.coupons;
-create policy "coupons_public_read"
-on public.coupons for select to anon using (status = 'active');
-
-create policy "coupons_read_active_or_admin"
-on public.coupons for select to authenticated
-using (status = 'active' or (select private.is_admin_safe()));
-
-drop policy if exists "coupons_admin_manage" on public.coupons;
-drop policy if exists "admin_all_coupons" on public.coupons;
-drop policy if exists "coupons_admin_insert" on public.coupons;
-create policy "coupons_admin_insert"
-on public.coupons for insert to authenticated with check ((select private.is_admin_safe()));
-
-drop policy if exists "coupons_admin_update" on public.coupons;
-create policy "coupons_admin_update"
-on public.coupons for update to authenticated using ((select private.is_admin_safe())) with check ((select private.is_admin_safe()));
-
-drop policy if exists "coupons_admin_delete" on public.coupons;
-create policy "coupons_admin_delete"
-on public.coupons for delete to authenticated using ((select private.is_admin_safe()));
-
-drop policy if exists "service_role_coupons" on public.coupons;
-create policy "service_role_coupons"
-on public.coupons for all to service_role using (true) with check (true);
-
-grant select, insert on public.coupon_usage to authenticated;
-grant all on public.coupon_usage to service_role;
-
-drop policy if exists "coupon_usage_owner" on public.coupon_usage;
-create policy "coupon_usage_owner"
-on public.coupon_usage for all
-to authenticated
-using      (user_id = (select auth.uid()))
-with check (user_id = (select auth.uid()));
-
-drop policy if exists "service_role_coupon_usage" on public.coupon_usage;
-create policy "service_role_coupon_usage"
-on public.coupon_usage for all
-to service_role
-using      (true)
-with check (true);
-
-grant select on public.shipping_methods to anon, authenticated;
-grant all on public.shipping_methods to service_role;
-
-drop policy if exists "shipping_methods_public_read" on public.shipping_methods;
-drop policy if exists "shipping_methods_read_active_or_admin" on public.shipping_methods;
-create policy "shipping_methods_public_read"
-on public.shipping_methods for select to anon using (is_active = true);
-
-create policy "shipping_methods_read_active_or_admin"
-on public.shipping_methods for select to authenticated
-using (is_active = true or (select private.is_admin_safe()));
-
-drop policy if exists "shipping_methods_admin_manage" on public.shipping_methods;
-drop policy if exists "admin_all_shipping" on public.shipping_methods;
-drop policy if exists "shipping_methods_admin_insert" on public.shipping_methods;
-create policy "shipping_methods_admin_insert"
-on public.shipping_methods for insert to authenticated with check ((select private.is_admin_safe()));
-
-drop policy if exists "shipping_methods_admin_update" on public.shipping_methods;
-create policy "shipping_methods_admin_update"
-on public.shipping_methods for update to authenticated using ((select private.is_admin_safe())) with check ((select private.is_admin_safe()));
-
-drop policy if exists "shipping_methods_admin_delete" on public.shipping_methods;
-create policy "shipping_methods_admin_delete"
-on public.shipping_methods for delete to authenticated using ((select private.is_admin_safe()));
-
-drop policy if exists "service_role_shipping" on public.shipping_methods;
-create policy "service_role_shipping"
-on public.shipping_methods for all to service_role using (true) with check (true);
-
--- =====================================================
 -- SECTION 13 – AUDIT, LOGS, & USER SESSIONS
 -- User activity logs are strictly service_role or admin readable.
 -- Authenticated users have no write access to audit/log tables.
 -- =====================================================
 
 grant select, insert on public.auth_logs to service_role;
-grant insert on public.verification_logs, public.admin_audit_log, public.audit_logs to service_role;
-grant select, insert, update, delete on public.user_sessions to authenticated, service_role;
-
-drop policy if exists "user_sessions_owner_all" on public.user_sessions;
-drop policy if exists "sessions_own"            on public.user_sessions;
-create policy "user_sessions_owner_all"
-on public.user_sessions for all
-to authenticated
-using      (user_id = (select auth.uid()))
-with check (user_id = (select auth.uid()));
-
-drop policy if exists "service_role_sessions" on public.user_sessions;
-create policy "service_role_sessions"
-on public.user_sessions for all
-to service_role
-using      (true)
-with check (true);
+grant insert on public.admin_audit_log to service_role;
 
 drop policy if exists "auth_logs_admin_read" on public.auth_logs;
 drop policy if exists "admin_read_auth_logs" on public.auth_logs;
@@ -683,20 +545,6 @@ using ((select private.is_admin_safe()));
 drop policy if exists "service_role_auth_logs" on public.auth_logs;
 create policy "service_role_auth_logs"
 on public.auth_logs for all
-to service_role
-using      (true)
-with check (true);
-
-drop policy if exists "verification_logs_admin_read"   on public.verification_logs;
-drop policy if exists "admin_read_verification_logs"   on public.verification_logs;
-create policy "verification_logs_admin_read"
-on public.verification_logs for select
-to authenticated
-using ((select private.is_admin_safe()));
-
-drop policy if exists "service_role_verification_logs" on public.verification_logs;
-create policy "service_role_verification_logs"
-on public.verification_logs for all
 to service_role
 using      (true)
 with check (true);
@@ -716,22 +564,62 @@ to service_role
 using      (true)
 with check (true);
 
-drop policy if exists "audit_logs_admin_read"  on public.audit_logs;
-drop policy if exists "service_role_audit_logs" on public.audit_logs;
-create policy "audit_logs_admin_read"
-on public.audit_logs for select
-to authenticated
-using ((select private.is_admin_safe()));
-
-create policy "service_role_audit_logs"
-on public.audit_logs for all
-to service_role
-using      (true)
-with check (true);
-
 -- =====================================================
 -- SECTION 14 – SCHEMA USAGE & POSTGREST CACHE
 -- =====================================================
 
 grant usage on schema public to service_role, authenticated, anon;
 notify pgrst, 'reload schema';
+-- =====================================================
+-- SECTION 15 - REALTIME PUBLICATION
+-- Consolidated from the former standalone Realtime publication file.
+-- Only actively subscribed tables are added; never drop or
+-- recreate the Supabase-managed publication.
+-- =====================================================
+-- =====================================================
+-- 04_REALTIME_PUBLICATION.SQL
+-- Hikaru Bouken – Supabase / PostgreSQL
+-- =====================================================
+-- Purpose: Ensure the expected tables are members of supabase_realtime.
+-- Only tables actively subscribed to by the client (orders, notifications)
+-- are published. This minimizes WAL replication overhead.
+-- Safe to re-run: creates the publication only when absent and adds only
+-- missing tables. NEVER drops/recreates the Supabase-managed publication.
+-- Run after 01_schema_indexes.sql.
+-- =====================================================
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_publication
+    WHERE pubname = 'supabase_realtime'
+  ) THEN
+    EXECUTE 'CREATE PUBLICATION supabase_realtime';
+  END IF;
+END;
+$$;
+
+DO $$
+DECLARE
+  v_table text;
+BEGIN
+  FOREACH v_table IN ARRAY ARRAY[
+    'orders',
+    'notifications'
+  ] LOOP
+    IF to_regclass(format('%I.%I', 'public', v_table)) IS NOT NULL
+       AND NOT EXISTS (
+         SELECT 1
+         FROM pg_catalog.pg_publication_tables
+         WHERE pubname = 'supabase_realtime'
+           AND schemaname = 'public'
+           AND tablename = v_table
+       ) THEN
+      EXECUTE format(
+        'ALTER PUBLICATION supabase_realtime ADD TABLE %I.%I',
+        'public', v_table
+      );
+    END IF;
+  END LOOP;
+END;
+$$;

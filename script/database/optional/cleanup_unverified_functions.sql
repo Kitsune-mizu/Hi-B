@@ -1,9 +1,9 @@
 -- =====================================================
--- 06_CRON_AUTOMATION.SQL
+-- OPTIONAL/CLEANUP_UNVERIFIED_FUNCTIONS.SQL
 -- Hibi cleanup function definitions (scheduler disabled).
 -- =====================================================
 -- Defines cleanup helpers only. No automatic schedule is installed.
--- Scheduled cleanup is opt-in through optional/enable_unverified_cleanup_cron.sql.
+-- This optional helper is required only before optional/enable_unverified_cleanup_cron.sql.
 -- WARNING: Cleanup deletes unverified Auth accounts older than five minutes,
 -- except accounts whose public profile role is admin.
 -- Review and approve the retention policy before enabling it.

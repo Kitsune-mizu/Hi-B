@@ -94,21 +94,6 @@ create table if not exists public.products (
 -- Note: image_url kept for backward compatibility; new code should use image_urls
 
 -- =====================================================
--- CATEGORIES
--- =====================================================
-
-create table if not exists public.categories (
-  id          uuid        primary key default gen_random_uuid(),
-  name        text        unique not null,
-  slug        text        unique not null,
-  description text,
-  image_url   text,
-  sort_order  integer     not null default 0,
-  created_at  timestamptz not null default now(),
-  updated_at  timestamptz not null default now()
-);
-
--- =====================================================
 -- ORDERS
 -- =====================================================
 
@@ -225,55 +210,6 @@ create table if not exists public.reviews (
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now(),
   constraint reviews_user_order_product_key unique (user_id, order_id, product_id)
-);
-
--- =====================================================
--- COUPONS
--- =====================================================
-
-create table if not exists public.coupons (
-  id              uuid        primary key default gen_random_uuid(),
-  code            text        unique not null,
-  description     text,
-  discount_type   text        check (discount_type in ('percentage', 'fixed')),
-  discount_value  numeric     not null check (discount_value > 0),
-  max_uses        integer,
-  current_uses    integer     not null default 0,
-  valid_from      timestamptz,
-  valid_until     timestamptz,
-  status          text        not null default 'active'
-                              check (status in ('active', 'inactive', 'expired')),
-  created_at      timestamptz not null default now(),
-  updated_at      timestamptz not null default now()
-);
-
--- =====================================================
--- COUPON USAGE
--- =====================================================
-
-create table if not exists public.coupon_usage (
-  id               uuid        primary key default gen_random_uuid(),
-  coupon_id        uuid        not null references public.coupons(id) on delete cascade,
-  user_id          uuid        not null references public.users(id) on delete cascade,
-  order_id         uuid        not null references public.orders(id) on delete cascade,
-  discount_amount  numeric     not null,
-  used_at          timestamptz not null default now()
-);
-
--- =====================================================
--- SHIPPING METHODS
--- =====================================================
-
-create table if not exists public.shipping_methods (
-  id              uuid        primary key default gen_random_uuid(),
-  name            text        unique not null,
-  code            text        unique not null,
-  description     text,
-  base_cost       numeric     not null default 0,
-  estimated_days  integer,
-  is_active       boolean     not null default true,
-  created_at      timestamptz not null default now(),
-  updated_at      timestamptz not null default now()
 );
 
 -- =====================================================
@@ -411,34 +347,6 @@ create table if not exists public.auth_logs (
 );
 
 -- =====================================================
--- VERIFICATION LOGS
--- =====================================================
-
-create table if not exists public.verification_logs (
-  id         uuid        primary key default gen_random_uuid(),
-  user_id    uuid        references public.users(id) on delete set null,
-  event_type text        not null,
-  status     text,
-  metadata   jsonb       not null default '{}'::jsonb,
-  created_at timestamptz not null default now()
-);
-
--- =====================================================
--- USER SESSIONS
--- =====================================================
-
-create table if not exists public.user_sessions (
-  id             uuid        primary key default gen_random_uuid(),
-  user_id        uuid        not null references public.users(id) on delete cascade,
-  session_token  text        unique not null,
-  ip_address     text,
-  user_agent     text,
-  last_activity  timestamptz not null default now(),
-  expires_at     timestamptz not null,
-  created_at     timestamptz not null default now()
-);
-
--- =====================================================
 -- ADMIN AUDIT LOG
 -- =====================================================
 
@@ -455,28 +363,12 @@ create table if not exists public.admin_audit_log (
 );
 
 -- =====================================================
--- AUDIT LOGS
--- =====================================================
-
-create table if not exists public.audit_logs (
-  id         uuid        primary key default gen_random_uuid(),
-  event_type text        not null,
-  severity   text        not null default 'low'
-    check (severity in ('low', 'medium', 'high')),
-  details    jsonb       not null,
-  ip_address text,
-  source     text,
-  created_at timestamptz not null default now()
-);
-
--- =====================================================
 -- INDEXES
 -- =====================================================
 -- =====================================================
 -- USERS
 -- =====================================================
 
-create index if not exists idx_users_email    on public.users(email);
 create index if not exists idx_users_role     on public.users(role);
 create index if not exists idx_users_created  on public.users(created_at);
 create index if not exists idx_users_admins   on public.users(id) where role = 'admin';
@@ -488,7 +380,6 @@ create index if not exists idx_users_province on public.users(province);
 -- PRODUCTS
 -- =====================================================
 
-create index if not exists idx_products_slug            on public.products(slug);
 create index if not exists idx_products_category        on public.products(category);
 create index if not exists idx_products_brand           on public.products(brand);
 create index if not exists idx_products_price           on public.products(price);
@@ -498,12 +389,6 @@ create index if not exists idx_products_category_price  on public.products(categ
 create index if not exists idx_products_brand_category  on public.products(brand, category);
 create index if not exists idx_products_stock_created   on public.products(stock, created_at desc);
 create index if not exists products_active_category_idx on public.products(is_active, category);
-
--- =====================================================
--- CATEGORIES
--- =====================================================
-
-create index if not exists idx_categories_slug on public.categories(slug);
 
 -- =====================================================
 -- ORDERS
@@ -531,7 +416,6 @@ create index if not exists order_items_product_id_idx    on public.order_items(p
 
 create index if not exists idx_cart_user_id      on public.cart(user_id);
 create index if not exists idx_cart_product_id   on public.cart(product_id);
-create index if not exists idx_cart_user_product on public.cart(user_id, product_id);
 create index if not exists idx_cart_updated      on public.cart(updated_at desc);
 
 -- =====================================================
@@ -540,7 +424,6 @@ create index if not exists idx_cart_updated      on public.cart(updated_at desc)
 
 create index if not exists idx_wishlist_user_id      on public.wishlist(user_id);
 create index if not exists idx_wishlist_product_id   on public.wishlist(product_id);
-create index if not exists idx_wishlist_user_product on public.wishlist(user_id, product_id);
 
 -- =====================================================
 -- USER PROFILE ENTRIES
@@ -560,22 +443,6 @@ create index if not exists idx_reviews_rating         on public.reviews(rating);
 create index if not exists idx_reviews_product_rating on public.reviews(product_id, rating);
 create index if not exists idx_reviews_created_rating on public.reviews(created_at desc, rating);
 create index if not exists reviews_product_created_idx on public.reviews(product_id, created_at desc);
-
--- =====================================================
--- COUPONS
--- =====================================================
-
-create index if not exists idx_coupons_code        on public.coupons(code);
-create index if not exists idx_coupons_status      on public.coupons(status);
-create index if not exists idx_coupons_valid_until on public.coupons(valid_until);
-
--- =====================================================
--- COUPON USAGE
--- =====================================================
-
-create index if not exists idx_coupon_usage_coupon_id on public.coupon_usage(coupon_id);
-create index if not exists idx_coupon_usage_user_id   on public.coupon_usage(user_id);
-create index if not exists idx_coupon_usage_order_id  on public.coupon_usage(order_id);
 
 -- =====================================================
 -- PAYMENT METHODS
@@ -615,23 +482,6 @@ create index if not exists idx_auth_logs_activity_created on public.auth_logs(ac
 create index if not exists auth_logs_created_idx          on public.auth_logs(created_at desc);
 
 -- =====================================================
--- VERIFICATION LOGS
--- =====================================================
-
-create index if not exists idx_verification_logs_user_id    on public.verification_logs(user_id);
-create index if not exists idx_verification_logs_status     on public.verification_logs(status);
-create index if not exists idx_verification_logs_created_at on public.verification_logs(created_at);
-create index if not exists verification_logs_created_idx    on public.verification_logs(created_at desc);
-
--- =====================================================
--- USER SESSIONS
--- =====================================================
-
-create index if not exists idx_user_sessions_user_id on public.user_sessions(user_id);
-create index if not exists idx_user_sessions_token   on public.user_sessions(session_token);
-create index if not exists idx_user_sessions_expires on public.user_sessions(expires_at);
-
--- =====================================================
 -- ADMIN AUDIT LOG
 -- =====================================================
 
@@ -640,12 +490,6 @@ create index if not exists idx_admin_audit_action    on public.admin_audit_log(a
 create index if not exists idx_admin_audit_created   on public.admin_audit_log(created_at);
 create index if not exists admin_audit_log_created_idx on public.admin_audit_log(created_at desc);
 create index if not exists admin_audit_log_target_idx  on public.admin_audit_log(target_user_id, created_at desc);
-
--- =====================================================
--- AUDIT LOGS
--- =====================================================
-
-create index if not exists audit_logs_created_idx on public.audit_logs(created_at desc);
 
 -- =====================================================
 -- LOGIN HISTORY

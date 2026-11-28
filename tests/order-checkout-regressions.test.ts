@@ -121,11 +121,13 @@ test("cancel requests use the owner- and status-checked RPC", async () => {
 
 test("checkout migration is separate from signup/admin provisioning", async () => {
   const migration = await source("../supabase/migrations/20261119090500_atomic_checkout.sql");
-  const readme = await source("../supabase/migrations/README.md");
+  const trustedFunctions = await source("../supabase/migrations/20261119090300_trusted_functions_and_triggers.sql");
+  const baselineReadme = await source("../script/database/README.md");
 
   assert.doesNotMatch(migration, /private\.handle_new_user/);
-  assert.match(readme, /trusted provisioning/i);
-  assert.match(readme, /No `pg_cron`, cleanup route schedule/i);
+  assert.doesNotMatch(migration, /cron\.schedule\s*\(/i);
+  assert.match(trustedFunctions, /provision_user/i);
+  assert.match(baselineReadme, /tidak memasang scheduler/i);
 });
 
 test("checkout retries are idempotent and only consume captured cart rows", async () => {
@@ -205,12 +207,12 @@ test("new invoices use the persisted order breakdown and total", async () => {
   assert.match(invoice, /Recorded Order Total/);
 });
 
-test("migration documentation records local runner rollback validation", async () => {
-  const readme = await source("../supabase/migrations/README.md");
+test("migration documentation records forward-only production migration rules", async () => {
+  const readme = await source("../supabase/README.md");
 
-  assert.match(readme, /Each file is one migration unit/i);
-  assert.match(readme, /Supabase CLI 3\.2\.0 was exercised against local\s+PostgreSQL 17\.12/i);
-  assert.match(readme, /left neither the table nor a migration-history entry/i);
+  assert.match(readme, /Jangan menghapus, menggabungkan, mengganti nama, atau mengedit migration yang sudah applied/i);
+  assert.match(readme, /npx supabase db push --dry-run --remote/i);
+  assert.match(readme, /20261128002422_remove_unused_database_tables\.sql/i);
 });
 
 
@@ -226,7 +228,7 @@ function extractFunctionDefinition(sql: string, name: string, schema = "public")
 }
 
 test("public order RPCs are SECURITY INVOKER wrappers around private implementations", async () => {
-  const sql = await source("../script/database/05_atomic_checkout.sql");
+  const sql = await source("../script/database/04_atomic_checkout.sql");
   const createImpl = extractFunctionDefinition(sql, "create_order_from_cart_impl", "private");
   const cancelImpl = extractFunctionDefinition(sql, "request_order_cancellation_impl", "private");
   assert.match(createImpl, /security definer/i);
@@ -245,7 +247,7 @@ test("public order RPCs are SECURITY INVOKER wrappers around private implementat
 });
 
 test("canonical baseline 05_atomic_checkout matches checkout contract and idempotency", async () => {
-  const checkoutSql = await source("../script/database/05_atomic_checkout.sql");
+  const checkoutSql = await source("../script/database/04_atomic_checkout.sql");
   const createOrder = extractFunction(checkoutSql, "create_order_from_cart_impl", "private");
 
   assert.match(createOrder, /auth\.uid\(\)/);

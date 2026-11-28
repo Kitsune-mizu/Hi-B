@@ -243,9 +243,7 @@ test("canonical script/database baseline contains all application tables and vie
     "01_schema_indexes.sql",
     "02_functions_triggers.sql",
     "03_rls_grants.sql",
-    "04_realtime_publication.sql",
-    "05_atomic_checkout.sql",
-    "06_cron_automation.sql",
+    "04_atomic_checkout.sql",
   ]) {
     assert.ok(sqlFiles.includes(expected), `Missing baseline file: ${expected}`);
   }
@@ -331,7 +329,7 @@ test("canonical baseline saved_payment_methods view and write trigger match requ
 });
 
 test("canonical baseline checkout RPC prices cart and locks stock", async () => {
-  const checkout = await source("script/database/05_atomic_checkout.sql");
+  const checkout = await source("script/database/04_atomic_checkout.sql");
   assert.match(checkout, /create or replace function public\.create_order_from_cart\(([\s\S]*?)\)\s*returns jsonb/i);
   assert.match(checkout, /auth\.uid\(\)/);
   assert.match(checkout, /checkout_idempotency_key = p_idempotency_key/i);
@@ -345,7 +343,7 @@ test("canonical baseline checkout RPC prices cart and locks stock", async () => 
 });
 
 test("canonical baseline defines cleanup helpers without enabling cron", async () => {
-  const cron = await source("script/database/06_cron_automation.sql");
+  const cron = await source("script/database/optional/cleanup_unverified_functions.sql");
   const optInCron = await source("script/database/optional/enable_unverified_cleanup_cron.sql");
 
   assert.match(cron, /create or replace function private\.cleanup_expired_unverified_users/i);
@@ -399,7 +397,7 @@ test("canonical baseline review_authors is an invoker view over a restricted pub
   assert.ok(functions.includes("alter view public.review_authors owner to postgres"));
   assert.ok(rls.includes("grant select on public.review_authors"));
   assert.ok(rls.includes("grant usage on schema private to authenticated"));
-  assert.match(types, /"review_authors"\s*:/);
+  assert.match(types, /(?:"review_authors"|\breview_authors)\s*:/);
   assert.ok(productPage.includes('.from("review_authors")'));
   assert.doesNotMatch(productPage, /users:user_id\s*\(\s*id\s*,\s*name\s*\)/);
 });

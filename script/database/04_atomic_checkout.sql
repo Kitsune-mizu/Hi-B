@@ -3,7 +3,7 @@
 -- persist order snapshots, deduct stock, and restore stock on approved cancellation.
 -- Canonical baseline derived from:
 --   supabase/migrations/20261119090500_atomic_checkout.sql
--- Run after 01_schema_indexes.sql through 04_realtime_publication.sql.
+-- Run after 01_schema_indexes.sql through 03_rls_grants.sql.
 -- Business rules are copied from the approved current checkout contract:
 -- 8% tax, standard 10.99, express 24.99, and free shipping at subtotal >= 100 USD.
 -- No payment settlement is asserted by this function.
