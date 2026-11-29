@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { createBrowserClient } from "@supabase/ssr";
 import { useSearchParams } from "next/navigation";
+import { AnimatePresence, m } from "motion/react";
 import { AuthCyberShell } from "@/components/auth/auth-cyber-shell";
 
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -148,168 +149,185 @@ function ForgotPasswordForm() {
         </Link>
       </div>
 
-      {isSubmitted ? (
-        <div className="space-y-5" role="status" aria-live="polite">
-          <div className="mb-2 flex items-center justify-between border-b border-neutral-200 pb-2 font-mono text-[10px] tracking-[0.22em] text-neutral-500 uppercase">
-            <span>RECOVERY.DISPATCH // SENT</span>
-            <span className="flex items-center gap-1.5 text-[#E10600]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#E10600]" />
-              TRANSMITTED
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-neutral-50 border border-neutral-200 text-black">
-              <MailCheck className="h-5 w-5 text-[#E10600]" />
-            </div>
-            <div>
-              <h2 className="font-heading text-2xl font-bold text-black">
-                Check Your Email
-              </h2>
-              <p className="text-xs text-neutral-500">
-                Recovery link dispatched
-              </p>
-            </div>
-          </div>
-
-          <p className="text-neutral-600 text-sm leading-relaxed">
-            If an account is associated with{" "}
-            <span className="font-semibold text-black">{submittedEmail}</span>,
-            password reset instructions have been sent.
-          </p>
-
-          <div className="bg-neutral-50 border border-neutral-200 p-3.5 space-y-1.5">
-            <p className="font-mono text-[11px] font-semibold text-black uppercase tracking-wider">
-              Didn&apos;t receive the email?
-            </p>
-            <p className="text-xs text-neutral-600 leading-relaxed">
-              Please check your inbox as well as your spam or junk folder. For
-              your privacy, we do not disclose whether an email address is
-              registered.
-            </p>
-          </div>
-
-          <div className="space-y-2.5">
-            <Button
-              type="button"
-              onClick={handleResend}
-              disabled={isLoading || cooldown > 0}
-              variant="outline"
-              className="w-full h-11 rounded-none border-neutral-300 text-black hover:bg-neutral-50"
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Sending Reset Link...
-                </>
-              ) : cooldown > 0 ? (
-                <>
-                  <RefreshCw className="mr-2 h-4 w-4" />
-                  Resend Link in {cooldown}s
-                </>
-              ) : (
-                <>
-                  <RefreshCw className="mr-2 h-4 w-4" />
-                  Resend Reset Link
-                </>
-              )}
-            </Button>
-
-            <Link href="/auth/login" className="block">
-              <Button
-                type="button"
-                className="group relative w-full h-11 rounded-none bg-black text-white font-semibold hover:bg-neutral-800"
-              >
-                <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
-                Back to Login
-              </Button>
-            </Link>
-          </div>
-        </div>
-      ) : (
-        <>
-          <div className="mb-6">
+      <AnimatePresence mode="wait">
+        {isSubmitted ? (
+          <m.div
+            key="submitted"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+            className="space-y-5"
+            role="status"
+            aria-live="polite"
+          >
             <div className="mb-2 flex items-center justify-between border-b border-neutral-200 pb-2 font-mono text-[10px] tracking-[0.22em] text-neutral-500 uppercase">
-              <span>AUTH.GATE // RECOVERY</span>
-              <span className="flex items-center gap-1.5 text-neutral-600">
+              <span>RECOVERY.DISPATCH // SENT</span>
+              <span className="flex items-center gap-1.5 text-[#E10600]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#E10600]" />
-                READY
+                TRANSMITTED
               </span>
             </div>
-            <h2 className="font-heading text-2xl font-bold text-black">
-              Forgot Password
-            </h2>
-            <p className="text-sm text-neutral-500 mt-1">
-              Enter your registered email address to receive a password reset
-              link.
-            </p>
-          </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-            <div className="space-y-2">
-              <Label
-                htmlFor="email"
-                className="text-sm font-medium text-black"
-              >
-                Email Address
-              </Label>
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                aria-required="true"
-                placeholder="Enter your registered email address"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={isLoading}
-                className="h-11 rounded-none bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
-              />
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-neutral-50 border border-neutral-200 text-black">
+                <MailCheck className="h-5 w-5 text-[#E10600]" />
+              </div>
+              <div>
+                <h2 className="font-heading text-2xl font-bold text-black">
+                  Check Your Email
+                </h2>
+                <p className="text-xs text-neutral-500">
+                  Recovery link dispatched
+                </p>
+              </div>
             </div>
 
-            <Button
-              type="submit"
-              className="group relative w-full h-11 rounded-none bg-black text-white font-semibold tracking-wide hover:bg-neutral-800"
-              disabled={isLoading}
-            >
-              <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
-              {isLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Sending Reset Link...
-                </>
-              ) : (
-                "Send Reset Link"
-              )}
-            </Button>
-          </form>
+            <p className="text-neutral-600 text-sm leading-relaxed">
+              If an account is associated with{" "}
+              <span className="font-semibold text-black">{submittedEmail}</span>,
+              password reset instructions have been sent.
+            </p>
 
-          <div className="mt-6 border-t border-neutral-200 pt-4 text-center">
-            {isFromSettings ? (
-              <p className="text-sm text-neutral-500">
-                You&apos;re already signed in.{" "}
-                <Link
-                  href="/account/settings"
-                  className="text-[#E10600] font-medium hover:underline"
-                >
-                  Return to Settings
-                </Link>
+            <div className="bg-neutral-50 border border-neutral-200 p-3.5 space-y-1.5">
+              <p className="font-mono text-[11px] font-semibold text-black uppercase tracking-wider">
+                Didn&apos;t receive the email?
               </p>
-            ) : (
-              <p className="text-sm text-neutral-500">
-                Remember your password?{" "}
-                <Link
-                  href="/auth/login"
-                  className="text-[#E10600] font-medium hover:underline"
-                >
-                  Sign In
-                </Link>
+              <p className="text-xs text-neutral-600 leading-relaxed">
+                Please check your inbox as well as your spam or junk folder. For
+                your privacy, we do not disclose whether an email address is
+                registered.
               </p>
-            )}
-          </div>
-        </>
-      )}
+            </div>
+
+            <div className="space-y-2.5">
+              <Button
+                type="button"
+                onClick={handleResend}
+                disabled={isLoading || cooldown > 0}
+                variant="outline"
+                className="w-full h-11 rounded-none border-neutral-300 text-black hover:bg-neutral-50"
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Sending Reset Link...
+                  </>
+                ) : cooldown > 0 ? (
+                  <>
+                    <RefreshCw className="mr-2 h-4 w-4" />
+                    Resend Link in {cooldown}s
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw className="mr-2 h-4 w-4" />
+                    Resend Reset Link
+                  </>
+                )}
+              </Button>
+
+              <Link href="/auth/login" className="block">
+                <Button
+                  type="button"
+                  className="group relative w-full h-11 rounded-none bg-black text-white font-semibold hover:bg-neutral-800"
+                >
+                  <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
+                  Back to Login
+                </Button>
+              </Link>
+            </div>
+          </m.div>
+        ) : (
+          <m.div
+            key="form"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className="mb-6">
+              <div className="mb-2 flex items-center justify-between border-b border-neutral-200 pb-2 font-mono text-[10px] tracking-[0.22em] text-neutral-500 uppercase">
+                <span>AUTH.GATE // RECOVERY</span>
+                <span className="flex items-center gap-1.5 text-neutral-600">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#E10600]" />
+                  READY
+                </span>
+              </div>
+              <h2 className="font-heading text-2xl font-bold text-black">
+                Forgot Password
+              </h2>
+              <p className="text-sm text-neutral-500 mt-1">
+                Enter your registered email address to receive a password reset
+                link.
+              </p>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+              <div className="space-y-2">
+                <Label
+                  htmlFor="email"
+                  className="text-sm font-medium text-black"
+                >
+                  Email Address
+                </Label>
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  aria-required="true"
+                  placeholder="Enter your registered email address"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={isLoading}
+                  className="h-11 rounded-none bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
+                />
+              </div>
+
+              <Button
+                type="submit"
+                className="group relative w-full h-11 rounded-none bg-black text-white font-semibold tracking-wide hover:bg-neutral-800"
+                disabled={isLoading}
+              >
+                <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
+                {isLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Sending Reset Link...
+                  </>
+                ) : (
+                  "Send Reset Link"
+                )}
+              </Button>
+            </form>
+
+            <div className="mt-6 border-t border-neutral-200 pt-4 text-center">
+              {isFromSettings ? (
+                <p className="text-sm text-neutral-500">
+                  You&apos;re already signed in.{" "}
+                  <Link
+                    href="/account/settings"
+                    className="text-[#E10600] font-medium hover:underline"
+                  >
+                    Return to Settings
+                  </Link>
+                </p>
+              ) : (
+                <p className="text-sm text-neutral-500">
+                  Remember your password?{" "}
+                  <Link
+                    href="/auth/login"
+                    className="text-[#E10600] font-medium hover:underline"
+                  >
+                    Sign In
+                  </Link>
+                </p>
+              )}
+            </div>
+          </m.div>
+        )}
+      </AnimatePresence>
     </AuthCyberShell>
   );
 }

@@ -19,6 +19,7 @@ import {
   checkPasswordRecoverySession,
   resetPasswordAfterRecovery,
 } from "@/app/actions/auth-actions";
+import { AnimatePresence, m } from "motion/react";
 import { AuthCyberShell } from "@/components/auth/auth-cyber-shell";
 
 type RecoverySessionStatus = "checking" | "ready" | "invalid";
@@ -151,6 +152,15 @@ function ResetPasswordForm() {
     }
   };
 
+  const viewKey =
+    sessionStatus === "checking"
+      ? "checking"
+      : isSuccess
+        ? "success"
+        : sessionStatus === "invalid"
+          ? "invalid"
+          : "ready";
+
   return (
     <AuthCyberShell
       kanji="新"
@@ -175,211 +185,242 @@ function ResetPasswordForm() {
         </Link>
       </div>
 
-      {sessionStatus === "checking" ? (
-        <div
-          className="py-10 flex flex-col items-center justify-center text-center space-y-3 border border-neutral-200 bg-neutral-50/60"
-          role="status"
-          aria-live="polite"
-        >
-          <Loader2 className="h-7 w-7 animate-spin text-[#E10600]" />
-          <p className="font-mono text-xs tracking-wider text-neutral-600 uppercase">
-            Verifying your recovery session...
-          </p>
-        </div>
-      ) : isSuccess ? (
-        <div className="space-y-5" role="status" aria-live="polite">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-neutral-50 border border-neutral-200">
-              <CheckCircle2 className="h-5 w-5 text-[#E10600]" />
+      <AnimatePresence mode="wait">
+        {sessionStatus === "checking" ? (
+          <m.div
+            key={viewKey}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="py-10 flex flex-col items-center justify-center text-center space-y-3 border border-neutral-200 bg-neutral-50/60"
+            role="status"
+            aria-live="polite"
+          >
+            <Loader2 className="h-7 w-7 animate-spin text-[#E10600]" />
+            <p className="font-mono text-xs tracking-wider text-neutral-600 uppercase">
+              Verifying your recovery session...
+            </p>
+          </m.div>
+        ) : isSuccess ? (
+          <m.div
+            key={viewKey}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+            className="space-y-5"
+            role="status"
+            aria-live="polite"
+          >
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-neutral-50 border border-neutral-200">
+                <CheckCircle2 className="h-5 w-5 text-[#E10600]" />
+              </div>
+              <div>
+                <h2 className="font-heading text-2xl font-bold text-black">
+                  Password Updated
+                </h2>
+                <p className="text-xs text-neutral-500">
+                  Credentials rotated successfully
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="font-heading text-2xl font-bold text-black">
-                Password Updated
-              </h2>
-              <p className="text-xs text-neutral-500">
-                Credentials rotated successfully
-              </p>
-            </div>
-          </div>
 
-          <p className="text-neutral-600 text-sm leading-relaxed">
-            Your password has been successfully updated. You can now sign in to
-            your Hikaru Bouken account using your new password.
-          </p>
+            <p className="text-neutral-600 text-sm leading-relaxed">
+              Your password has been successfully updated. You can now sign in to
+              your Hikaru Bouken account using your new password.
+            </p>
 
-          <Link href="/auth/login" className="block">
-            <Button
-              type="button"
-              className="group relative w-full h-11 rounded-none bg-black text-white font-semibold hover:bg-neutral-800"
-            >
-              <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
-              Back to Login
-            </Button>
-          </Link>
-        </div>
-      ) : sessionStatus === "invalid" ? (
-        <div className="space-y-5" role="alert" aria-live="assertive">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-red-50 border border-[#E10600]/40">
-              <AlertTriangle className="h-5 w-5 text-[#E10600]" />
-            </div>
-            <div>
-              <h2 className="font-heading text-2xl font-bold text-black">
-                Invalid or Expired Link
-              </h2>
-              <p className="font-mono text-[10px] text-[#E10600] uppercase tracking-wider">
-                SESSION // EXPIRED
-              </p>
-            </div>
-          </div>
-
-          <p className="text-neutral-600 text-sm leading-relaxed">
-            This password reset link is invalid, has expired, or does not have
-            an active recovery session. Please request a new reset link to
-            continue.
-          </p>
-
-          <div className="space-y-2.5">
-            <Link href="/auth/forgot-password" className="block">
+            <Link href="/auth/login" className="block">
               <Button
                 type="button"
                 className="group relative w-full h-11 rounded-none bg-black text-white font-semibold hover:bg-neutral-800"
               >
                 <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
-                Request New Reset Link
-              </Button>
-            </Link>
-            <Link href="/auth/login" className="block">
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full h-11 rounded-none border-neutral-300 text-black hover:bg-neutral-50"
-              >
                 Back to Login
               </Button>
             </Link>
-          </div>
-        </div>
-      ) : (
-        <>
-          <div className="mb-5">
-            <div className="mb-2 flex items-center justify-between border-b border-neutral-200 pb-2 font-mono text-[10px] tracking-[0.22em] text-neutral-500 uppercase">
-              <span>AUTH.GATE // RESET</span>
-              <span className="flex items-center gap-1.5 text-neutral-600">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#E10600]" />
-                VERIFIED
-              </span>
+          </m.div>
+        ) : sessionStatus === "invalid" ? (
+          <m.div
+            key={viewKey}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+            className="space-y-5"
+            role="alert"
+            aria-live="assertive"
+          >
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-red-50 border border-[#E10600]/40">
+                <AlertTriangle className="h-5 w-5 text-[#E10600]" />
+              </div>
+              <div>
+                <h2 className="font-heading text-2xl font-bold text-black">
+                  Invalid or Expired Link
+                </h2>
+                <p className="font-mono text-[10px] text-[#E10600] uppercase tracking-wider">
+                  SESSION // EXPIRED
+                </p>
+              </div>
             </div>
-            <h2 className="font-heading text-2xl font-bold text-black">
-              Reset Your Password
-            </h2>
-            <p className="text-sm text-neutral-500 mt-0.5">
-              Choose a new password for your account.
+
+            <p className="text-neutral-600 text-sm leading-relaxed">
+              This password reset link is invalid, has expired, or does not have
+              an active recovery session. Please request a new reset link to
+              continue.
             </p>
-          </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-            <div className="space-y-1.5">
-              <Label
-                htmlFor="new-password"
-                className="text-xs font-medium text-black"
-              >
-                New Password
-              </Label>
-              <Input
-                id="new-password"
-                name="newPassword"
-                type="password"
-                autoComplete="new-password"
-                required
-                aria-required="true"
-                placeholder="Enter your new password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                disabled={isLoading}
-                className="h-10 rounded-none bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label
-                htmlFor="confirm-new-password"
-                className="text-xs font-medium text-black"
-              >
-                Confirm New Password
-              </Label>
-              <Input
-                id="confirm-new-password"
-                name="confirmNewPassword"
-                type="password"
-                autoComplete="new-password"
-                required
-                aria-required="true"
-                placeholder="Confirm your new password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                disabled={isLoading}
-                className="h-10 rounded-none bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
-              />
-            </div>
-
-            {/* Compact 2-Column Password Requirements */}
-            <div
-              className="bg-neutral-50 border border-neutral-200 p-3 space-y-2"
-              aria-label="Password requirements"
-            >
-              <h4 className="font-mono text-[10px] font-semibold tracking-wider text-neutral-600 uppercase">
-                Password Requirements
-              </h4>
-              <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
-                {requirements.map((req) => (
-                  <li
-                    key={req.id}
-                    className={`flex items-center gap-1.5 ${
-                      req.met ? "text-black font-medium" : "text-neutral-500"
-                    }`}
-                  >
-                    {req.met ? (
-                      <Check className="h-3.5 w-3.5 text-[#E10600] shrink-0" />
-                    ) : (
-                      <Circle className="h-3 w-3 text-neutral-400 shrink-0" />
-                    )}
-                    <span className="truncate">{req.label}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <Button
-              type="submit"
-              className="group relative w-full h-11 rounded-none bg-black text-white font-semibold tracking-wide hover:bg-neutral-800"
-              disabled={isLoading}
-            >
-              <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
-              {isLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Updating Password...
-                </>
-              ) : (
-                "Reset Password"
-              )}
-            </Button>
-          </form>
-
-          <div className="mt-5 border-t border-neutral-200 pt-3.5 text-center">
-            <p className="text-sm text-neutral-500">
-              Remember your password?{" "}
-              <Link
-                href="/auth/login"
-                className="text-[#E10600] font-medium hover:underline"
-              >
-                Sign In
+            <div className="space-y-2.5">
+              <Link href="/auth/forgot-password" className="block">
+                <Button
+                  type="button"
+                  className="group relative w-full h-11 rounded-none bg-black text-white font-semibold hover:bg-neutral-800"
+                >
+                  <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
+                  Request New Reset Link
+                </Button>
               </Link>
-            </p>
-          </div>
-        </>
-      )}
+              <Link href="/auth/login" className="block">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full h-11 rounded-none border-neutral-300 text-black hover:bg-neutral-50"
+                >
+                  Back to Login
+                </Button>
+              </Link>
+            </div>
+          </m.div>
+        ) : (
+          <m.div
+            key={viewKey}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className="mb-5">
+              <div className="mb-2 flex items-center justify-between border-b border-neutral-200 pb-2 font-mono text-[10px] tracking-[0.22em] text-neutral-500 uppercase">
+                <span>AUTH.GATE // RESET</span>
+                <span className="flex items-center gap-1.5 text-neutral-600">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#E10600]" />
+                  VERIFIED
+                </span>
+              </div>
+              <h2 className="font-heading text-2xl font-bold text-black">
+                Reset Your Password
+              </h2>
+              <p className="text-sm text-neutral-500 mt-0.5">
+                Choose a new password for your account.
+              </p>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="new-password"
+                  className="text-xs font-medium text-black"
+                >
+                  New Password
+                </Label>
+                <Input
+                  id="new-password"
+                  name="newPassword"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  aria-required="true"
+                  placeholder="Enter your new password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  disabled={isLoading}
+                  className="h-10 rounded-none bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="confirm-new-password"
+                  className="text-xs font-medium text-black"
+                >
+                  Confirm New Password
+                </Label>
+                <Input
+                  id="confirm-new-password"
+                  name="confirmNewPassword"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  aria-required="true"
+                  placeholder="Confirm your new password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  disabled={isLoading}
+                  className="h-10 rounded-none bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
+                />
+              </div>
+
+              {/* Compact 2-Column Password Requirements */}
+              <div
+                className="bg-neutral-50 border border-neutral-200 p-3 space-y-2"
+                aria-label="Password requirements"
+              >
+                <h4 className="font-mono text-[10px] font-semibold tracking-wider text-neutral-600 uppercase">
+                  Password Requirements
+                </h4>
+                <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
+                  {requirements.map((req) => (
+                    <li
+                      key={req.id}
+                      className={`flex items-center gap-1.5 transition-colors duration-200 ${
+                        req.met ? "text-black font-medium" : "text-neutral-500"
+                      }`}
+                    >
+                      {req.met ? (
+                        <Check className="h-3.5 w-3.5 text-[#E10600] shrink-0" />
+                      ) : (
+                        <Circle className="h-3 w-3 text-neutral-400 shrink-0" />
+                      )}
+                      <span className="truncate">{req.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <Button
+                type="submit"
+                className="group relative w-full h-11 rounded-none bg-black text-white font-semibold tracking-wide hover:bg-neutral-800"
+                disabled={isLoading}
+              >
+                <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
+                {isLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Updating Password...
+                  </>
+                ) : (
+                  "Reset Password"
+                )}
+              </Button>
+            </form>
+
+            <div className="mt-5 border-t border-neutral-200 pt-3.5 text-center">
+              <p className="text-sm text-neutral-500">
+                Remember your password?{" "}
+                <Link
+                  href="/auth/login"
+                  className="text-[#E10600] font-medium hover:underline"
+                >
+                  Sign In
+                </Link>
+              </p>
+            </div>
+          </m.div>
+        )}
+      </AnimatePresence>
     </AuthCyberShell>
   );
 }
