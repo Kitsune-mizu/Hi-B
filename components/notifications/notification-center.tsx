@@ -194,7 +194,7 @@ export function NotificationCenter() {
         variant="ghost"
         size="icon"
         onClick={() => setIsOpen(true)}
-        className="relative h-10 w-10 rounded-xl hover:bg-slate-50 transition-all"
+        className="relative h-10 w-10 rounded-full hover:bg-slate-200/75 data-[state=open]:bg-slate-200/90 data-[state=open]:text-slate-950 active:bg-slate-200 transition-colors transition-all"
         title="Notifications"
         aria-label="Open notifications"
       >
@@ -250,7 +250,7 @@ export function NotificationCenter() {
                       variant="outline"
                       size="sm"
                       onClick={handleMarkAllAsRead}
-                      className="h-7 rounded-xl text-[10px] font-bold uppercase tracking-wider border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-none px-2.5"
+                      className="h-7 rounded-xl text-[10px] font-bold uppercase tracking-wider border-slate-200 text-slate-500 hover:bg-slate-200/75 hover:text-slate-900 transition-colors shadow-none px-2.5"
                     >
                       Mark all read
                     </Button>
@@ -259,7 +259,7 @@ export function NotificationCenter() {
                     variant="outline"
                     size="sm"
                     onClick={handleClearAll}
-                    className="h-7 rounded-xl text-[10px] font-bold uppercase tracking-wider text-slate-400 border-slate-200 hover:border-red-200 hover:bg-red-50/40 hover:text-red-600 transition-colors shadow-none px-2.5"
+                    className="h-7 rounded-xl text-[10px] font-bold uppercase tracking-wider text-slate-400 border-slate-200 hover:border-red-200 hover:bg-red-50/40 hover:text-slate-950 transition-colors shadow-none px-2.5"
                   >
                     Clear all
                   </Button>
