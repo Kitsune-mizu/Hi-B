@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { m, useScroll, useSpring } from "motion/react";
 import {
   Menu,
   ShoppingCart,
@@ -49,6 +50,9 @@ interface HeaderProps {
   cartCount?: number;
 }
 
+const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const SPRING_TACTILE = { type: "spring" as const, stiffness: 420, damping: 28 };
+
 const categories = [
   { name: "Sandals", href: "/products?category=Sandals", japanese: "サンダル" },
   { name: "Hiking Shoes", href: "/products?category=Hiking+Shoes", japanese: "登山靴" },
@@ -62,6 +66,13 @@ export function Header({ cartCount = 0 }: HeaderProps) {
   const { user: currentUser, loading } = useAuth();
   useSessionSync();
   const { wishlistIds } = useWishlistActions();
+
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 280,
+    damping: 32,
+    restDelta: 0.001,
+  });
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [categoriesExpanded, setCategoriesExpanded] = useState(false);
@@ -132,7 +143,6 @@ export function Header({ cartCount = 0 }: HeaderProps) {
     };
   }, [userId, pathname]);
 
-
   const userInitial = (currentUser?.name ?? "U").charAt(0).toUpperCase();
   const displayName = currentUser?.name ?? "User";
   const displayRole = "Customer";
@@ -156,7 +166,13 @@ export function Header({ cartCount = 0 }: HeaderProps) {
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                 <SheetTrigger asChild>
                   <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-slate-50">
-                    <Menu className="h-5 w-5 text-slate-700" />
+                    <m.span
+                      whileTap={{ scale: 0.9 }}
+                      transition={SPRING_TACTILE}
+                      className="inline-flex items-center justify-center"
+                    >
+                      <Menu className="h-5 w-5 text-slate-700" />
+                    </m.span>
                   </Button>
                 </SheetTrigger>
 
@@ -259,7 +275,12 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                       </button>
 
                       {categoriesExpanded && (
-                        <div className="mt-1.5 mx-2 bg-slate-50/90 rounded-2xl border border-slate-200/70 p-1.5 space-y-0.5">
+                        <m.div
+                          initial={{ opacity: 0, y: -4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+                          className="mt-1.5 mx-2 bg-slate-50/90 rounded-2xl border border-slate-200/70 p-1.5 space-y-0.5"
+                        >
                           {categories.map((cat) => (
                             <Link
                               key={cat.name}
@@ -271,7 +292,7 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                               <span className="text-[10px] text-slate-400 font-medium">{cat.japanese}</span>
                             </Link>
                           ))}
-                        </div>
+                        </m.div>
                       )}
                     </div>
 
@@ -346,7 +367,6 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                             )
                           )}
                         </Link>
-
                       </div>
                     )}
                   </nav>
@@ -455,41 +475,62 @@ export function Header({ cartCount = 0 }: HeaderProps) {
 
             {/* Wishlist Icon with Counter Badge */}
             {!loading && currentUser && (
-              <Link href="/account/wishlist" className="hidden sm:inline-block">
+              <m.div
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.92 }}
+                transition={SPRING_TACTILE}
+                className="hidden sm:inline-block"
+              >
+                <Link href="/account/wishlist">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="relative h-10 w-10 rounded-xl hover:bg-slate-50"
+                    title="Wishlist"
+                    aria-label="Wishlist"
+                  >
+                    <Heart className="h-5 w-5 text-slate-700" />
+                    {wishlistCount > 0 && (
+                      <m.span
+                        key={wishlistCount}
+                        initial={{ scale: 0.5, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        transition={SPRING_TACTILE}
+                        className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center px-1 rounded-full bg-red-600 text-[10px] font-bold text-white border-2 border-white shadow-sm"
+                      >
+                        {wishlistCount > 99 ? "99+" : wishlistCount}
+                      </m.span>
+                    )}
+                  </Button>
+                </Link>
+              </m.div>
+            )}
+
+            {/* Cart Icon with Fixed Colored Badge */}
+            <m.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.92 }} transition={SPRING_TACTILE}>
+              <Link href="/cart">
                 <Button
                   variant="ghost"
                   size="icon"
                   className="relative h-10 w-10 rounded-xl hover:bg-slate-50"
-                  title="Wishlist"
-                  aria-label="Wishlist"
+                  title="Cart"
+                  aria-label="Cart"
                 >
-                  <Heart className="h-5 w-5 text-slate-700" />
-                  {wishlistCount > 0 && (
-                    <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center px-1 rounded-full bg-red-600 text-[10px] font-bold text-white border-2 border-white shadow-sm">
-                      {wishlistCount > 99 ? "99+" : wishlistCount}
-                    </span>
+                  <ShoppingCart className="h-5 w-5 text-slate-700" />
+                  {cartCount > 0 && (
+                    <m.span
+                      key={cartCount}
+                      initial={{ scale: 0.5, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={SPRING_TACTILE}
+                      className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center px-1 rounded-full bg-red-600 text-[10px] font-bold text-white border-2 border-white shadow-sm"
+                    >
+                      {cartCount > 99 ? "99+" : cartCount}
+                    </m.span>
                   )}
                 </Button>
               </Link>
-            )}
-
-            {/* Cart Icon with Fixed Colored Badge */}
-            <Link href="/cart">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="relative h-10 w-10 rounded-xl hover:bg-slate-50"
-                title="Cart"
-                aria-label="Cart"
-              >
-                <ShoppingCart className="h-5 w-5 text-slate-700" />
-                {cartCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center px-1 rounded-full bg-red-600 text-[10px] font-bold text-white border-2 border-white shadow-sm">
-                    {cartCount > 99 ? "99+" : cartCount}
-                  </span>
-                )}
-              </Button>
-            </Link>
+            </m.div>
 
             {/* Desktop User Profile Dropdown */}
             {!loading && currentUser && (
@@ -502,7 +543,14 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                     title="Account Menu"
                     aria-label="Account Menu"
                   >
-                    <User className="h-5 w-5 text-slate-700" />
+                    <m.span
+                      whileHover={{ scale: 1.06 }}
+                      whileTap={{ scale: 0.92 }}
+                      transition={SPRING_TACTILE}
+                      className="inline-flex items-center justify-center"
+                    >
+                      <User className="h-5 w-5 text-slate-700" />
+                    </m.span>
                   </Button>
                 </DropdownMenuTrigger>
 
@@ -577,15 +625,29 @@ export function Header({ cartCount = 0 }: HeaderProps) {
 
             {/* Desktop Fallback Guest Sign In Button */}
             {!loading && !currentUser && (
-              <Link href="/auth/login" className="hidden lg:inline-block ml-1">
-                <Button size="sm" className="bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl px-4 h-9 shadow-sm text-xs tracking-wide">
-                  Sign In
-                </Button>
-              </Link>
+              <m.div
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.96 }}
+                transition={SPRING_TACTILE}
+                className="hidden lg:inline-block ml-1"
+              >
+                <Link href="/auth/login">
+                  <Button size="sm" className="bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl px-4 h-9 shadow-sm text-xs tracking-wide">
+                    Sign In
+                  </Button>
+                </Link>
+              </m.div>
             )}
           </div>
         </div>
       </div>
+
+      {/* Scroll Progress Indicator Bar */}
+      <m.div
+        aria-hidden="true"
+        style={{ scaleX }}
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left bg-gradient-to-r from-red-600 via-red-500 to-[#FFE600]"
+      />
     </header>
   );
 }

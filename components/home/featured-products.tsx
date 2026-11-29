@@ -69,8 +69,8 @@ export function FeaturedProducts({ products }: FeaturedProductsProps) {
             <span className="text-[11px] font-bold tracking-[0.25em] text-slate-400 uppercase">
               New Arrivals
             </span>
-            <span className="hidden sm:inline-block font-mono text-[10px] text-slate-300 tracking-widest">
-              {"// 01-08"}
+            <span className="hidden sm:inline-block rounded bg-[#FFE600] px-1.5 py-0.5 font-mono text-[10px] font-bold text-black tracking-widest leading-none">
+              01-08
             </span>
           </div>
 

@@ -95,7 +95,12 @@ export function AboutDan() {
               <span className="flex items-center gap-2">
                 <span className="h-px w-4 bg-slate-300" /> HiB Founder
               </span>
-              <span className="font-mono text-[9px] text-red-600/70">SEALED // HIB-01</span>
+              <span className="inline-flex items-center gap-1.5 font-mono text-[9px] text-slate-500">
+                SEALED{" "}
+                <span className="rounded bg-[#FFE600] px-1.5 py-0.5 font-bold text-black leading-none">
+                  HIB-01
+                </span>
+              </span>
             </footer>
           </m.blockquote>
         </div>

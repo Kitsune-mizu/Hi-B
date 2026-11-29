@@ -120,7 +120,10 @@ export function ValueProposition() {
             <div>
               <p className="text-[11px] font-bold tracking-[0.25em] text-red-500 uppercase mb-1.5 flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
-                Join the Adventure // 冒険参加
+                <span>Join the Adventure // 冒険参加</span>
+                <span className="rounded bg-[#FFE600] px-1.5 py-0.5 font-mono text-[9px] font-bold text-black tracking-widest leading-none">
+                  NTK-04
+                </span>
               </p>
               <h3 className="text-2xl md:text-3xl font-black tracking-tight text-white">
                 Ready to Explore?

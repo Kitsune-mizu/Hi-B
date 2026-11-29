@@ -59,7 +59,7 @@ export function HeroSection() {
 
             {/* Centered Rounded Audiowide Number (01) */}
             <span
-              className={`${audiowide.className} absolute rounded-2xl border border-slate-200/65 bg-white px-5 py-2 text-4xl xl:text-5xl 2xl:text-6xl tracking-[0.22em] text-slate-200/55 leading-none shadow-[0_2px_12px_rgba(15,23,42,0.02)]`}
+              className={`${audiowide.className} absolute rounded-2xl bg-[#FFE600] px-5 py-2 text-4xl xl:text-5xl 2xl:text-6xl tracking-[0.22em] text-black leading-none`}
             >
               01
             </span>
@@ -70,7 +70,7 @@ export function HeroSection() {
             <span>35°21&apos;38&quot;N 138°43&apos;39&quot;E</span>
             <div className="flex items-center gap-1.5">
               <span className="h-1 w-6 bg-red-600/40" />
-              <span className="h-1 w-2 bg-slate-300/70" />
+              <span className="h-1.5 w-3 bg-[#FFE600]" />
               <span>HIBI.ARCHIVE</span>
             </div>
           </div>

@@ -4,7 +4,7 @@ import { Mail, Phone, MapPin, ArrowUpRight } from "lucide-react";
 export function Footer() {
   return (
     <footer className="bg-slate-950 text-slate-200 border-t border-slate-900 relative overflow-hidden">
-      {/* Subtle Neo-Tokyo Dark Grid & Top Red Accent */}
+      {/* Subtle Neo-Tokyo Dark Grid & Top Red/Yellow Accents */}
       <div
         aria-hidden="true"
         className="pointer-events-none select-none absolute inset-0 z-0 opacity-25"
@@ -21,6 +21,10 @@ export function Footer() {
       <span
         aria-hidden="true"
         className="pointer-events-none select-none absolute top-0 left-8 h-[2px] w-16 bg-red-600 z-10"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute top-0 left-[104px] h-[2px] w-4 bg-[#FFE600] z-10"
       />
       <span
         aria-hidden="true"
@@ -47,8 +51,11 @@ export function Footer() {
             <span className="h-1.5 w-1.5 rounded-full bg-red-600" />
             <span>HIKARU-SYSTEM // BASE-CAMP</span>
           </span>
-          <span className="hidden sm:inline text-slate-700">
-            TOKYO-SECTOR &middot; 光る冒険
+          <span className="hidden sm:inline-flex items-center gap-2 text-slate-700">
+            <span>TOKYO-SECTOR &middot; 光る冒険</span>
+            <span className="rounded bg-[#FFE600] px-1.5 py-0.5 font-mono text-[9px] font-bold text-black tracking-widest leading-none">
+              HIB-BC
+            </span>
           </span>
         </div>
 

@@ -63,7 +63,7 @@ function CategoryCardImage({
 
 export function CategoryGrid() {
   return (
-        <section className="py-20 md:py-24 bg-slate-50/50 border-y border-slate-100 relative overflow-hidden">
+    <section className="py-20 md:py-24 bg-slate-50/50 border-y border-slate-100 relative overflow-hidden">
       <CyberGridBackdrop />
       <CyberHudLines code="MATRIX // CAT-04" japaneseTag="分類装備" />
 
@@ -133,7 +133,7 @@ export function CategoryGrid() {
 
                 {/* Top Corner Index & Quick Arrow Badge */}
                 <div className="absolute inset-x-4 top-4 flex items-center justify-between z-10">
-                  <span className="inline-flex items-center gap-1 rounded-tl-2xl rounded-br-xl bg-slate-950/45 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[10px] font-black tracking-widest text-white/90">
+                  <span className="inline-flex items-center gap-1 rounded-tl-2xl rounded-br-xl bg-slate-800/75 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[10px] font-black tracking-widest text-slate-100">
                     <span>{String(index + 1).padStart(2, "0")}</span>
                     <span className="text-red-500">/</span>
                   </span>
