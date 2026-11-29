@@ -239,8 +239,65 @@ function AdminPanelLoginForm() {
 
   return (
     <div className="h-dvh w-full overflow-hidden flex flex-col lg:flex-row bg-[#050507] text-white">
-      {/* Left Panel - Admin Branding, Kanji (管) & Live Background Countdown (Matching /auth/login Split Layout) */}
+      {/* Left Panel - Admin Branding, Kanji (管) & Live Background Countdown */}
       <div className="hidden lg:flex lg:w-1/2 h-full bg-[#08080b] border-r border-neutral-900 flex-col justify-between p-10 xl:p-12 relative overflow-hidden">
+        {/* Neo-Tokyo Architectural Structural Guide Lines (Left Panel) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-6 xl:left-8 w-px bg-neutral-900"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-[92px] h-px bg-neutral-900"
+        >
+          <span className="absolute left-11 xl:left-14 -top-[0.5px] h-[2px] w-14 bg-[#E10600]" />
+          <span className="absolute left-[20.5px] xl:left-[28.5px] -top-[7px] font-mono text-[10px] text-[#E10600]">
+            +
+          </span>
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-[52px] h-px bg-neutral-900"
+        >
+          <span className="absolute left-[20.5px] xl:left-[28.5px] -top-[7px] font-mono text-[10px] text-neutral-600">
+            +
+          </span>
+        </div>
+
+        {/* Cyber Circuit Trace Lines (Matching Main Page Peak-Node Accent) */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 460 110"
+          fill="none"
+          className="pointer-events-none absolute left-6 xl:left-8 top-[92px] w-[420px] xl:w-[460px] h-[110px]"
+        >
+          {/* Red Angled Circuit Trace */}
+          <path
+            d="M 105 0 L 145 40 L 460 40"
+            stroke="#E10600"
+            strokeOpacity="0.45"
+            strokeWidth="1"
+          />
+          <circle cx="145" cy="40" r="2.5" fill="#737373" />
+
+          {/* Neutral Parallel Circuit Trace with Red Vertex Dot */}
+          <path
+            d="M 18 0 L 72 54 L 460 54"
+            stroke="#404040"
+            strokeOpacity="0.7"
+            strokeWidth="1"
+          />
+          <circle cx="72" cy="54" r="3" fill="#E10600" fillOpacity="0.85" />
+
+          {/* Dashed Branch Trace */}
+          <path
+            d="M 295 54 L 330 88 L 460 88"
+            stroke="#404040"
+            strokeOpacity="0.55"
+            strokeWidth="1"
+            strokeDasharray="4 4"
+          />
+        </svg>
 
         {/* Top Brand & Telemetry */}
         <div className="relative z-10 flex items-center justify-between">
@@ -267,6 +324,10 @@ function AdminPanelLoginForm() {
           className="pointer-events-none select-none relative z-10 my-auto flex flex-col items-end pr-2 xl:pr-6"
         >
           <div className="relative flex items-center justify-center">
+            {/* Crosshair Axis Lines Behind Kanji */}
+            <div className="absolute inset-x-[-36px] xl:inset-x-[-56px] h-px bg-gradient-to-r from-transparent via-neutral-800/90 to-transparent" />
+            <div className="absolute inset-y-[-36px] xl:inset-y-[-56px] w-px bg-gradient-to-b from-transparent via-neutral-800/90 to-transparent" />
+
             <div
               className={`absolute h-[230px] w-[230px] xl:h-[290px] xl:w-[290px] rounded-full border border-dashed transition-colors duration-300 ${
                 isLocked ? "border-[#E10600]/45" : "border-neutral-800/80"
@@ -315,7 +376,7 @@ function AdminPanelLoginForm() {
           </div>
         </div>
 
-        {/* Lower-Left Heading & Description (Matching /auth/login Structure) */}
+        {/* Lower-Left Heading & Description */}
         <div className="relative z-10 space-y-4">
           <div
             className={`inline-flex items-center gap-2 border px-3 py-1.5 transition-colors duration-300 ${
@@ -362,6 +423,57 @@ function AdminPanelLoginForm() {
 
       {/* Right Panel - Clean Full-Height Login Form (No Scroll) */}
       <div className="flex-1 h-full flex items-center justify-center px-6 sm:px-10 bg-[#050507] relative overflow-hidden">
+        {/* Neo-Tokyo Architectural Structural Guide Lines (Right Panel — Aligned with Left Panel) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-6 xl:right-8 w-px bg-neutral-900"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-[92px] h-px bg-neutral-900"
+        >
+          <span className="absolute right-[20.5px] xl:right-[28.5px] -top-[7px] font-mono text-[10px] text-neutral-600">
+            +
+          </span>
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-[52px] h-px bg-neutral-900"
+        >
+          <span className="absolute right-11 xl:right-14 -top-[0.5px] h-[2px] w-14 bg-[#E10600]" />
+          <span className="absolute right-[20.5px] xl:right-[28.5px] -top-[7px] font-mono text-[10px] text-[#E10600]">
+            +
+          </span>
+        </div>
+
+        {/* Lower Cyber Circuit Trace Accent (Right Panel) */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 360 72"
+          fill="none"
+          className="pointer-events-none hidden lg:block absolute right-6 xl:right-8 bottom-[52px] w-[320px] xl:w-[360px] h-[72px]"
+        >
+          <path
+            d="M 0 36 L 235 36 L 271 72"
+            stroke="#E10600"
+            strokeOpacity="0.38"
+            strokeWidth="1"
+          />
+          <circle cx="235" cy="36" r="2.5" fill="#737373" />
+          <path
+            d="M 0 22 L 285 22 L 335 72"
+            stroke="#262626"
+            strokeWidth="1"
+          />
+          <circle cx="285" cy="22" r="3" fill="#E10600" fillOpacity="0.8" />
+          <path
+            d="M 0 54 L 115 54 L 133 72"
+            stroke="#262626"
+            strokeWidth="1"
+            strokeDasharray="4 4"
+          />
+        </svg>
+
         {/* Mobile/Tablet Background Indicator (< lg) */}
         <div
           aria-hidden="true"
@@ -382,6 +494,16 @@ function AdminPanelLoginForm() {
         </div>
 
         <div className="relative z-10 w-full max-w-md">
+          {/* Architectural Corner Framing Ticks */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-4 -left-4 h-3 w-3 border-t border-l border-[#E10600]/70"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-4 -right-4 h-3 w-3 border-b border-r border-neutral-800"
+          />
+
           {/* Mobile Brand Title (Logo Removed, Audiowide Applied) */}
           <div className="lg:hidden mb-6">
             <Link href="/" className="flex flex-col">
@@ -396,9 +518,9 @@ function AdminPanelLoginForm() {
             </Link>
           </div>
 
-          {/* Form Heading (Matching /auth/login) */}
+          {/* Form Heading */}
           <div className="mb-6">
-            <div className="mb-2 flex items-center justify-between font-mono text-[10px] tracking-[0.22em] text-neutral-500 uppercase">
+            <div className="mb-2 flex items-center justify-between border-b border-neutral-900 pb-2 font-mono text-[10px] tracking-[0.22em] text-neutral-500 uppercase">
               <span>
                 {isLocked
                   ? "AUTH.GATE // RESTRICTED"
@@ -542,7 +664,7 @@ function AdminPanelLoginForm() {
           </form>
 
           {/* Back to Store Link */}
-          <div className="mt-6 text-center">
+          <div className="mt-6 border-t border-neutral-900 pt-4 text-center">
             <Link
               href="/"
               className="inline-flex items-center gap-1.5 font-mono text-xs tracking-wider text-neutral-400 transition-colors hover:text-white"

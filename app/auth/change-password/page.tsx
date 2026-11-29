@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Loader2, ArrowLeft } from "lucide-react";
+import { Loader2, ArrowLeft, KeyRound, Check } from "lucide-react";
 import { changePassword } from "@/app/actions/auth-actions";
+import { AuthCyberShell } from "@/components/auth/auth-cyber-shell";
 
 function ChangePasswordForm() {
   const router = useRouter();
@@ -33,10 +34,7 @@ function ChangePasswordForm() {
     setIsLoading(true);
 
     try {
-      const result = await changePassword(
-        currentPassword,
-        newPassword,
-      );
+      const result = await changePassword(currentPassword, newPassword);
 
       if (!result.success) {
         toast.error(result.error || "Failed to change password");
@@ -56,194 +54,161 @@ function ChangePasswordForm() {
   };
 
   return (
-    <div className="min-h-screen flex">
-      {/* Left Panel - Branding */}
-      <div className="hidden lg:flex lg:w-1/2 bg-neutral-50 flex-col justify-between p-12 relative overflow-hidden">
-        {/* Decorative Japanese Text */}
-        <span
-          className="absolute -left-10 bottom-20 text-[250px] font-heading font-bold text-neutral-100 leading-none select-none pointer-events-none"
-          aria-hidden="true"
+    <AuthCyberShell
+      kanji="鍵"
+      nodeCode="05"
+      nodeLabel="SECTOR.05 // 鍵 SECURITY-NODE"
+      portalSubtitle="SECURITY SETTINGS"
+      sectorTag="AUTH-05"
+      badgeText="Account Security"
+      badgeIcon={<KeyRound className="h-3.5 w-3.5 text-[#E10600]" />}
+      title="Secure Your Account"
+      japaneseSubtitle="パスワード変更"
+      description="Change your password to keep your account safe and secure. Choose a strong password with a mix of characters."
+      mobileSubtitle="Change Password"
+    >
+      <div className="mb-4">
+        <Link
+          href="/account/settings"
+          className="inline-flex items-center gap-1.5 font-mono text-xs tracking-wider text-neutral-500 transition-colors hover:text-black"
         >
-          鍵
-        </span>
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Settings
+        </Link>
+      </div>
 
-        <div>
-          <Link href="/" className="flex items-center gap-3">
-            <div className="relative flex h-10 w-10 items-center justify-center bg-black">
-              <span className="text-xl font-bold text-white font-heading">
-                光
-              </span>
-              <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#E10600]" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-heading text-lg font-bold tracking-tight text-black leading-none">
-                HIKARU BOUKEN
-              </span>
-              <span className="text-[10px] text-neutral-500 tracking-widest">
-                光る冒険
-              </span>
-            </div>
-          </Link>
+      <div className="mb-4">
+        <div className="mb-2 flex items-center justify-between border-b border-neutral-200 pb-2 font-mono text-[10px] tracking-[0.22em] text-neutral-500 uppercase">
+          <span>AUTH.GATE // ROTATE-KEY</span>
+          <span className="flex items-center gap-1.5 text-neutral-600">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#E10600]" />
+            PROTECTED
+          </span>
         </div>
-
-        <div className="space-y-6 relative">
-          <h1 className="font-heading text-4xl font-bold leading-tight text-black">
-            Secure Your Account
-            <br />
-            <span className="text-neutral-400">パスワード変更</span>
-          </h1>
-          <p className="text-neutral-600 max-w-md">
-            Change your password to keep your account safe and secure. Choose a
-            strong password with a mix of characters.
-          </p>
-        </div>
-
-        <p className="text-xs text-neutral-400">
-          &copy; {new Date().getFullYear()} Hikaru Bouken. All rights reserved.
+        <h2 className="font-heading text-2xl font-bold text-black">
+          Change Password
+        </h2>
+        <p className="text-xs text-neutral-500 mt-0.5">
+          Update your password to keep your account secure
         </p>
       </div>
 
-      {/* Right Panel - Form */}
-      <div className="flex-1 flex items-center justify-center p-8 bg-white">
-        <div className="w-full max-w-md">
-          {/* Mobile Logo */}
-          <div className="lg:hidden mb-10">
-            <Link href="/" className="flex items-center gap-3">
-              <div className="relative flex h-10 w-10 items-center justify-center bg-black">
-                <span className="text-xl font-bold text-white font-heading">
-                  光
-                </span>
-                <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#E10600]" />
-              </div>
-              <div className="flex flex-col">
-                <span className="font-heading text-lg font-bold tracking-tight text-black leading-none">
-                  HIKARU BOUKEN
-                </span>
-                <span className="text-[10px] text-neutral-500 tracking-widest">
-                  光る冒険
-                </span>
-              </div>
-            </Link>
-          </div>
-
-          {/* Back Button */}
-          <Link href="/account/settings" className="inline-flex mb-8">
-            <Button variant="ghost" size="sm" className="gap-2">
-              <ArrowLeft className="h-4 w-4" />
-              Back to Settings
-            </Button>
-          </Link>
-
-          <div className="mb-8">
-            <h2 className="font-heading text-2xl font-bold text-black">
-              Change Password
-            </h2>
-            <p className="text-neutral-500 mt-1">
-              Update your password to keep your account secure
-            </p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="space-y-2">
-              <Label
-                htmlFor="current"
-                className="text-sm font-medium text-black"
-              >
-                Current Password
-              </Label>
-              <Input
-                id="current"
-                type="password"
-                placeholder="Enter your current password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                disabled={isLoading}
-                className="h-11 bg-neutral-50 border-neutral-200 focus:bg-white"
-              />
-              <p className="text-xs text-neutral-400">
-                For security reasons, we&apos;ll verify your current password
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="new" className="text-sm font-medium text-black">
-                New Password
-              </Label>
-              <Input
-                id="new"
-                type="password"
-                placeholder="Enter your new password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                disabled={isLoading}
-                className="h-11 bg-neutral-50 border-neutral-200 focus:bg-white"
-              />
-              <p className="text-xs text-neutral-400">
-                Must be at least 8 characters long
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <Label
-                htmlFor="confirm"
-                className="text-sm font-medium text-black"
-              >
-                Confirm Password
-              </Label>
-              <Input
-                id="confirm"
-                type="password"
-                placeholder="Confirm your new password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                disabled={isLoading}
-                className="h-11 bg-neutral-50 border-neutral-200 focus:bg-white"
-              />
-            </div>
-
-            {/* Security Tips */}
-            <div className="bg-neutral-50 border border-neutral-200 p-4 rounded-lg space-y-2">
-              <h4 className="text-sm font-semibold text-black">
-                Strong Password Tips
-              </h4>
-              <ul className="text-xs text-neutral-600 space-y-1">
-                <li>✓ Use uppercase and lowercase letters</li>
-                <li>✓ Include numbers and special characters</li>
-                <li>✓ Avoid using personal information</li>
-                <li>✓ Do not reuse old passwords</li>
-              </ul>
-            </div>
-
-            <Button
-              type="submit"
-              className="w-full h-11 bg-black text-white hover:bg-neutral-800"
-              disabled={isLoading}
+      <form onSubmit={handleSubmit} className="space-y-3.5">
+        <div className="space-y-1">
+          <div className="flex items-center justify-between">
+            <Label
+              htmlFor="current"
+              className="text-xs font-medium text-black"
             >
-              {isLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Updating Password...
-                </>
-              ) : (
-                "Update Password"
-              )}
-            </Button>
-          </form>
-
-          <div className="mt-8 text-center">
-            <p className="text-sm text-neutral-500">
-              Need help?{" "}
-              <Link
-                href="/auth/forgot-password?returnTo=/account/settings"
-                className="text-[#E10600] font-medium hover:underline"
-              >
-                Reset your password
-              </Link>
-            </p>
+              Current Password
+            </Label>
+            <span className="font-mono text-[10px] text-neutral-400">
+              Verified first
+            </span>
           </div>
+          <Input
+            id="current"
+            type="password"
+            placeholder="Enter your current password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            disabled={isLoading}
+            className="h-10 rounded-none bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
+          />
         </div>
+
+        <div className="space-y-1">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="new" className="text-xs font-medium text-black">
+              New Password
+            </Label>
+            <span className="font-mono text-[10px] text-neutral-400">
+              Min. 8 chars
+            </span>
+          </div>
+          <Input
+            id="new"
+            type="password"
+            placeholder="Enter your new password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            disabled={isLoading}
+            className="h-10 rounded-none bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
+          />
+        </div>
+
+        <div className="space-y-1">
+          <Label
+            htmlFor="confirm"
+            className="text-xs font-medium text-black"
+          >
+            Confirm Password
+          </Label>
+          <Input
+            id="confirm"
+            type="password"
+            placeholder="Confirm your new password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            disabled={isLoading}
+            className="h-10 rounded-none bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
+          />
+        </div>
+
+        {/* Compact Strong Password Tips */}
+        <div className="bg-neutral-50 border border-neutral-200 p-3 space-y-1.5">
+          <h4 className="font-mono text-[10px] font-semibold tracking-wider text-neutral-600 uppercase">
+            Strong Password Tips
+          </h4>
+          <ul className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-neutral-600">
+            <li className="flex items-center gap-1.5">
+              <Check className="h-3 w-3 text-[#E10600] shrink-0" />
+              <span>Upper &amp; lowercase</span>
+            </li>
+            <li className="flex items-center gap-1.5">
+              <Check className="h-3 w-3 text-[#E10600] shrink-0" />
+              <span>Numbers &amp; symbols</span>
+            </li>
+            <li className="flex items-center gap-1.5">
+              <Check className="h-3 w-3 text-[#E10600] shrink-0" />
+              <span>No personal info</span>
+            </li>
+            <li className="flex items-center gap-1.5">
+              <Check className="h-3 w-3 text-[#E10600] shrink-0" />
+              <span>No reused passwords</span>
+            </li>
+          </ul>
+        </div>
+
+        <Button
+          type="submit"
+          className="group relative w-full h-10 rounded-none bg-black text-white font-semibold tracking-wide hover:bg-neutral-800"
+          disabled={isLoading}
+        >
+          <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
+          {isLoading ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Updating Password...
+            </>
+          ) : (
+            "Update Password"
+          )}
+        </Button>
+      </form>
+
+      <div className="mt-4 border-t border-neutral-200 pt-3 text-center">
+        <p className="text-xs text-neutral-500">
+          Need help?{" "}
+          <Link
+            href="/auth/forgot-password?returnTo=/account/settings"
+            className="text-[#E10600] font-medium hover:underline"
+          >
+            Reset your password
+          </Link>
+        </p>
       </div>
-    </div>
+    </AuthCyberShell>
   );
 }
 
@@ -251,7 +216,7 @@ export default function ChangePasswordPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center">
+        <div className="h-dvh w-full flex items-center justify-center bg-white">
           <Loader2 className="h-8 w-8 animate-spin text-neutral-400" />
         </div>
       }

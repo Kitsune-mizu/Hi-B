@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader2, Compass, Check } from "lucide-react";
 import { signInUser } from "@/app/actions/auth-actions";
 import { getSafeRedirectPath } from "@/lib/helpers/auth-redirect";
+import { AuthCyberShell } from "@/components/auth/auth-cyber-shell";
 
 function LoginForm() {
   const router = useRouter();
@@ -61,204 +62,140 @@ function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen flex">
-      {/* Left Panel - Branding */}
-      <div className="hidden lg:flex lg:w-1/2 bg-neutral-50 flex-col justify-between p-12 relative overflow-hidden">
-        <span
-          className="absolute -left-10 bottom-20 text-[250px] font-heading font-bold text-neutral-100 leading-none select-none pointer-events-none"
-          aria-hidden="true"
-        >
-          冒険
-        </span>
-
-        <div>
-          <Link href="/" className="flex items-center gap-3">
-            <div className="relative flex h-10 w-10 items-center justify-center bg-black">
-              <span className="text-xl font-bold text-white font-heading">
-                光
-              </span>
-              <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#E10600]" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-heading text-lg font-bold tracking-tight text-black leading-none">
-                HIKARU BOUKEN
-              </span>
-              <span className="text-[10px] text-neutral-500 tracking-widest">
-                光る冒険
-              </span>
-            </div>
-          </Link>
+    <AuthCyberShell
+      kanji="冒険"
+      nodeCode="01"
+      nodeLabel="SECTOR.01 // 冒険 MEMBER-NODE"
+      portalSubtitle="MEMBER ACCESS"
+      sectorTag="AUTH-01"
+      badgeText="Explorer Account"
+      badgeIcon={<Compass className="h-3.5 w-3.5 text-[#E10600]" />}
+      title="Welcome Back"
+      japaneseSubtitle="おかえりなさい"
+      description="Sign in to access your account, track orders, and continue your adventure with us."
+      mobileSubtitle="Member Sign In"
+    >
+      {verified && (
+        <div className="mb-4 bg-emerald-50 border border-emerald-200 p-3 flex items-center gap-3">
+          <div className="w-7 h-7 bg-emerald-600 flex items-center justify-center shrink-0">
+            <Check className="w-4 h-4 text-white" />
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-emerald-900">
+              Email Verified Successfully
+            </p>
+            <p className="text-[11px] text-emerald-700">
+              You can now sign in to your account
+            </p>
+          </div>
         </div>
+      )}
 
-        <div className="space-y-6 relative">
-          <h1 className="font-heading text-4xl font-bold leading-tight text-black">
-            Welcome Back
-            <br />
-            <span className="text-neutral-400">おかえりなさい</span>
-          </h1>
-          <p className="text-neutral-600 max-w-md">
-            Sign in to access your account, track orders, and continue your
-            adventure with us.
-          </p>
+      {emailSent && (
+        <div className="mb-4 bg-sky-50 border border-sky-200 p-3 text-xs text-sky-900">
+          Registration is complete. Check your email and click the confirmation
+          button from Supabase to activate your account.
         </div>
+      )}
 
-        <p className="text-xs text-neutral-400">
-          &copy; {new Date().getFullYear()} Hikaru Bouken. All rights reserved.
+      {error === "unverified" && (
+        <div className="mb-4 bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
+          Account not verified. Please check your email and click the verification link.
+          If the link expires (after ~5 minutes) the unverified account will be removed and you will need to sign up again.
+        </div>
+      )}
+
+      <div className="mb-6">
+        <div className="mb-2 flex items-center justify-between border-b border-neutral-200 pb-2 font-mono text-[10px] tracking-[0.22em] text-neutral-500 uppercase">
+          <span>AUTH.GATE // SIGN-IN</span>
+          <span className="flex items-center gap-1.5 text-neutral-600">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#E10600]" />
+            ACTIVE
+          </span>
+        </div>
+        <h2 className="font-heading text-2xl font-bold text-black">
+          Sign In
+        </h2>
+        <p className="text-sm text-neutral-500 mt-1">
+          Enter your credentials to continue
         </p>
       </div>
 
-      {/* Right Panel - Login Form */}
-      <div className="flex-1 flex items-center justify-center p-8 bg-white">
-        <div className="w-full max-w-md">
-          {/* Mobile Logo */}
-          <div className="lg:hidden mb-10">
-            <Link href="/" className="flex items-center gap-3">
-              <div className="relative flex h-10 w-10 items-center justify-center bg-black">
-                <span className="text-xl font-bold text-white font-heading">
-                  光
-                </span>
-                <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#E10600]" />
-              </div>
-              <div className="flex flex-col">
-                <span className="font-heading text-lg font-bold tracking-tight text-black leading-none">
-                  HIKARU BOUKEN
-                </span>
-                <span className="text-[10px] text-neutral-500 tracking-widest">
-                  光る冒険
-                </span>
-              </div>
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <div className="space-y-2">
+          <Label htmlFor="email" className="text-sm font-medium text-black">
+            Email Address
+          </Label>
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            placeholder="name@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            disabled={isLoading}
+            className="h-11 rounded-none bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label
+              htmlFor="password"
+              className="text-sm font-medium text-black"
+            >
+              Password
+            </Label>
+            <Link
+              href="/auth/forgot-password?returnTo=/auth/login"
+              className="font-mono text-[11px] text-neutral-500 hover:text-[#E10600] transition-colors"
+            >
+              Forgot password?
             </Link>
           </div>
-
-          {verified && (
-            <div className="mb-6 bg-green-50 border border-green-200 p-4 flex items-center gap-3">
-              <div className="w-8 h-8 bg-green-500 flex items-center justify-center shrink-0">
-                <svg
-                  className="w-5 h-5 text-white"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-green-800">
-                  Email Verified Successfully
-                </p>
-                <p className="text-xs text-green-600">
-                  You can now sign in to your account
-                </p>
-              </div>
-            </div>
-          )}
-
-          {emailSent && (
-            <div className="mb-6 bg-blue-50 border border-blue-200 p-4 text-sm text-blue-800">
-              Registration is complete. Check your email and click the confirmation
-              button from Supabase to activate your account.
-            </div>
-          )}
-
-          {error === "unverified" && (
-            <div className="mb-6 bg-amber-50 border border-amber-200 p-4 text-sm text-amber-800">
-              Account not verified. Please check your email and click the verification link.
-              If the link expires (after ~5 minutes) the unverified account will be removed and you will need to sign up again.
-            </div>
-          )}
-
-          <div className="mb-8">
-            <h2 className="font-heading text-2xl font-bold text-black">
-              Sign In
-            </h2>
-            <p className="text-neutral-500 mt-1">
-              Enter your credentials to continue
-            </p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="space-y-2">
-              <Label htmlFor="email" className="text-sm font-medium text-black">
-                Email Address
-              </Label>
-              <Input
-                id="email"
-                type="email"
-                autoComplete="email"
-                placeholder="name@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                disabled={isLoading}
-                className="h-11 bg-neutral-50 border-neutral-200 focus:bg-white"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label
-                  htmlFor="password"
-                  className="text-sm font-medium text-black"
-                >
-                  Password
-                </Label>
-                <div className="flex gap-2">
-                  <Link
-                    href="/auth/forgot-password?returnTo=/auth/login"
-                    className="text-xs text-neutral-500 hover:text-[#E10600] transition-colors"
-                  >
-                    Forgot password?
-                  </Link>
-                </div>
-              </div>
-              <Input
-                id="password"
-                type="password"
-                autoComplete="current-password"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                disabled={isLoading}
-                className="h-11 bg-neutral-50 border-neutral-200 focus:bg-white"
-              />
-            </div>
-
-            <Button
-              type="submit"
-              className="w-full h-11 bg-black text-white hover:bg-neutral-800"
-              disabled={isLoading}
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  <span>Signing in...</span>
-                </>
-              ) : (
-                "Sign In"
-              )}
-            </Button>
-          </form>
-
-          <div className="mt-8 text-center">
-            <p className="text-sm text-neutral-500">
-              Don&apos;t have an account?{" "}
-              <Link
-                href="/auth/sign-up"
-                className="text-[#E10600] font-medium hover:underline"
-              >
-                Create account
-              </Link>
-            </p>
-          </div>
+          <Input
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            placeholder="Enter your password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            disabled={isLoading}
+            className="h-11 rounded-none bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
+          />
         </div>
+
+        <Button
+          type="submit"
+          className="group relative w-full h-11 rounded-none bg-black text-white font-semibold tracking-wide hover:bg-neutral-800"
+          disabled={isLoading}
+        >
+          <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
+          {isLoading ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <span>Signing in...</span>
+            </>
+          ) : (
+            "Sign In"
+          )}
+        </Button>
+      </form>
+
+      <div className="mt-6 border-t border-neutral-200 pt-4 text-center">
+        <p className="text-sm text-neutral-500">
+          Don&apos;t have an account?{" "}
+          <Link
+            href="/auth/sign-up"
+            className="text-[#E10600] font-medium hover:underline"
+          >
+            Create account
+          </Link>
+        </p>
       </div>
-    </div>
+    </AuthCyberShell>
   );
 }
 
@@ -266,7 +203,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center">
+        <div className="h-dvh w-full flex items-center justify-center bg-white">
           <Loader2 className="h-8 w-8 animate-spin text-neutral-400" />
         </div>
       }
