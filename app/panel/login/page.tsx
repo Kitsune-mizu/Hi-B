@@ -348,10 +348,10 @@ function AdminPanelLoginForm() {
             </span>
 
             <span
-              className={`${audiowide.className} absolute rounded-2xl border px-4 py-2 xl:px-5 xl:py-2.5 leading-none tabular-nums transition-all duration-300 ${
+              className={`${audiowide.className} absolute rounded-2xl px-4 py-2 xl:px-5 xl:py-2.5 leading-none tabular-nums transition-all duration-300 ${
                 isLocked
-                  ? "border-[#E10600]/65 bg-[#120608]/95 text-2xl xl:text-3xl tracking-[0.16em] text-[#E10600] shadow-[0_0_40px_rgba(225,6,0,0.28)]"
-                  : "border-neutral-800 bg-[#08080b] text-3xl xl:text-4xl tracking-[0.22em] text-neutral-700 shadow-[0_0_30px_rgba(0,0,0,0.8)]"
+                  ? "border border-[#E10600]/65 bg-[#120608]/95 text-2xl xl:text-3xl tracking-[0.16em] text-[#E10600] shadow-[0_0_40px_rgba(225,6,0,0.28)]"
+                  : "bg-[#FFE600] text-2xl xl:text-3xl tracking-[0.22em] text-black"
               }`}
             >
               {isLocked ? formattedCountdown : "00"}
@@ -483,10 +483,10 @@ function AdminPanelLoginForm() {
             管
           </span>
           <span
-            className={`${audiowide.className} absolute rounded-xl border px-3 py-1 text-base tabular-nums ${
+            className={`${audiowide.className} absolute rounded-xl px-3 py-1 text-base tabular-nums ${
               isLocked
-                ? "border-[#E10600]/60 bg-[#120608]/95 tracking-[0.16em] text-[#E10600]"
-                : "border-neutral-800/80 bg-[#08080b]/90 tracking-[0.22em] text-neutral-700"
+                ? "border border-[#E10600]/60 bg-[#120608]/95 tracking-[0.16em] text-[#E10600]"
+                : "bg-[#FFE600] tracking-[0.22em] text-black"
             }`}
           >
             {isLocked ? formattedCountdown : "00"}

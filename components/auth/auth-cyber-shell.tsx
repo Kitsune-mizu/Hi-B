@@ -144,7 +144,7 @@ export function AuthCyberShell({
             </span>
 
             <span
-              className={`${audiowide.className} absolute rounded-2xl border border-neutral-200/95 bg-white/95 px-4 py-2 xl:px-5 xl:py-2.5 text-2xl xl:text-3xl tracking-[0.22em] text-neutral-400 leading-none tabular-nums shadow-[0_8px_28px_rgba(0,0,0,0.04)]`}
+              className={`${audiowide.className} absolute rounded-2xl bg-[#FFE600] px-4 py-2 xl:px-5 xl:py-2.5 text-2xl xl:text-3xl tracking-[0.22em] text-black leading-none tabular-nums`}
             >
               {nodeCode}
             </span>
@@ -250,7 +250,7 @@ export function AuthCyberShell({
             {kanji}
           </span>
           <span
-            className={`${audiowide.className} absolute rounded-xl border border-neutral-200 bg-white/95 px-3 py-1 text-base tracking-[0.22em] text-neutral-400 tabular-nums`}
+            className={`${audiowide.className} absolute rounded-xl bg-[#FFE600] px-3 py-1 text-base tracking-[0.22em] text-black tabular-nums`}
           >
             {nodeCode}
           </span>
