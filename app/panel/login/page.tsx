@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Audiowide } from "next/font/google";
 import { AnimatePresence, m, MotionConfig } from "motion/react";
-import { CyberCursor } from "@/components/auth/cyber-cursor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -242,7 +241,6 @@ function AdminPanelLoginForm() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <CyberCursor variant="dark" />
       <div className="h-dvh w-full overflow-hidden flex flex-col lg:flex-row bg-[#050507] text-white">
         {/* Left Panel - Admin Branding, Kanji (管) & Live Background Countdown */}
         <div className="hidden lg:flex lg:w-1/2 h-full bg-[#08080b] border-r border-neutral-900 flex-col justify-between p-10 xl:p-12 relative overflow-hidden">

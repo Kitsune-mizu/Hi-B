@@ -9,7 +9,6 @@ import { FeaturedProducts } from "@/components/home/featured-products";
 import { CategoryGrid } from "@/components/home/category-grid";
 import { ValueProposition } from "@/components/home/value-proposition";
 import { AboutDan } from "@/components/home/about-dan";
-import { CyberCursor } from "@/components/auth/cyber-cursor";
 import {
   classifyError,
   retryIdempotentOperation,
@@ -167,7 +166,6 @@ export default async function HomePage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <CyberCursor variant="light" />
       <Header cartCount={cartCount} />
       <main className="flex-1">
         <HeroSection />

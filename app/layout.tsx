@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import { Toaster } from "@/components/ui/sonner";
 import { RootProvider } from "@/components/providers/root-provider";
+import { CyberCursor } from "@/components/auth/cyber-cursor";
 import "./globals.css";
 
 /* ===== Fonts ===== */
@@ -50,6 +51,7 @@ export default async function RootLayout({
     <html lang="en">
       <body className={`${inter.variable} ${outfit.variable} font-sans antialiased`}>
         <RootProvider>
+          <CyberCursor />
           {children}
           <Toaster position="top-right" />
           <Analytics />

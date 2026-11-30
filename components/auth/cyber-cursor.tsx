@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { m, useMotionValue, useSpring } from "motion/react";
 
 interface CyberCursorProps {
   variant?: "light" | "dark";
 }
 
-export function CyberCursor({ variant = "light" }: CyberCursorProps) {
+export function CyberCursor({ variant }: CyberCursorProps) {
+  const pathname = usePathname();
+  const resolvedVariant =
+    variant ?? (pathname?.startsWith("/panel/login") ? "dark" : "light");
   const [isVisible, setIsVisible] = useState(false);
   const [isInteractive, setIsInteractive] = useState(false);
   const visibleRef = useRef(false);
@@ -39,7 +43,7 @@ export function CyberCursor({ variant = "light" }: CyberCursorProps) {
 
       const target = e.target as HTMLElement | null;
       const hoverInteractive = Boolean(
-        target?.closest("a, button, input, label, [role='button']"),
+        target?.closest("a, button, input, select, textarea, label, [role='button'], [data-cursor='interactive']"),
       );
 
       if (hoverInteractive !== interactiveRef.current) {
@@ -66,7 +70,7 @@ export function CyberCursor({ variant = "light" }: CyberCursorProps) {
 
   const ringBorderClass = isInteractive
     ? "border-[#E10600]/85"
-    : variant === "dark"
+    : resolvedVariant === "dark"
       ? "border-white/35"
       : "border-black/30";
 

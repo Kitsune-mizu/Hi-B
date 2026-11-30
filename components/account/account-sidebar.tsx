@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import { m, useMotionTemplate, useMotionValue } from "motion/react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
@@ -33,9 +34,34 @@ const menuItems = [
 
 export function AccountSidebar({ user }: AccountSidebarProps) {
   const pathname = usePathname();
+  const mouseX = useMotionValue(-200);
+  const mouseY = useMotionValue(-200);
+  const spotlightBg = useMotionTemplate`radial-gradient(200px circle at ${mouseX}px ${mouseY}px, rgba(255, 230, 0, 0.14), rgba(220, 38, 38, 0.03) 50%, transparent 80%)`;
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    mouseX.set(e.clientX - rect.left);
+    mouseY.set(e.clientY - rect.top);
+  };
 
   return (
-    <div className="relative overflow-hidden border border-slate-200/75 shadow-sm rounded-2xl bg-white/95 p-4 select-none">
+    <m.div
+      initial={{ opacity: 0, x: -12 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={() => {
+        mouseX.set(-200);
+        mouseY.set(-200);
+      }}
+      className="group relative overflow-hidden border border-slate-200/75 shadow-sm rounded-2xl bg-white/95 p-4 select-none"
+    >
+      {/* Cursor-Tracking Radial Spotlight */}
+      <m.div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        style={{ background: spotlightBg }}
+      />
       {/* Subtle Neo-Tokyo Accents */}
       <span
         aria-hidden="true"
@@ -97,7 +123,10 @@ export function AccountSidebar({ user }: AccountSidebarProps) {
               </div>
 
               {isActive && (
-                <span className="h-1.5 w-1.5 rounded-full bg-red-600 shrink-0" />
+                <m.span
+                  layoutId="accountSidebarActiveDot"
+                  className="h-1.5 w-1.5 rounded-full bg-[#FFE600] shadow-xs shrink-0"
+                />
               )}
             </Link>
           );
@@ -114,6 +143,6 @@ export function AccountSidebar({ user }: AccountSidebarProps) {
           />
         </div>
       </nav>
-    </div>
+    </m.div>
   );
 }

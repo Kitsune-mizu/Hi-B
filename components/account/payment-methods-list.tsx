@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { m, AnimatePresence } from "motion/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
@@ -130,7 +131,14 @@ export function PaymentMethodsList({
 
   return (
     <div className="space-y-4">
+      <AnimatePresence>
       {showForm && (
+        <m.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        >
         <Card className="border-red-100 bg-red-50/5 rounded-2xl overflow-hidden shadow-none mt-2">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-black text-slate-900 tracking-tight flex items-center uppercase">
@@ -240,7 +248,9 @@ export function PaymentMethodsList({
             </form>
           </CardContent>
         </Card>
+        </m.div>
       )}
+      </AnimatePresence>
 
       {/* Payment Methods Cards Grid */}
       {methods.length > 0 ? (

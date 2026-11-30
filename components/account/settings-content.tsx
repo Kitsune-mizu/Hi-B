@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { m } from "motion/react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -38,7 +39,9 @@ export function SettingsContent({
   return (
     <div className="space-y-6">
       {/* Account Info */}
-      <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+      <m.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
+      <Card className="relative border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+        <span aria-hidden="true" className="pointer-events-none select-none absolute top-0 left-6 h-[2px] w-12 bg-red-600" />
         <CardHeader className="pb-2">
           <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
             <User className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" />
@@ -63,8 +66,12 @@ export function SettingsContent({
         </CardContent>
       </Card>
 
+      </m.div>
+
       {/* Payment Methods */}
-      <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+      <m.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}>
+      <Card className="relative border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+        <span aria-hidden="true" className="pointer-events-none select-none absolute top-0 left-6 h-[2px] w-12 bg-red-600" />
         <CardHeader className="pb-2">
           <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
             <CreditCard className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" />
@@ -79,8 +86,12 @@ export function SettingsContent({
         </CardContent>
       </Card>
 
+      </m.div>
+
       {/* Security & Password History */}
-      <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+      <m.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}>
+      <Card className="relative border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+        <span aria-hidden="true" className="pointer-events-none select-none absolute top-0 left-6 h-[2px] w-12 bg-red-600" />
         <CardHeader className="pb-2">
           <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
             <Shield className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" />
@@ -139,8 +150,12 @@ export function SettingsContent({
         </CardContent>
       </Card>
 
+      </m.div>
+
       {/* Login History */}
-      <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+      <m.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}>
+      <Card className="relative border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+        <span aria-hidden="true" className="pointer-events-none select-none absolute top-0 left-6 h-[2px] w-12 bg-red-600" />
         <CardHeader className="pb-2">
           <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
             <History className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" />
@@ -174,6 +189,7 @@ export function SettingsContent({
           </div>
         </CardContent>
       </Card>
+      </m.div>
     </div>
   );
 }

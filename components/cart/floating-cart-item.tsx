@@ -24,8 +24,9 @@ export function FloatingCartItem({ onComplete }: FloatingCartItemProps) {
         <div className="bg-red-50 text-red-600 p-1.5 rounded-lg shrink-0">
           <ShoppingCart className="h-4 w-4" />
         </div>
-        <span className="text-xs font-bold text-slate-900 tracking-tight">
-          Added to cart!
+        <span className="text-xs font-bold text-slate-900 tracking-tight flex items-center gap-1.5">
+          <span>Added to cart!</span>
+          <span className="h-1.5 w-1.5 rounded-full bg-[#FFE600] ring-1 ring-slate-900/20" />
         </span>
       </div>
     </div>

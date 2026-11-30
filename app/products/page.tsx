@@ -6,7 +6,6 @@ import { Footer } from "@/components/layout/footer";
 import { ProductsGrid } from "@/components/products/products-grid";
 import { ProductFilters } from "@/components/products/product-filters";
 import { CyberGridBackdrop, CyberHudLines, HankoStamp } from "@/components/ui/neo-tokyo-accents";
-import { CyberCursor } from "@/components/auth/cyber-cursor";
 
 interface ProductsPageProps {
   searchParams: Promise<{
@@ -125,7 +124,6 @@ export default async function ProductsPage({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <CyberCursor variant="light" />
       <Header cartCount={cartCount} />
       <main className="flex-1 relative overflow-hidden bg-slate-50/35">
         <CyberGridBackdrop />

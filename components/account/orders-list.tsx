@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { m } from "motion/react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -55,10 +56,21 @@ export function OrdersList({ orders }: OrdersListProps) {
   return (
     <div>
       {/* Title Header - Format diubah ke | TEXT UPPERCASE / text jepang */}
-      <h1 className="font-heading text-3xl font-bold mb-8 flex items-center uppercase">
-        <span className="text-red-600 mr-2 select-none normal-case">|</span>
-        MY ORDERS <span className="text-red-600 mx-2 font-bold normal-case">/</span> <span className="normal-case text-2xl font-bold text-slate-700">注文履歴</span>
-      </h1>
+      <div className="mb-8">
+        <div className="flex items-center gap-2 mb-2">
+          <span className="h-0.5 w-6 bg-red-600 rounded-full" />
+          <span className="font-mono text-[10px] font-bold tracking-[0.25em] text-slate-400 uppercase">
+            ORDER-ARCHIVE // HISTORY
+          </span>
+          <span className="inline-flex items-center gap-1 rounded bg-[#FFE600] px-1.5 py-0.5 font-mono text-[9px] font-black tracking-wider text-slate-950 uppercase shadow-xs">
+            LOGS
+          </span>
+        </div>
+        <h1 className="font-heading text-3xl font-bold flex items-center uppercase">
+          <span className="text-red-600 mr-2 select-none normal-case">|</span>
+          MY ORDERS <span className="text-red-600 mx-2 font-bold normal-case">/</span> <span className="normal-case text-2xl font-bold text-slate-700">注文履歴</span>
+        </h1>
+      </div>
 
       {/* Status Tabs - Gaya premium minimalis */}
       <div className="mb-8 flex flex-wrap gap-2">
@@ -78,6 +90,9 @@ export function OrdersList({ orders }: OrdersListProps) {
                   : "border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
               )}
             >
+              {isActive && (
+                <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-[#FFE600] shrink-0" />
+              )}
               {status.label}
               <span className={cn(
                 "ml-1.5 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded",
@@ -92,9 +107,23 @@ export function OrdersList({ orders }: OrdersListProps) {
 
       {filteredOrders && filteredOrders.length > 0 ? (
         <div className="space-y-4">
-          {filteredOrders.map((order) => (
-            <Link key={order.id} href={`/account/orders/${order.id}`} className="block group">
-              <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden transition-all duration-300 hover:shadow-md hover:border-slate-300 cursor-pointer">
+          {filteredOrders.map((order, index) => (
+            <m.div
+              key={order.id}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.35,
+                delay: Math.min(index * 0.04, 0.24),
+                ease: [0.22, 1, 0.36, 1],
+              }}
+            >
+            <Link href={`/account/orders/${order.id}`} className="block group">
+              <Card className="relative border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden transition-all duration-300 hover:shadow-md hover:border-slate-300 cursor-pointer">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none select-none absolute bottom-2 right-2 h-2 w-2 border-b-[1.5px] border-r-[1.5px] border-slate-300/80 transition-colors duration-300 group-hover:border-red-500/70"
+                />
                 <CardHeader className="pb-3 pt-5 px-5">
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-sm font-black text-slate-800 font-mono tracking-tight group-hover:text-slate-600 transition-colors">
@@ -133,6 +162,7 @@ export function OrdersList({ orders }: OrdersListProps) {
                 </CardContent>
               </Card>
             </Link>
+            </m.div>
           ))}
         </div>
       ) : (

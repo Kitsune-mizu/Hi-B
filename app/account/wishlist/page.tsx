@@ -57,6 +57,15 @@ export default async function WishlistPage() {
     <div>
       {/* Title Header - Format diubah ke | TEXT UPPERCASE / text jepang */}
       <div className="mb-8">
+        <div className="flex items-center gap-2 mb-2">
+          <span className="h-0.5 w-6 bg-red-600 rounded-full" />
+          <span className="font-mono text-[10px] font-bold tracking-[0.25em] text-slate-400 uppercase">
+            SAVED-GEAR // ARCHIVE
+          </span>
+          <span className="inline-flex items-center gap-1 rounded bg-[#FFE600] px-1.5 py-0.5 font-mono text-[9px] font-black tracking-wider text-slate-950 uppercase shadow-xs">
+            WISHLIST
+          </span>
+        </div>
         <h1 className="font-heading text-3xl font-bold mb-2 flex items-center uppercase">
           <span className="text-red-600 mr-2 select-none normal-case">|</span>
           MY WISHLIST <span className="text-red-600 mx-2 font-bold normal-case">/</span> <span className="normal-case text-2xl font-bold text-slate-700">お気に入り</span>

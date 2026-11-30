@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Audiowide } from "next/font/google";
 import { m, MotionConfig } from "motion/react";
-import { CyberCursor } from "@/components/auth/cyber-cursor";
 
 const audiowide = Audiowide({
   weight: "400",
@@ -46,7 +45,6 @@ export function AuthCyberShell({
 }: AuthCyberShellProps) {
   return (
     <MotionConfig reducedMotion="user">
-      <CyberCursor variant="light" />
       <div className="h-dvh w-full overflow-hidden flex flex-col lg:flex-row bg-white text-black">
         {/* Left Panel - Branding, Logo, Kanji Watermark & Cyber Circuit Lines */}
         <div className="hidden lg:flex lg:w-1/2 h-full bg-neutral-50 border-r border-neutral-200/90 flex-col justify-between px-10 xl:px-12 py-9 xl:py-10 relative overflow-hidden">

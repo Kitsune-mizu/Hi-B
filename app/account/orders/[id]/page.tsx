@@ -140,6 +140,9 @@ export default async function OrderDetailPage({
             <span className="font-mono text-[10px] font-bold tracking-[0.25em] text-slate-400 uppercase">
               ORDER-LOG // DETAIL
             </span>
+            <span className="inline-flex items-center gap-1 rounded bg-[#FFE600] px-1.5 py-0.5 font-mono text-[9px] font-black tracking-wider text-slate-950 uppercase shadow-xs">
+              RECEIPT
+            </span>
           </div>
           <h1 className="text-xl sm:text-2xl font-mono font-black text-slate-900 tracking-tight">
             Order #{orderWithItems.order_number || orderWithItems.id.slice(0, 8).toUpperCase()}
@@ -187,9 +190,11 @@ export default async function OrderDetailPage({
                 >
                   <div
                     className={`h-8 w-8 rounded-xl flex items-center justify-center text-xs font-bold border transition-all ${
-                      index <= currentStepIndex
-                        ? "bg-slate-900 text-white border-slate-900 shadow-sm"
-                        : "bg-white text-slate-400 border-slate-200"
+                      index === currentStepIndex
+                        ? "bg-slate-950 text-[#FFE600] border-slate-950 ring-2 ring-[#FFE600]/60 shadow-sm"
+                        : index < currentStepIndex
+                          ? "bg-slate-900 text-white border-slate-900 shadow-sm"
+                          : "bg-white text-slate-400 border-slate-200"
                     }`}
                   >
                     {index + 1}

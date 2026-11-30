@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { m, useMotionTemplate, useMotionValue } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -62,6 +63,16 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
   );
 
   const [savedSnapshot, setSavedSnapshot] = useState<ProfileFormValues>(initialData);
+
+  const mouseX = useMotionValue(-320);
+  const mouseY = useMotionValue(-320);
+  const cardSpotlight = useMotionTemplate`radial-gradient(320px circle at ${mouseX}px ${mouseY}px, rgba(255, 230, 0, 0.08), rgba(220, 38, 38, 0.02) 50%, transparent 80%)`;
+
+  const handleCardMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    mouseX.set(e.clientX - rect.left);
+    mouseY.set(e.clientY - rect.top);
+  };
 
   const {
     register,
@@ -149,15 +160,41 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
   }, [formData]);
 
   return (
-    <Card className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden w-full max-w-7xl mx-auto">
-      <CardHeader className="px-6 py-5 border-b border-slate-100 bg-slate-50/50">
-        <CardTitle className="text-sm font-black text-slate-900 tracking-wide flex items-center uppercase">
-          PROFILE INFORMATION{" "}
-          <span className="text-red-600 mx-2 font-bold">/</span>{" "}
-          <span className="normal-case font-bold text-slate-400 text-xs">
-            {"\u4f1a\u54e1\u60c5\u5831"}
+    <m.div
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+      onMouseMove={handleCardMouseMove}
+      onMouseLeave={() => {
+        mouseX.set(-320);
+        mouseY.set(-320);
+      }}
+      className="group relative w-full max-w-7xl mx-auto"
+    >
+    <Card className="relative border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute top-0 left-6 h-[2px] w-14 bg-red-600 z-20"
+      />
+      <m.div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-10 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        style={{ background: cardSpotlight }}
+      />
+      <CardHeader className="relative z-10 px-6 py-5 border-b border-slate-100 bg-slate-50/50">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="text-sm font-black text-slate-900 tracking-wide flex items-center uppercase">
+            PROFILE INFORMATION{" "}
+            <span className="text-red-600 mx-2 font-bold">/</span>{" "}
+            <span className="normal-case font-bold text-slate-400 text-xs">
+              {"\u4f1a\u54e1\u60c5\u5831"}
+            </span>
+          </CardTitle>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-slate-600 uppercase">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#FFE600] ring-1 ring-slate-900/20" />
+            USR-SYNC
           </span>
-        </CardTitle>
+        </div>
         <CardDescription className="text-slate-400 text-xs font-medium mt-1">
           Update your personal information and contact details
         </CardDescription>
@@ -521,5 +558,6 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
         </form>
       </CardContent>
     </Card>
+    </m.div>
   );
 }

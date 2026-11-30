@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { m, AnimatePresence } from "motion/react";
 import {
   MapPin,
   CreditCard,
@@ -79,13 +80,23 @@ export function OrderDetailSidebar({
           />
         </button>
 
-        {openSections.address && (
-          <div className="px-4 pb-4 pt-2 border-t border-dashed border-slate-100 animate-in fade-in slide-in-from-top-1 duration-150">
-            <p className="text-xs font-medium text-slate-600 whitespace-pre-line leading-relaxed">
-              {shippingAddress || "Not provided"}
-            </p>
-          </div>
-        )}
+        <AnimatePresence initial={false}>
+          {openSections.address && (
+            <m.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden"
+            >
+              <div className="px-4 pb-4 pt-2 border-t border-dashed border-slate-100">
+                <p className="text-xs font-medium text-slate-600 whitespace-pre-line leading-relaxed">
+                  {shippingAddress || "Not provided"}
+                </p>
+              </div>
+            </m.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* 2. Payment Method Dropdown */}
@@ -114,15 +125,25 @@ export function OrderDetailSidebar({
           />
         </button>
 
-        {openSections.payment && (
-          <div className="px-4 pb-4 pt-2 border-t border-dashed border-slate-100 animate-in fade-in slide-in-from-top-1 duration-150">
-            <p className="text-xs font-bold text-slate-700 capitalize">
-              {paymentMethod === "cod"
-                ? "Cash on Delivery"
-                : paymentMethod || "Not specified"}
-            </p>
-          </div>
-        )}
+        <AnimatePresence initial={false}>
+          {openSections.payment && (
+            <m.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden"
+            >
+              <div className="px-4 pb-4 pt-2 border-t border-dashed border-slate-100">
+                <p className="text-xs font-bold text-slate-700 capitalize">
+                  {paymentMethod === "cod"
+                    ? "Cash on Delivery"
+                    : paymentMethod || "Not specified"}
+                </p>
+              </div>
+            </m.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* 3. Shipping Method Dropdown */}
@@ -151,13 +172,23 @@ export function OrderDetailSidebar({
           />
         </button>
 
-        {openSections.shipping && (
-          <div className="px-4 pb-4 pt-2 border-t border-dashed border-slate-100 animate-in fade-in slide-in-from-top-1 duration-150">
-            <p className="text-xs font-bold text-slate-700 capitalize">
-              {shippingMethod || "Standard"} Shipping
-            </p>
-          </div>
-        )}
+        <AnimatePresence initial={false}>
+          {openSections.shipping && (
+            <m.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden"
+            >
+              <div className="px-4 pb-4 pt-2 border-t border-dashed border-slate-100">
+                <p className="text-xs font-bold text-slate-700 capitalize">
+                  {shippingMethod || "Standard"} Shipping
+                </p>
+              </div>
+            </m.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* 4. Order Notes Dropdown (jika ada) */}
@@ -187,13 +218,23 @@ export function OrderDetailSidebar({
             />
           </button>
 
-          {openSections.notes && (
-            <div className="px-4 pb-4 pt-2 border-t border-dashed border-amber-200/70 animate-in fade-in slide-in-from-top-1 duration-150">
-              <p className="text-xs font-medium text-slate-700 whitespace-pre-line leading-relaxed">
-                {notes}
-              </p>
-            </div>
-          )}
+          <AnimatePresence initial={false}>
+            {openSections.notes && (
+              <m.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="overflow-hidden"
+              >
+                <div className="px-4 pb-4 pt-2 border-t border-dashed border-amber-200/70">
+                  <p className="text-xs font-medium text-slate-700 whitespace-pre-line leading-relaxed">
+                    {notes}
+                  </p>
+                </div>
+              </m.div>
+            )}
+          </AnimatePresence>
         </div>
       )}
 
@@ -223,15 +264,25 @@ export function OrderDetailSidebar({
           />
         </button>
 
-        {openSections.invoice && (
-          <div className="px-4 pb-4 pt-2.5 border-t border-dashed border-slate-100 animate-in fade-in slide-in-from-top-1 duration-150">
-            <InvoiceDisplay
-              orderId={orderId}
-              orderNumber={orderNumber}
-              embedded
-            />
-          </div>
-        )}
+        <AnimatePresence initial={false}>
+          {openSections.invoice && (
+            <m.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden"
+            >
+              <div className="px-4 pb-4 pt-2.5 border-t border-dashed border-slate-100">
+                <InvoiceDisplay
+                  orderId={orderId}
+                  orderNumber={orderNumber}
+                  embedded
+                />
+              </div>
+            </m.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* 6. Cancel Order Action */}
