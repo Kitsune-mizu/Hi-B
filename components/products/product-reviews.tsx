@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { m, AnimatePresence } from "motion/react";
 import {
   Star,
   MessageSquarePlus,

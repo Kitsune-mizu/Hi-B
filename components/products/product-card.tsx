@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import { m, useMotionTemplate, useMotionValue } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { Heart, ShoppingCart, Eye, ChevronDown, Loader2, CreditCard, Banknote } from "lucide-react";
@@ -43,6 +44,16 @@ export function ProductCard({
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isAdding, setIsAdding] = useState(false);
   const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
+
+  const mouseX = useMotionValue(-240);
+  const mouseY = useMotionValue(-240);
+  const spotlightBackground = useMotionTemplate`radial-gradient(240px circle at ${mouseX}px ${mouseY}px, rgba(255, 230, 0, 0.14), rgba(220, 38, 38, 0.04) 48%, transparent 80%)`;
+
+  const handleCardMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    mouseX.set(e.clientX - rect.left);
+    mouseY.set(e.clientY - rect.top);
+  };
 
   const allImages = useMemo(
     () =>

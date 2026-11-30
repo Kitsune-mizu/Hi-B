@@ -6,6 +6,7 @@ import { ProductDetails } from "@/components/products/product-details";
 import { ProductReviews } from "@/components/products/product-reviews";
 import { RelatedProducts } from "@/components/products/related-products";
 import { CyberGridBackdrop, CyberHudLines, HankoStamp } from "@/components/ui/neo-tokyo-accents";
+import { CyberCursor } from "@/components/auth/cyber-cursor";
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
@@ -185,6 +186,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <CyberCursor variant="light" />
       <Header cartCount={cartCount} />
       <main className="flex-1 relative overflow-hidden bg-slate-50/30">
         <CyberGridBackdrop />

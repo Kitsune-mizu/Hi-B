@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
+import { m, AnimatePresence } from "motion/react";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -93,28 +94,53 @@ export function ProductFilters({
     currentCategory || currentBrand || currentMinPrice || currentMaxPrice || currentDiscount;
 
   return (
-    <div className="relative space-y-6">
+    <div className="relative space-y-6 rounded-2xl border border-slate-200/70 bg-white/85 backdrop-blur-sm p-4 shadow-sm">
+      {/* Filter Header Strip */}
+      <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-[#FFE600] ring-1 ring-slate-900/15" />
+          <span className="font-mono text-[10px] font-bold tracking-[0.2em] text-slate-500 uppercase">
+            FILTER // 絞り込み
+          </span>
+        </div>
+        <span className="font-mono text-[9px] font-semibold text-slate-400">SYS.01</span>
+      </div>
+
       {/* CENTER LOADING PILL DIATUR LEBIH MODERN & PREMIUM */}
-      {isLoading && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/10 backdrop-blur-[2px]">
-          <div className="flex items-center gap-4 rounded-full border border-slate-800 bg-slate-950 px-6 py-3 shadow-lg select-none">
-            <Loader2 className="h-5 w-5 animate-spin text-red-500" />
-            <div className="flex flex-col">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-black text-white tracking-widest">
-                  UPDATING
-                </span>
-                <span className="text-[9px] font-bold text-red-400 bg-red-500/10 px-1.5 py-0.5 rounded border border-red-500/20">
-                  ロード中
+      <AnimatePresence>
+        {isLoading && (
+          <m.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/10 backdrop-blur-[2px]"
+          >
+            <m.div
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="flex items-center gap-4 rounded-full border border-slate-800 bg-slate-950 px-6 py-3 shadow-lg select-none"
+            >
+              <Loader2 className="h-5 w-5 animate-spin text-red-500" />
+              <div className="flex flex-col">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-black text-white tracking-widest">
+                    UPDATING
+                  </span>
+                  <span className="text-[9px] font-bold text-slate-950 bg-[#FFE600] px-1.5 py-0.5 rounded">
+                    ロード中
+                  </span>
+                </div>
+                <span className="text-[9px] text-slate-400 font-mono tracking-wider mt-0.5">
+                  SYS.FETCHING_DATA
                 </span>
               </div>
-              <span className="text-[9px] text-slate-500 font-mono tracking-wider mt-0.5">
-                SYS.FETCHING_DATA
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
+            </m.div>
+          </m.div>
+        )}
+      </AnimatePresence>
 
       {/* Sort Section */}
       <div className="space-y-2">

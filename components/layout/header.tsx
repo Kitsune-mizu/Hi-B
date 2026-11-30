@@ -148,6 +148,7 @@ export function Header({ cartCount = 0 }: HeaderProps) {
   const displayRole = "Customer";
   const wishlistCount = !loading && currentUser ? wishlistIds.length : 0;
   const isWishlistActive = pathname === "/account/wishlist" || pathname.startsWith("/account/wishlist/");
+  const isCartActive = pathname === "/cart" || pathname.startsWith("/cart/");
   const isAccountActive = pathname === "/account" || pathname.startsWith("/account/");
 
   return (
@@ -503,7 +504,7 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.92 }}
                 transition={SPRING_TACTILE}
-                className="hidden sm:inline-block"
+                className="hidden lg:inline-block"
               >
                 <Link href="/account/wishlist" className={cn("relative inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors", isWishlistActive ? "bg-slate-200/90 text-slate-950" : "hover:bg-slate-200/75 active:bg-slate-200")}>
                   <Button
@@ -536,7 +537,12 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="relative h-10 w-10 rounded-full hover:bg-slate-200/75 active:bg-slate-200 transition-colors"
+                  className={cn(
+                    "relative h-10 w-10 rounded-full transition-colors",
+                    isCartActive
+                      ? "bg-slate-200/90 text-slate-950"
+                      : "hover:bg-slate-200/75 active:bg-slate-200"
+                  )}
                   title="Cart"
                   aria-label="Cart"
                 >
@@ -632,7 +638,7 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                       asChild
                       className="rounded-xl cursor-pointer px-3 py-2.5 focus:bg-slate-50 focus:text-slate-950 transition-colors"
                     >
-                      <Link href="/account/wishlist" className={cn("flex w-full items-center justify-between text-sm text-slate-700 font-medium rounded-full transition-colors", isWishlistActive ? "bg-slate-200/90 text-slate-950" : "hover:bg-slate-200/75 active:bg-slate-200")}>
+                      <Link href="/account/wishlist" className="flex w-full items-center justify-between text-sm text-slate-700 font-medium">
                         <span className="flex items-center gap-2.5">
                           <Heart className="h-4 w-4 text-slate-400" />
                           <span>Wishlist</span>
