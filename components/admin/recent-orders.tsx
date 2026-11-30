@@ -122,7 +122,7 @@ export function RecentOrders() {
                 japaneseTitle="最近の注文なし"
                 japaneseSubtitle="新しい注文履歴はありません"
                 description="Incoming customer orders will appear here automatically."
-                kanjiWatermark="注"
+                kanjiWatermark="注" embedded
                 compact
               />
             </div>

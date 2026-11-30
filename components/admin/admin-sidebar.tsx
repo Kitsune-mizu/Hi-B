@@ -97,13 +97,11 @@ export function AdminSidebar() {
                 variant="ghost"
                 className={cn(
                   "w-full justify-between h-11 px-3 rounded-lg transition-all duration-300 group",
-                  isActive 
-                    ? "bg-slate-900 text-white shadow-lg shadow-slate-900/20" 
-                    : "text-slate-500 hover:text-red-600 hover:bg-red-50/50"
+                  isActive ? "bg-slate-200/80 hover:bg-slate-200/80 text-slate-950 hover:text-slate-950 font-semibold [&_svg]:text-red-600" : "text-slate-600 hover:bg-slate-200/75 hover:text-slate-950 [&_svg]:text-slate-400 hover:[&_svg]:text-slate-700"
                 )}
               >
                 <div className="flex items-center gap-3">
-                  <Icon className={cn("h-4 w-4 transition-colors", isActive ? "text-red-500" : "text-slate-400 group-hover:text-red-600")} />
+                  <Icon className={cn("h-4 w-4 transition-colors", isActive ? "text-red-600" : "text-slate-400 group-hover:text-slate-700")} />
                   <span className="font-medium text-sm">{item.label}</span>
                   {/* Japanese Text (Kanji) */}
                   <span className="text-[10px] opacity-50 ml-1 font-light">{item.jp}</span>

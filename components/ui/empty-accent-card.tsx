@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +11,7 @@ interface EmptyAccentCardProps {
   action?: React.ReactNode;
   className?: string;
   compact?: boolean;
+  embedded?: boolean;
 }
 
 export function EmptyAccentCard({
@@ -25,17 +24,19 @@ export function EmptyAccentCard({
   action,
   className,
   compact = false,
+  embedded = false,
 }: EmptyAccentCardProps) {
   return (
     <div
       className={cn(
-        "relative overflow-hidden bg-white border border-slate-200/60 rounded-2xl shadow-sm flex flex-col items-center justify-center text-center select-none",
-        compact ? "py-10 px-5" : "py-14 px-6",
+        "relative w-full whitespace-normal overflow-hidden flex flex-col items-center justify-center text-center select-none",
+        !embedded && "bg-white border border-slate-200/60 rounded-2xl shadow-sm",
+        compact ? "py-10 px-5" : "py-16 px-6",
         className,
       )}
     >
       {/* Circular Icon Badge */}
-      <div className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100/80 border border-slate-200/70 text-slate-400 mb-4 shadow-2xs">
+      <div className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100/80 border border-slate-200/70 text-slate-400 mb-3.5 shadow-2xs shrink-0">
         {icon}
       </div>
 
@@ -47,12 +48,12 @@ export function EmptyAccentCard({
       </h3>
 
       {/* Secondary Japanese Sub-caption */}
-      <p className="relative z-10 text-[11px] font-medium text-slate-400 mt-0.5 mb-3">
+      <p className="relative z-10 text-[11px] font-medium text-slate-400 mt-0.5 mb-2.5">
         {japaneseSubtitle}
       </p>
 
       {/* English Description */}
-      <p className="relative z-10 text-xs font-medium text-slate-400 max-w-xs leading-relaxed">
+      <p className="relative z-10 text-xs font-medium text-slate-400 max-w-sm mx-auto leading-relaxed">
         {description}
       </p>
 
@@ -62,7 +63,7 @@ export function EmptyAccentCard({
       {/* Large Subtle Kanji Watermark (Bottom Right) */}
       <span
         aria-hidden="true"
-        className="pointer-events-none select-none absolute -bottom-5 -right-2 text-[108px] font-black leading-none text-slate-100/80 tracking-tighter"
+        className="pointer-events-none select-none absolute -bottom-5 -right-2 text-[104px] font-black leading-none text-slate-100/80 tracking-tighter"
       >
         {kanjiWatermark}
       </span>
