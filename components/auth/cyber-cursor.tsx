@@ -75,7 +75,7 @@ export function CyberCursor({ variant }: CyberCursorProps) {
       : "border-black/30";
 
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-50">
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[9999]">
       {/* Smooth Trailing Cyber Ring */}
       <m.div
         style={{ x: ringX, y: ringY }}

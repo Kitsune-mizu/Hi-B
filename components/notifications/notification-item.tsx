@@ -1,11 +1,12 @@
 "use client";
 
 import { Notification } from "@/lib/types";
+import { m } from "motion/react";
 import { Button } from "@/components/ui/button";
-import { 
-  Trash2, Check, ChevronRight, ShoppingBag, 
-  XCircle, AlertCircle, RefreshCw, ClipboardCheck, 
-  Truck, PackageCheck, Bell, Eye 
+import {
+  Trash2, Check, ChevronRight, ShoppingBag,
+  XCircle, AlertCircle, RefreshCw, ClipboardCheck,
+  Truck, PackageCheck, Bell, Eye
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import Link from "next/link";
@@ -24,7 +25,7 @@ export function NotificationItem({
   onMarkAsRead,
   onDelete,
 }: NotificationItemProps) {
-  
+
   const getNotificationConfig = (type: string, role: string) => {
     if (role === "admin") {
       switch (type) {
@@ -111,25 +112,31 @@ export function NotificationItem({
   const timeAgo = (() => {
     try {
       return formatDistanceToNow(new Date(notification.created_at), { addSuffix: true });
-    } catch (e) {
+    } catch {
       return "just now";
     }
   })();
 
   return (
-    <div
+    <m.div
+      layout
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, x: 16 }}
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
         "group relative overflow-hidden p-4 sm:p-5 rounded-2xl border bg-white/95 transition-all duration-300 hover:border-slate-300 hover:shadow-md",
         notification.read_status
-          ? "bg-slate-50/50 border-slate-100 opacity-65 shadow-none hover:shadow-md"
+          ? "bg-slate-50/50 border-slate-100 opacity-70 shadow-none hover:opacity-100 hover:shadow-md"
           : "border-slate-200/80 border-l-2 border-l-red-600 shadow-sm"
       )}
     >
+
       {/* Subtle Corner Tech Lines */}
       <span
         aria-hidden="true"
         className={cn(
-          "pointer-events-none select-none absolute top-2 right-2.5 h-[1.5px] transition-all duration-300",
+          "pointer-events-none select-none absolute top-2 right-2.5 h-[1.5px] transition-all duration-300 z-10",
           notification.read_status
             ? "w-2.5 bg-slate-300/70"
             : "w-3.5 bg-red-600/75 group-hover:w-5"
@@ -137,9 +144,10 @@ export function NotificationItem({
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none select-none absolute bottom-2 right-2 h-2 w-2 border-b-[1.5px] border-r-[1.5px] border-slate-300/70 transition-colors duration-300 group-hover:border-red-500/70"
+        className="pointer-events-none select-none absolute bottom-2 right-2 h-2 w-2 border-b-[1.5px] border-r-[1.5px] border-slate-300/70 transition-colors duration-300 group-hover:border-red-500/70 z-10"
       />
-      <div className="flex items-start justify-between gap-4">
+
+      <div className="relative z-10 flex items-start justify-between gap-4">
         <div className="flex items-start gap-3.5 flex-1 min-w-0">
           <div className={cn("p-2.5 rounded-xl border shrink-0 hidden sm:flex items-center justify-center", config.color)}>
             <DynamicIcon className="h-4 w-4" />
@@ -148,22 +156,22 @@ export function NotificationItem({
           <div className="flex-1 min-w-0 space-y-1">
             <div className="flex items-center flex-wrap gap-2 leading-none">
               <p className="font-bold text-sm text-slate-900 tracking-tight">{config.label}</p>
-              
+
               {!notification.read_status && (
-                <span className="h-1.5 w-1.5 rounded-full bg-red-600 shrink-0 animate-pulse" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#FFE600] ring-1 ring-slate-900/25 shrink-0 animate-pulse" />
               )}
-              
+
               <span className="text-slate-300 text-xs hidden sm:inline-block">/</span>
-              
+
               <span className="text-[10px] text-slate-400 font-bold tracking-wider uppercase select-none">
                 {config.japanese}
               </span>
             </div>
-            
+
             <p className="text-xs font-medium text-slate-600 leading-relaxed break-words line-clamp-2">
               {notification.message}
             </p>
-            
+
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide pt-0.5">
               {timeAgo}
             </p>
@@ -174,16 +182,17 @@ export function NotificationItem({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="p-0 h-auto text-[11px] font-bold uppercase tracking-wider text-slate-800 hover:text-red-600 hover:bg-transparent inline-flex items-center gap-0.5 group transition-colors"
+                    className="p-0 h-auto text-[11px] font-bold uppercase tracking-wider text-slate-800 hover:text-red-600 hover:bg-transparent inline-flex items-center gap-0.5 group/link transition-colors"
                   >
-                    View Details 
-                    <ChevronRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                    View Details
+                    <ChevronRight className="h-3 w-3 transition-transform group-hover/link:translate-x-0.5" />
                   </Button>
                 </Link>
               </div>
             )}
           </div>
         </div>
+
         <div className="flex shrink-0 items-center gap-2 self-start sm:self-center">
           {!notification.read_status ? (
             <Button
@@ -206,7 +215,7 @@ export function NotificationItem({
               <Check className="h-3.5 w-3.5" />
             </Button>
           )}
-          
+
           <Button
             variant="ghost"
             size="sm"
@@ -217,8 +226,7 @@ export function NotificationItem({
             <Trash2 className="h-3.5 w-3.5" />
           </Button>
         </div>
-
       </div>
-    </div>
+    </m.div>
   );
 }

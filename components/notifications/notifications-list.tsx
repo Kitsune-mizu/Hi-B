@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useTransition } from "react";
+import { m, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import {
   getUserNotifications,
@@ -24,9 +25,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { 
-  X, Check, Eye, Bell, ShoppingBag, 
-  Layers, Megaphone, AlertCircle, Inbox, Loader2, ArrowRight 
+import {
+  X, Check, Eye, Bell, ShoppingBag,
+  Layers, Megaphone, AlertCircle, Inbox, Loader2, ArrowRight
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -46,7 +47,7 @@ interface Notification {
   link?: string;
 }
 
-const CATEGORY_CONFIG: Record<string, { bg: string; text: string; border: string; icon: any }> = {
+const CATEGORY_CONFIG: Record<string, { bg: string; text: string; border: string; icon: React.ComponentType<{ className?: string }> }> = {
   order: { bg: "bg-blue-50/50", text: "text-blue-600", border: "border-blue-100/60", icon: ShoppingBag },
   product: { bg: "bg-emerald-50/50", text: "text-emerald-600", border: "border-emerald-100/60", icon: Layers },
   system: { bg: "bg-amber-50/50", text: "text-amber-600", border: "border-amber-100/60", icon: AlertCircle },
@@ -108,7 +109,7 @@ export function NotificationsList() {
 
   useEffect(() => {
     const unsubscribe = subscribe((event) => {
-      if (event.type === 'delete' && event.notificationId) {
+      if (event.type === "delete" && event.notificationId) {
         setNotifications((prev) => {
           const filtered = prev.filter((n) => n.id !== event.notificationId);
           const deletedNotif = prev.find((n) => n.id === event.notificationId);
@@ -117,11 +118,10 @@ export function NotificationsList() {
           }
           return filtered;
         });
-      } else if (event.type === 'clear-all') {
+      } else if (event.type === "clear-all") {
         setNotifications([]);
         setUnreadCount(0);
-      } else if (event.type === 'mark-all-read') {
-        // Sync with header when header marks all as read
+      } else if (event.type === "mark-all-read") {
         const now = new Date().toISOString();
         setNotifications((prev) =>
           prev.map((n) => ({ ...n, read_status: true, read_at: now })),
@@ -290,11 +290,11 @@ export function NotificationsList() {
       </AlertDialog>
 
       {/* Controls Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-3.5 rounded-2xl border border-slate-200/60 shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/70 p-3.5 rounded-2xl border border-slate-200/60">
         <div>
           {unreadCount > 0 ? (
-            <span className="text-[10px] font-black text-red-600 bg-red-50/60 border border-red-100 px-2.5 py-1 rounded-lg inline-flex items-center gap-1.5 uppercase tracking-wide">
-              <span className="h-1.5 w-1.5 rounded-full bg-red-600 animate-pulse" />
+            <span className="text-[10px] font-black text-slate-900 bg-white border border-slate-200/80 px-2.5 py-1 rounded-lg inline-flex items-center gap-1.5 uppercase tracking-wide shadow-2xs">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#FFE600] ring-1 ring-slate-900/30 animate-pulse" />
               {unreadCount} Unread Alert{unreadCount !== 1 ? "s" : ""}
             </span>
           ) : (
@@ -311,7 +311,7 @@ export function NotificationsList() {
               size="sm"
               onClick={handleMarkAllAsRead}
               disabled={isPending}
-              className="h-8 rounded-xl text-[10px] font-bold uppercase tracking-wider border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-none"
+              className="h-8 rounded-xl text-[10px] font-bold uppercase tracking-wider border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-none"
             >
               Mark all as read
             </Button>
@@ -321,7 +321,7 @@ export function NotificationsList() {
             size="sm"
             onClick={handleClearAll}
             disabled={isPending || notifications.length === 0}
-            className="h-8 rounded-xl text-[10px] font-bold uppercase tracking-wider text-slate-400 border-slate-200 hover:border-red-200 hover:bg-red-50/40 hover:text-red-600 transition-colors shadow-none"
+            className="h-8 rounded-xl text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-white border-slate-200 hover:border-red-200 hover:bg-red-50/40 hover:text-red-600 transition-colors shadow-none"
           >
             Clear all
           </Button>
@@ -330,112 +330,145 @@ export function NotificationsList() {
 
       {/* Notifications Cards Container */}
       <div className="space-y-3">
-        {notifications.map((notification) => {
-          const config = CATEGORY_CONFIG[notification.category || "general"] || CATEGORY_CONFIG.general;
-          const CategoryIcon = config.icon;
-          const priority = PRIORITY_CONFIG[notification.priority || "normal"] || PRIORITY_CONFIG.normal;
+        <AnimatePresence initial={false}>
+          {notifications.map((notification, index) => {
+            const config = CATEGORY_CONFIG[notification.category || "general"] || CATEGORY_CONFIG.general;
+            const CategoryIcon = config.icon;
+            const priority = PRIORITY_CONFIG[notification.priority || "normal"] || PRIORITY_CONFIG.normal;
 
-          return (
-            <Card
-              key={notification.id}
-              className={cn(
-                "border shadow-sm rounded-2xl bg-white overflow-hidden transition-all duration-300 hover:border-slate-300 hover:shadow-md",
-                config.border,
-                !notification.read_status 
-                  ? "border-l-4 border-l-slate-900 bg-white" 
-                  : "opacity-60 bg-slate-50/40 border-slate-100 shadow-none hover:shadow-md"
-              )}
-            >
-              <CardContent className="p-4 sm:p-5">
-                <div className="flex items-start gap-4">
-                  
-                  {/* Category Circle Icon */}
-                  <div className={cn("p-2.5 rounded-xl border shrink-0 hidden sm:block", config.bg, config.border)}>
-                    <CategoryIcon className={cn("h-4 w-4", config.text)} />
-                  </div>
+            return (
+              <m.div
+                key={notification.id}
+                layout
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, x: -16 }}
+                transition={{
+                  duration: 0.3,
+                  delay: Math.min(index * 0.03, 0.2),
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+              >
+                <Card
+                  className={cn(
+                    "group relative border shadow-sm rounded-2xl bg-white overflow-hidden transition-all duration-300 hover:border-slate-300 hover:shadow-md",
+                    config.border,
+                    !notification.read_status
+                      ? "border-l-4 border-l-red-600 bg-white"
+                      : "opacity-65 bg-slate-50/40 border-slate-100 shadow-none hover:opacity-100 hover:shadow-md"
+                  )}
+                >
+                  {/* Subtle Corner Tech Lines */}
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "pointer-events-none select-none absolute top-2 right-2.5 h-[1.5px] transition-all duration-300",
+                      notification.read_status
+                        ? "w-2.5 bg-slate-300/70"
+                        : "w-3.5 bg-red-600/75 group-hover:w-5"
+                    )}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none select-none absolute bottom-2 right-2 h-2 w-2 border-b-[1.5px] border-r-[1.5px] border-slate-300/70 transition-colors duration-300 group-hover:border-red-500/70"
+                  />
 
-                  {/* Main Teks Info */}
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {notification.priority === "high" && (
-                        <Badge variant="outline" className={cn("text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded shadow-none", priority.badge)}>
-                          {priority.text}
-                        </Badge>
-                      )}
-                      
-                      {notification.title && (
-                        <h4 className={cn("text-sm font-bold text-slate-900 break-words tracking-tight", !notification.read_status ? "text-slate-900" : "text-slate-600")}>
-                          {notification.title}
-                        </h4>
-                      )}
+                  <CardContent className="p-4 sm:p-5">
+                    <div className="flex items-start gap-4">
+                      {/* Category Circle Icon */}
+                      <div className={cn("p-2.5 rounded-xl border shrink-0 hidden sm:block", config.bg, config.border)}>
+                        <CategoryIcon className={cn("h-4 w-4", config.text)} />
+                      </div>
+
+                      {/* Main Teks Info */}
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {!notification.read_status && (
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#FFE600] ring-1 ring-slate-900/25 shrink-0 animate-pulse" />
+                          )}
+
+                          {notification.priority === "high" && (
+                            <Badge variant="outline" className={cn("text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded shadow-none", priority.badge)}>
+                              {priority.text}
+                            </Badge>
+                          )}
+
+                          {notification.title && (
+                            <h4 className={cn("text-sm font-bold text-slate-900 break-words tracking-tight", !notification.read_status ? "text-slate-900" : "text-slate-600")}>
+                              {notification.title}
+                            </h4>
+                          )}
+                        </div>
+
+                        <p className="text-xs font-medium text-slate-600 break-words leading-relaxed">
+                          {notification.message}
+                        </p>
+
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide pt-0.5">
+                          {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true })}
+                        </p>
+                      </div>
+
+                      {/* Actions Right Side */}
+                      <div className="flex shrink-0 items-center gap-2 self-center">
+                        {!notification.read_status ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleMarkAsRead(notification.id, notification.read_status)}
+                            disabled={isPending}
+                            className="h-8 w-8 p-0 rounded-xl border-slate-200 text-slate-400 hover:bg-slate-900 hover:text-white hover:border-slate-900 shadow-none transition-all"
+                            title="Mark as read"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleMarkAsRead(notification.id, notification.read_status)}
+                            disabled={isPending}
+                            className="h-8 w-8 p-0 rounded-xl border-emerald-100 bg-emerald-50 text-emerald-600 hover:bg-slate-900 hover:text-white hover:border-slate-900 shadow-none transition-all"
+                            title="Mark as unread"
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleDelete(notification.id)}
+                          disabled={isPending}
+                          className="h-8 w-8 p-0 rounded-xl border-slate-200 text-slate-400 hover:border-red-200 hover:bg-red-50/40 hover:text-red-600 shadow-none"
+                          title="Delete notification"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
                     </div>
 
-                    <p className="text-xs font-medium text-slate-600 break-words leading-relaxed">
-                      {notification.message}
-                    </p>
-
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide pt-0.5">
-                      {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true })}
-                    </p>
-                  </div>
-
-                  {/* Actions Right Side */}
-                  <div className="flex shrink-0 items-center gap-2 self-center">
-                    {!notification.read_status ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleMarkAsRead(notification.id, notification.read_status)}
-                        disabled={isPending}
-                        className="h-8 w-8 p-0 rounded-xl border-slate-200 text-slate-400 hover:bg-slate-900 hover:text-white hover:border-slate-900 shadow-none transition-all"
-                        title="Mark as read"
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleMarkAsRead(notification.id, notification.read_status)}
-                        disabled={isPending}
-                        className="h-8 w-8 p-0 rounded-xl border-emerald-100 bg-emerald-50 text-emerald-600 hover:bg-slate-900 hover:text-white hover:border-slate-900 shadow-none transition-all"
-                        title="Mark as unread"
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                      </Button>
+                    {/* Sub Action Link Section */}
+                    {notification.link && (
+                      <div className="mt-3.5 pt-3 border-t border-dashed border-slate-100 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            window.location.href = String(notification.link).trim();
+                          }}
+                          className="cursor-pointer text-[11px] font-bold uppercase tracking-wider text-slate-800 hover:text-red-600 inline-flex items-center gap-1 transition-colors group/btn"
+                        >
+                          View Details
+                          <ArrowRight className="h-3 w-3 transition-transform group-hover/btn:translate-x-0.5" />
+                        </button>
+                      </div>
                     )}
-
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleDelete(notification.id)}
-                      disabled={isPending}
-                      className="h-8 w-8 p-0 rounded-xl border-slate-200 text-slate-400 hover:border-red-200 hover:bg-red-50/40 hover:text-red-600 shadow-none"
-                      title="Delete notification"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Sub Action Link Section */}
-                {notification.link && (
-                  <div className="mt-3.5 pt-3 border-t border-dashed border-slate-100 flex justify-end">
-                    <button
-                      onClick={() => {
-                        window.location.href = String(notification.link).trim();
-                      }}
-                      className="text-[11px] font-bold uppercase tracking-wider text-slate-800 hover:text-red-600 inline-flex items-center gap-1 transition-colors group"
-                    >
-                      View Details
-                      <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-                    </button>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          );
-        })}
+                  </CardContent>
+                </Card>
+              </m.div>
+            );
+          })}
+        </AnimatePresence>
       </div>
     </div>
   );

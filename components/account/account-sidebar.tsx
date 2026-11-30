@@ -25,11 +25,11 @@ interface AccountSidebarProps {
 }
 
 const menuItems = [
-  { href: "/account", label: "Profile", icon: User },
-  { href: "/account/orders", label: "My Orders", icon: Package },
-  { href: "/account/wishlist", label: "Wishlist", icon: Heart },
-  { href: "/account/notifications", label: "Notifications", icon: Bell },
-  { href: "/account/settings", label: "Settings", icon: Settings },
+  { href: "/account", label: "Profile", jp: "会員", icon: User },
+  { href: "/account/orders", label: "My Orders", jp: "注文", icon: Package },
+  { href: "/account/wishlist", label: "Wishlist", jp: "保存", icon: Heart },
+  { href: "/account/notifications", label: "Notifications", jp: "通知", icon: Bell },
+  { href: "/account/settings", label: "Settings", jp: "設定", icon: Settings },
 ];
 
 export function AccountSidebar({ user }: AccountSidebarProps) {
@@ -65,7 +65,11 @@ export function AccountSidebar({ user }: AccountSidebarProps) {
       {/* Subtle Neo-Tokyo Accents */}
       <span
         aria-hidden="true"
-        className="pointer-events-none select-none absolute top-0 left-5 h-[2px] w-10 bg-red-600"
+        className="pointer-events-none select-none absolute top-0 left-5 h-[2px] w-12 bg-gradient-to-r from-red-600 to-[#FFE600]"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute top-2.5 right-2.5 h-2 w-2 border-t-[1.5px] border-r-[1.5px] border-slate-300/80"
       />
       <span
         aria-hidden="true"
@@ -78,9 +82,22 @@ export function AccountSidebar({ user }: AccountSidebarProps) {
         光
       </span>
 
+      {/* Telemetry Strip */}
+      <div className="relative z-10 flex items-center justify-between px-1 mb-2.5">
+        <div className="flex items-center gap-1.5">
+          <span className="h-0.5 w-3 bg-red-600 rounded-full" />
+          <span className="font-mono text-[9px] font-bold tracking-[0.2em] text-slate-400 uppercase">
+            HUB // MENU
+          </span>
+        </div>
+        <span className="inline-flex items-center gap-1 rounded bg-[#FFE600] px-1.5 py-0.2 font-mono text-[8px] font-black tracking-wider text-slate-950 uppercase">
+          USR
+        </span>
+      </div>
+
       {/* User Info Card Area */}
-      <div className="relative z-10 flex items-center gap-3.5 px-1 py-1.5 mb-5">
-        <Avatar className="h-11 w-11 rounded-full shrink-0">
+      <div className="relative z-10 flex items-center gap-3.5 px-1 py-1.5 mb-4">
+        <Avatar className="h-11 w-11 rounded-full shrink-0 ring-1 ring-slate-200/80">
           <AvatarFallback className="bg-slate-950 text-white font-bold text-sm">
             {user?.name?.charAt(0).toUpperCase() || "U"}
           </AvatarFallback>
@@ -96,7 +113,7 @@ export function AccountSidebar({ user }: AccountSidebarProps) {
         </div>
       </div>
 
-      <Separator className="relative z-10 mb-4 bg-slate-100" />
+      <Separator className="relative z-10 mb-3.5 bg-slate-100" />
 
       {/* Premium Minimal Navigation Menu */}
       <nav className="relative z-10 space-y-1">
@@ -122,12 +139,22 @@ export function AccountSidebar({ user }: AccountSidebarProps) {
                 <span>{item.label}</span>
               </div>
 
-              {isActive && (
-                <m.span
-                  layoutId="accountSidebarActiveDot"
-                  className="h-1.5 w-1.5 rounded-full bg-[#FFE600] shadow-xs shrink-0"
-                />
-              )}
+              <div className="flex items-center gap-2 shrink-0">
+                <span
+                  className={cn(
+                    "text-[9px] font-medium normal-case",
+                    isActive ? "text-slate-400" : "text-slate-300"
+                  )}
+                >
+                  {item.jp}
+                </span>
+                {isActive && (
+                  <m.span
+                    layoutId="accountSidebarActiveDot"
+                    className="h-1.5 w-1.5 rounded-full bg-[#FFE600] shadow-xs shrink-0"
+                  />
+                )}
+              </div>
             </Link>
           );
         })}

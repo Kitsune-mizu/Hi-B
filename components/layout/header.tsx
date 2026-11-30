@@ -180,33 +180,49 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                 </SheetTrigger>
 
                 <SheetContent side="left" className="overflow-hidden flex w-[310px] flex-col p-0 border-r border-slate-200 bg-white/95 [&>button]:z-30">
-                  <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
-                  <SheetDescription className="sr-only">Main navigation links</SheetDescription>
+                  <div className="relative flex flex-1 flex-col overflow-hidden">
+                    <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+                    <SheetDescription className="sr-only">Main navigation links</SheetDescription>
 
-                  {/* Subtle Neo-Tokyo Accents */}
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none select-none absolute top-0 left-5 z-20 h-[2px] w-10 bg-red-600"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none select-none absolute -right-3 bottom-16 z-0 text-[88px] font-black text-slate-100/85 leading-none"
-                  >
-                    光
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none select-none absolute bottom-2.5 right-2.5 z-20 h-2 w-2 border-b-[1.5px] border-r-[1.5px] border-slate-300/80"
-                  />
+                    {/* Subtle Neo-Tokyo Accents: Garis Turun & Garis Siku */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0"
+                    >
+                      {/* Garis Turun (Vertical Descending Line) */}
+                      <span className="absolute right-3.5 top-20 bottom-24 w-[1px] bg-gradient-to-b from-slate-200/90 via-slate-300/60 to-transparent" />
+                      <span className="absolute right-3.5 top-28 h-7 w-[1.5px] bg-red-600/75 rounded-full" />
 
-                  {/* Mobile Drawer Header Accent */}
-                  <div className="relative flex items-center gap-3 border-b border-slate-100 px-5 py-5 bg-slate-50/60">
-                    <HikaruLogoMinimal />
-                    <div className="flex flex-col leading-none">
-                      <span className="text-xs font-black tracking-[0.15em] text-slate-900">HIKARU</span>
-                      <span className="text-[9px] font-bold tracking-widest text-slate-600 mt-1">冒険 BOUKEN</span>
+                      {/* Garis Siku (Corner Brackets) */}
+                      <span className="absolute top-3 left-3 h-3 w-3 border-t-[1.5px] border-l-[1.5px] border-red-600/65" />
+                      <span className="absolute bottom-2.5 left-2.5 h-2.5 w-2.5 border-b-[1.5px] border-l-[1.5px] border-slate-300/85" />
+                      <span className="absolute bottom-2.5 right-2.5 h-2.5 w-2.5 border-b-[1.5px] border-r-[1.5px] border-red-600/65" />
+
+                      {/* Kanji Watermark */}
+                      <span className="absolute -right-3 bottom-16 text-[88px] font-black text-slate-100/85 leading-none">
+                        光
+                      </span>
                     </div>
-                  </div>
+
+                    {/* Mobile Drawer Header Accent */}
+                    <div className="relative z-10 border-b border-slate-100 px-5 py-4 bg-slate-50/60">
+                      <div className="flex items-center gap-1.5 mb-2.5">
+                        <span className="h-0.5 w-3.5 bg-red-600 rounded-full" />
+                        <span className="font-mono text-[9px] font-bold tracking-[0.22em] text-slate-400 uppercase">
+                          NAV // MENU
+                        </span>
+                        <span className="inline-flex items-center rounded bg-[#FFE600] px-1.5 py-0.2 font-mono text-[8px] font-black tracking-wider text-slate-950 uppercase">
+                          HUD
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <HikaruLogoMinimal />
+                        <div className="flex flex-col leading-none">
+                          <span className="text-xs font-black tracking-[0.15em] text-slate-900">HIKARU</span>
+                          <span className="text-[9px] font-bold tracking-widest text-slate-600 mt-1">冒険 BOUKEN</span>
+                        </div>
+                      </div>
+                    </div>
 
                   {/* Mobile Drawer User Info */}
                   {!loading && currentUser && (
@@ -238,10 +254,11 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                     >
                       <span className="flex items-center gap-3">
                         <Home className="h-4 w-4 transition-colors" />
-                        Home
+                        <span>Home</span>
+                        <span className="text-[10px] font-medium text-slate-400">ホーム</span>
                       </span>
                       {pathname === "/" && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-red-600 shrink-0" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#FFE600] ring-1 ring-slate-900/25 shrink-0" />
                       )}
                     </Link>
 
@@ -257,19 +274,21 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                     >
                       <span className="flex items-center gap-3">
                         <Grid className="h-4 w-4 transition-colors" />
-                        Shop All
+                        <span>Shop All</span>
+                        <span className="text-[10px] font-medium text-slate-400">全商品</span>
                       </span>
                       {pathname === "/products" && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-red-600 shrink-0" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#FFE600] ring-1 ring-slate-900/25 shrink-0" />
                       )}
                     </Link>
 
                     {/* Mobile Drawer Categories Sublist */}
                     <div className="space-y-0.5">
                       <button
+                        type="button"
                         onClick={() => setCategoriesExpanded((v) => !v)}
                         className={cn(
-                          "flex w-full items-center justify-between gap-3 px-4 py-3 text-sm font-semibold rounded-2xl transition-all duration-200 active:bg-slate-200",
+                          "cursor-pointer flex w-full items-center justify-between gap-3 px-4 py-3 text-sm font-semibold rounded-2xl transition-all duration-200 active:bg-slate-200",
                           categoriesExpanded
                             ? "bg-slate-100/90 text-slate-950 [&_svg]:text-slate-700"
                             : "text-slate-600 hover:bg-slate-200/75 hover:text-slate-950 [&_svg]:text-slate-400 hover:[&_svg]:text-slate-700"
@@ -277,7 +296,8 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                       >
                         <div className="flex items-center gap-3">
                           <Package className="h-4 w-4 transition-colors" />
-                          Categories
+                          <span>Categories</span>
+                          <span className="text-[10px] font-medium text-slate-400">分類</span>
                         </div>
                         <ChevronRight className={cn("h-4 w-4 transition-transform duration-200", categoriesExpanded && "rotate-90")} />
                       </button>
@@ -394,6 +414,7 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                         </Link>
                       )
                     ) : null}
+                  </div>
                   </div>
                 </SheetContent>
               </Sheet>
