@@ -1,9 +1,8 @@
-// app/admin/layout.tsx
-
 import { createClient } from "@/lib/supabase/server";
 import { AdminHeader } from "@/components/admin/admin-header";
 import { redirect } from "next/navigation";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
+import { CyberGridBackdrop } from "@/components/ui/neo-tokyo-accents";
 
 export default async function AdminLayout({
   children,
@@ -11,11 +10,7 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  
+  const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/auth/login");
 
   const { data: dbProfile, error: profileError } = await supabase
@@ -24,26 +19,25 @@ export default async function AdminLayout({
     .eq("id", user.id)
     .maybeSingle();
 
-  if (profileError) {
-    console.error("[AdminLayout] Failed to verify admin role:", profileError.message);
-    redirect("/");
-  }
+  if (profileError || dbProfile?.role !== "admin") redirect("/");
 
-  if (dbProfile?.role !== "admin") redirect("/");
-
-  const userProfile = { id: user.id, name: user.user_metadata?.name || "Admin", role: "admin" };
+  const userProfile = {
+    id: user.id,
+    name: user.user_metadata?.name || "Admin",
+    role: "admin",
+  };
 
   return (
-    // min-h-screen so the page always fills the viewport
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-white text-slate-950 selection:bg-red-600 selection:text-white">
       <AdminHeader user={userProfile} />
-
-      {/* flex-1 makes this row grow to fill remaining vertical space */}
-      <div className="flex flex-1">
+      <div className="flex flex-1 relative items-start">
         <AdminSidebar />
-
-        {/* main scrolls independently; sidebar stays alongside it */}
-        <main className="flex-1 overflow-auto">{children}</main>
+        <main className="flex-1 min-w-0 relative bg-white min-h-[calc(100vh-4rem)]">
+          <CyberGridBackdrop dense className="opacity-80" />
+          <div className="relative z-10 max-w-[1600px] mx-auto">
+            {children}
+          </div>
+        </main>
       </div>
     </div>
   );

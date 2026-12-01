@@ -1,10 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Audiowide } from "next/font/google";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
+
+const audiowide = Audiowide({
+  weight: "400",
+  subsets: ["latin"],
+});
 
 interface LowStockProduct {
   id: string;
@@ -40,28 +46,49 @@ export function LowStockAlerts() {
   }
 
   return (
-    /* PEMBARUAN: Menggunakan rounded-2xl & border amber halus yang seirama */
-    <Card className="border-amber-100 bg-amber-50/10 shadow-sm rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-md">
-      <CardHeader className="bg-amber-50/40 border-b border-amber-100/50 pb-3">
-        {/* PEMBARUAN: Standardisasi judul TEXT UPPERCASE / text jepang */}
-        <CardTitle className="text-xs font-black text-amber-800 tracking-tight flex items-center uppercase">
-          <AlertTriangle className="h-4 w-4 text-amber-600 mr-1.5 shrink-0" />
-          LOW STOCK ALERTS <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-amber-700/80">在庫アラート</span>
+    <Card className="relative border-amber-300/80 bg-white/95 shadow-2xs rounded-none overflow-hidden transition-all duration-300 hover:shadow-md">
+      {/* Top Warning Hazard Accent Bar */}
+      <span className="absolute top-0 left-0 h-[3px] w-20 bg-amber-500" />
+      <span className="absolute top-0 left-20 h-[3px] w-6 bg-red-600" />
+
+      {/* Background Kanji Watermark */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute -bottom-4 right-4 text-8xl font-black text-amber-500/[0.06] leading-none"
+      >
+        在庫
+      </span>
+
+      <CardHeader className="bg-amber-50/60 border-b border-amber-200/70 pb-3 pt-4 px-5 flex flex-row items-center justify-between">
+        <CardTitle className="text-xs font-black text-slate-950 tracking-wider flex items-center uppercase">
+          <span
+            className={`${audiowide.className} bg-[#FFE600] text-black text-[9px] px-1.5 py-0.5 mr-2.5`}
+          >
+            WARN
+          </span>
+          <AlertTriangle className="h-4 w-4 text-amber-600 mr-2 shrink-0" />
+          LOW STOCK ALERTS
+          <span className="text-red-600 mx-2 font-bold normal-case">/</span>
+          <span className="normal-case font-bold text-amber-800">在庫アラート</span>
         </CardTitle>
+        <span className="hidden sm:inline font-mono text-[9px] tracking-[0.24em] text-amber-700/80 uppercase">
+          THRESHOLD // CRITICAL
+        </span>
       </CardHeader>
-      <CardContent className="p-5">
+
+      <CardContent className="p-5 relative z-10">
         {error && (
-          <div className="text-xs font-bold uppercase tracking-wider text-red-600 bg-red-50 p-2.5 rounded-xl mb-3">
-            {error}
+          <div className="font-mono text-xs font-bold uppercase tracking-wider text-red-600 bg-red-50 border border-red-200 p-2.5 mb-3">
+            SYS.ERR // {error}
           </div>
         )}
-        
+
         <div className="space-y-2.5">
           {isLoading ? (
             Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="flex items-center justify-between py-1">
-                <Skeleton className="h-4 w-32 bg-amber-100/50 rounded" />
-                <Skeleton className="h-4 w-12 bg-amber-100/50 rounded-md" />
+                <Skeleton className="h-4 w-32 bg-amber-100/50 rounded-none" />
+                <Skeleton className="h-4 w-16 bg-amber-100/50 rounded-none" />
               </div>
             ))
           ) : products.length === 0 ? (
@@ -75,16 +102,21 @@ export function LowStockAlerts() {
               compact
             />
           ) : (
-            products.map((product) => (
+            products.map((product, idx) => (
               <div
                 key={product.id}
-                className="flex items-center justify-between p-3 rounded-xl bg-white border border-amber-100/70 shadow-none transition-all hover:border-amber-200"
+                className="flex items-center justify-between p-3 rounded-none bg-slate-50/70 border border-slate-200/80 border-l-2 border-l-amber-500 transition-all hover:bg-amber-50/30 hover:border-amber-300"
               >
-                <span className="text-xs font-bold text-slate-700 truncate pr-4">
-                  {product.name}
-                </span>
-                <span className="text-xs font-black font-mono text-amber-700 bg-amber-50 border border-amber-100 px-2 py-0.5 rounded-md shrink-0 uppercase tracking-wide">
-                  {product.stock} left
+                <div className="flex items-center gap-3 min-w-0 pr-4">
+                  <span className="font-mono text-[10px] font-bold text-slate-400">
+                    #{String(idx + 1).padStart(2, "0")}
+                  </span>
+                  <span className="text-xs font-bold text-slate-900 truncate">
+                    {product.name}
+                  </span>
+                </div>
+                <span className="text-[10px] font-black font-mono text-amber-800 bg-[#FFE600]/80 border border-amber-400/60 px-2.5 py-0.5 shrink-0 uppercase tracking-wider">
+                  {String(product.stock).padStart(2, "0")} LEFT
                 </span>
               </div>
             ))

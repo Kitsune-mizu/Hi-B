@@ -1,17 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Audiowide } from "next/font/google";
+import { m } from "motion/react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { 
-  Package, 
-  ShoppingCart, 
-  TrendingUp, 
-  AlertCircle, 
-  XCircle, 
-  ShieldAlert 
-} from "lucide-react";
+import { Package, ShoppingCart, TrendingUp, AlertCircle, XCircle, ShieldAlert } from "lucide-react";
 import { formatPrice } from "@/lib/format";
+
+const audiowide = Audiowide({ weight: "400", subsets: ["latin"] });
+const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 interface DashboardStats {
   productsCount: number;
@@ -41,171 +39,72 @@ export function DashboardStats() {
         setIsLoading(false);
       }
     };
-
     fetchStats();
   }, []);
 
   if (error) {
     return (
-      <div className="p-4 bg-red-50 text-red-600 rounded-2xl border border-red-100 text-xs font-bold uppercase tracking-wider">
-        Error loading stats: {error}
+      <div className="p-4 bg-red-50 text-red-600 border border-red-200 font-mono text-xs font-bold uppercase tracking-wider">
+        SYS.ERR // {error}
       </div>
     );
   }
 
+  const statCards = [
+    { node: "01", tag: "CATALOG // 製品", title: "Total Products", value: stats?.productsCount || 0, subtitle: "Active products in catalog", kanji: "品", icon: Package, accent: "text-slate-900", badgeBg: "bg-slate-100 text-slate-700 border-slate-200" },
+    { node: "02", tag: "DISPATCH // 注文", title: "Total Orders", value: stats?.ordersCount || 0, subtitle: "All incoming orders", kanji: "注", icon: ShoppingCart, accent: "text-slate-900", badgeBg: "bg-slate-100 text-slate-700 border-slate-200" },
+    { node: "03", tag: "REVENUE // 収益", title: "Total Revenue", value: formatPrice(stats?.totalRevenue || 0), subtitle: "From completed orders", kanji: "収", icon: TrendingUp, accent: "text-slate-950", badgeBg: "bg-[#FFE600] text-black border-[#FFE600]" },
+    { node: "04", tag: "ABORT.USR // 取消", title: "Cancelled by Customer", value: stats?.cancelledOrdersCount || 0, subtitle: "Requested by users", kanji: "客", icon: XCircle, accent: "text-orange-600", badgeBg: "bg-orange-50 text-orange-600 border-orange-200" },
+    { node: "05", tag: "ABORT.ADM // 却下", title: "Cancelled by Admin", value: stats?.cancelledByAdminCount || 0, subtitle: "Manually rejected/cancelled", kanji: "拒", icon: ShieldAlert, accent: "text-red-600", badgeBg: "bg-red-50 text-red-600 border-red-200" },
+    { node: "06", tag: "STOCK.LOW // 警告", title: "Low Stock Alert", value: stats?.lowStockCount || 0, subtitle: "Items that need restock", kanji: "庫", icon: AlertCircle, accent: "text-amber-600", badgeBg: "bg-amber-50 text-amber-700 border-amber-200" },
+  ];
+
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {/* Total Products */}
-      {/* PEMBARUAN: Diubah menggunakan sudut membulat kontemporer rounded-2xl */}
-      <Card className="shadow-sm border-slate-200/60 rounded-2xl bg-white overflow-hidden transition-all duration-300 hover:border-slate-300 hover:shadow-md">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 bg-slate-50/50">
-          {/* PEMBARUAN: Judul menggunakan teks uppercase tracking-wider yang konsisten */}
-          <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Total Products</CardTitle>
-          <div className="p-2 bg-blue-50/50 border border-blue-100 rounded-xl">
-            <Package className="h-4 w-4 text-blue-600" />
-          </div>
-        </CardHeader>
-        <CardContent className="pt-4">
-          {isLoading ? (
-            <>
-              <Skeleton className="h-8 w-16 mb-2 rounded-lg" />
-              <Skeleton className="h-3 w-24 rounded" />
-            </>
-          ) : (
-            <>
-              <div className="text-2xl font-bold font-mono text-slate-900">
-                {stats?.productsCount || 0}
-              </div>
-              <p className="text-xs font-medium text-slate-400 mt-0.5">Active products in catalog</p>
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Total Orders */}
-      <Card className="shadow-sm border-slate-200/60 rounded-2xl bg-white overflow-hidden transition-all duration-300 hover:border-slate-300 hover:shadow-md">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 bg-slate-50/50">
-          <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Total Orders</CardTitle>
-          <div className="p-2 bg-emerald-50/50 border border-emerald-100 rounded-xl">
-            <ShoppingCart className="h-4 w-4 text-emerald-600" />
-          </div>
-        </CardHeader>
-        <CardContent className="pt-4">
-          {isLoading ? (
-            <>
-              <Skeleton className="h-8 w-16 mb-2 rounded-lg" />
-              <Skeleton className="h-3 w-24 rounded" />
-            </>
-          ) : (
-            <>
-              <div className="text-2xl font-bold font-mono text-slate-900">
-                {stats?.ordersCount || 0}
-              </div>
-              <p className="text-xs font-medium text-slate-400 mt-0.5">All incoming orders</p>
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Revenue */}
-      <Card className="shadow-sm border-slate-200/60 rounded-2xl bg-white overflow-hidden transition-all duration-300 hover:border-slate-300 hover:shadow-md">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 bg-slate-50/50">
-          <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Total Revenue</CardTitle>
-          <div className="p-2 bg-teal-50/50 border border-teal-100 rounded-xl">
-            <TrendingUp className="h-4 w-4 text-teal-600" />
-          </div>
-        </CardHeader>
-        <CardContent className="pt-4">
-          {isLoading ? (
-            <>
-              <Skeleton className="h-8 w-24 mb-2 rounded-lg" />
-              <Skeleton className="h-3 w-24 rounded" />
-            </>
-          ) : (
-            <>
-              <div className="text-2xl font-bold font-mono text-slate-900">
-                {formatPrice(stats?.totalRevenue || 0)}
-              </div>
-              <p className="text-xs font-medium text-slate-400 mt-0.5">From completed orders</p>
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Canceled Orders (by Customer) */}
-      <Card className="shadow-sm border-slate-200/60 rounded-2xl bg-white overflow-hidden transition-all duration-300 hover:border-slate-300 hover:shadow-md">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 bg-slate-50/50">
-          <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Cancelled by Customer</CardTitle>
-          <div className="p-2 bg-orange-50/50 border border-orange-100 rounded-xl">
-            <XCircle className="h-4 w-4 text-orange-600" />
-          </div>
-        </CardHeader>
-        <CardContent className="pt-4">
-          {isLoading ? (
-            <>
-              <Skeleton className="h-8 w-16 mb-2 rounded-lg" />
-              <Skeleton className="h-3 w-24 rounded" />
-            </>
-          ) : (
-            <>
-              <div className="text-2xl font-bold font-mono text-slate-900">
-                {stats?.cancelledOrdersCount || 0}
-              </div>
-              <p className="text-xs font-medium text-slate-400 mt-0.5">Requested by users</p>
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Cancelled by Admin */}
-      <Card className="shadow-sm border-slate-200/60 rounded-2xl bg-white overflow-hidden transition-all duration-300 hover:border-slate-300 hover:shadow-md">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 bg-slate-50/50">
-          <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Cancelled by Admin</CardTitle>
-          <div className="p-2 bg-rose-50/50 border border-rose-100 rounded-xl">
-            <ShieldAlert className="h-4 w-4 text-rose-600" />
-          </div>
-        </CardHeader>
-        <CardContent className="pt-4">
-          {isLoading ? (
-            <>
-              <Skeleton className="h-8 w-16 mb-2 rounded-lg" />
-              <Skeleton className="h-3 w-24 rounded" />
-            </>
-          ) : (
-            <>
-              <div className="text-2xl font-bold font-mono text-slate-900">
-                {stats?.cancelledByAdminCount || 0}
-              </div>
-              <p className="text-xs font-medium text-slate-400 mt-0.5">Manually rejected/cancelled</p>
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Low Stock */}
-      <Card className="shadow-sm border-slate-200/60 rounded-2xl bg-white overflow-hidden transition-all duration-300 hover:border-slate-300 hover:shadow-md">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 bg-slate-50/50">
-          <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Low Stock Alert</CardTitle>
-          <div className="p-2 bg-amber-50/50 border border-amber-100 rounded-xl">
-            <AlertCircle className="h-4 w-4 text-amber-600" />
-          </div>
-        </CardHeader>
-        <CardContent className="pt-4">
-          {isLoading ? (
-            <>
-              <Skeleton className="h-8 w-16 mb-2 rounded-lg" />
-              <Skeleton className="h-3 w-24 rounded" />
-            </>
-          ) : (
-            <>
-              <div className="text-2xl font-bold font-mono text-slate-900">
-                {stats?.lowStockCount || 0}
-              </div>
-              <p className="text-xs font-medium text-slate-400 mt-0.5">Items that need restock</p>
-            </>
-          )}
-        </CardContent>
-      </Card>
+      {statCards.map((item, idx) => {
+        const Icon = item.icon;
+        return (
+          <m.div
+            key={item.node}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.42, delay: idx * 0.045, ease: EASE_OUT_EXPO }}
+          >
+            <Card className="group relative border-slate-200/90 rounded-none bg-white/95 shadow-2xs overflow-hidden transition-all duration-300 hover:border-slate-400 hover:shadow-md h-full">
+              <span className="absolute top-0 left-0 h-[2.5px] w-10 bg-red-600 transition-all duration-300 group-hover:w-16" />
+              <span className="absolute bottom-1.5 right-2 font-mono text-[10px] font-bold text-slate-300 group-hover:text-red-600/70 transition-colors select-none">+</span>
+              <span aria-hidden="true" className="pointer-events-none select-none absolute -bottom-3 right-3 text-7xl font-black text-slate-100/90 group-hover:text-slate-200/70 transition-colors leading-none">
+                {item.kanji}
+              </span>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 pt-4 px-5 bg-slate-50/60 border-b border-slate-100 relative z-10">
+                <div className="space-y-0.5">
+                  <p className="font-mono text-[9px] tracking-[0.22em] text-slate-400 uppercase">{item.tag}</p>
+                  <CardTitle className="text-[11px] font-black text-slate-900 uppercase tracking-wider">{item.title}</CardTitle>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className={`${audiowide.className} text-[9px] px-1.5 py-0.5 border ${item.badgeBg}`}>{item.node}</span>
+                  <div className="p-2 bg-white border border-slate-200/80 group-hover:border-red-600/40 transition-colors">
+                    <Icon className={`h-4 w-4 ${item.accent}`} />
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="pt-4 pb-5 px-5 relative z-10">
+                {isLoading ? (
+                  <>
+                    <Skeleton className="h-8 w-20 mb-2 rounded-none" />
+                    <Skeleton className="h-3 w-28 rounded-none" />
+                  </>
+                ) : (
+                  <>
+                    <div className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-slate-950">{item.value}</div>
+                    <p className="text-[11px] font-mono text-slate-500 mt-1 uppercase tracking-wide">{item.subtitle}</p>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          </m.div>
+        );
+      })}
     </div>
   );
 }
