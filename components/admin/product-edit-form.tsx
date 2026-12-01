@@ -442,7 +442,7 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
 
             <div className="space-y-4">
               <div className="flex items-center gap-2 font-mono text-xs text-slate-500 uppercase tracking-wider">
-                {matchedBrand && <><span className="text-slate-900 font-bold">{matchedBrand}</span><span>//</span></>}
+                {matchedBrand && <><span className="text-slate-900 font-bold">{matchedBrand}</span><span>{"//"}</span></>}
                 {matchedCategory && <span>{matchedCategory}</span>}
               </div>
 

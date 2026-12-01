@@ -37,7 +37,25 @@ export function AdminSidebar() {
   const pathname = usePathname();
   const [cancelledCount, setCancelledCount] = useState<number | null>(null);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState<number | null>(null);
+  const [digitalClock, setDigitalClock] = useState<string>("--:--:--");
   const { subscribe } = useNotificationsSync();
+
+  useEffect(() => {
+    const updateClock = () => {
+      const now = new Date();
+      setDigitalClock(
+        now.toLocaleTimeString("en-GB", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false,
+        })
+      );
+    };
+    updateClock();
+    const timer = setInterval(updateClock, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -78,7 +96,7 @@ export function AdminSidebar() {
   }, [subscribe]);
 
   return (
-    <aside className="w-64 flex-shrink-0 border-r border-slate-200/90 bg-white flex flex-col sticky top-16 h-[calc(100vh-4rem)] relative select-none">
+    <aside className="w-64 min-w-[16rem] max-w-[16rem] flex-shrink-0 border-r border-slate-200/90 bg-white flex flex-col sticky top-[67px] h-[calc(100vh-67px)] overflow-x-hidden select-none">
       {/* Vertical Structural Guide Line */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-2 w-px bg-slate-100" />
 
@@ -91,19 +109,32 @@ export function AdminSidebar() {
           className="absolute top-0 left-0 h-[2px] w-16 bg-[#E10600]"
         />
         <div className="flex items-center justify-between mb-1.5">
-          <span className="font-mono text-[9px] tracking-[0.26em] text-slate-400 uppercase">CMD // NAV-SYS</span>
+          <span className="font-mono text-[9px] tracking-[0.26em] text-slate-400 uppercase">
+            CMD {"//"} NAV-SYS
+          </span>
           <span className="font-mono text-[10px] font-bold text-[#E10600]">+</span>
         </div>
-        <h2 className="text-xs font-black uppercase tracking-[0.2em] text-slate-950 flex items-center gap-2">
-          <span className="h-3.5 w-1 bg-[#E10600] block" />
+        <h2 className={`${audiowide.className} text-base italic uppercase tracking-[0.12em] text-slate-950 flex items-center gap-2 leading-tight`}>
+          <span className="h-4 w-1 bg-[#E10600] block shrink-0" />
           HIKARU SYSTEM
         </h2>
-        <p className="text-[10px] font-mono text-slate-400 font-medium mt-1 uppercase tracking-[0.18em]">
-          光る冒険 // STORE OPS
+        <div className="mt-2.5 flex items-center justify-between border border-slate-200/90 bg-white px-2.5 py-1.5">
+          <span className="flex items-center gap-1.5 font-mono text-[9px] font-bold tracking-[0.18em] text-slate-400 uppercase">
+            <span className="h-1.5 w-1.5 bg-[#E10600] animate-pulse" />
+            SYS.CLK
+          </span>
+          <span
+            className={`${audiowide.className} tabular-nums text-xs tracking-[0.14em] text-slate-900 leading-none`}
+          >
+            {digitalClock}
+          </span>
+        </div>
+        <p className="text-[10px] font-mono text-slate-400 font-medium mt-2 uppercase tracking-[0.18em]">
+          光る冒険 {"//"} STORE OPS
         </p>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1.5">
+      <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 space-y-1.5">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
@@ -113,9 +144,9 @@ export function AdminSidebar() {
               <Button
                 variant="ghost"
                 className={cn(
-                  "w-full justify-between h-11 px-3 rounded-none transition-all duration-200 group relative border overflow-hidden",
+                  "w-full justify-between h-11 px-3 rounded-none transition-colors duration-200 group relative border overflow-hidden",
                   isActive
-                    ? "bg-slate-950 hover:bg-slate-900 text-white hover:text-white border-slate-950 shadow-sm"
+                    ? "bg-slate-100/95 hover:bg-slate-100 text-slate-950 hover:text-slate-950 border-slate-300/90 shadow-2xs"
                     : "bg-transparent text-slate-600 border-transparent hover:bg-slate-50 hover:border-slate-200/80 hover:text-slate-950"
                 )}
               >
@@ -129,7 +160,7 @@ export function AdminSidebar() {
                   <span
                     className={cn(
                       audiowide.className,
-                      "text-[9px] px-1 py-0.5 leading-none tracking-wider transition-colors",
+                      "text-[9px] px-1 py-0.5 leading-none tracking-wider transition-colors shrink-0",
                       isActive ? "bg-[#FFE600] text-black" : "bg-slate-100 text-slate-400 group-hover:text-slate-700"
                     )}
                   >
@@ -138,23 +169,23 @@ export function AdminSidebar() {
                   <Icon
                     className={cn(
                       "h-3.5 w-3.5 shrink-0 transition-colors",
-                      isActive ? "text-red-500" : "text-slate-400 group-hover:text-[#E10600]"
+                      isActive ? "text-[#E10600]" : "text-slate-400 group-hover:text-[#E10600]"
                     )}
                   />
                   <span className="font-bold text-xs uppercase tracking-wider truncate">{item.label}</span>
-                  <span className={cn("text-[10px] font-normal ml-0.5 shrink-0", isActive ? "text-slate-400" : "text-slate-400/75")}>
+                  <span className={cn("text-[10px] font-normal ml-0.5 shrink-0", isActive ? "text-slate-500" : "text-slate-400/75")}>
                     {item.jp}
                   </span>
                 </div>
 
                 {item.href === "/admin/dashboard" && cancelledCount !== null && cancelledCount > 0 && (
-                  <span className={cn("px-1.5 py-0.5 font-mono text-[9px] font-black tracking-tight", isActive ? "bg-[#E10600] text-white" : "bg-red-50 border border-red-200 text-[#E10600]")}>
+                  <span className={cn("px-1.5 py-0.5 font-mono text-[9px] font-black tracking-tight shrink-0", isActive ? "bg-[#E10600] text-white" : "bg-red-50 border border-red-200 text-[#E10600]")}>
                     {cancelledCount}
                   </span>
                 )}
 
                 {item.href === "/admin/notifications" && unreadNotificationsCount && unreadNotificationsCount > 0 ? (
-                  <span className="h-2 w-2 bg-[#E10600] animate-pulse" />
+                  <span className="h-2 w-2 bg-[#E10600] animate-pulse shrink-0" />
                 ) : null}
               </Button>
             </Link>
@@ -165,7 +196,7 @@ export function AdminSidebar() {
       <div className="p-4 border-t border-slate-200/80 mt-auto bg-slate-50/40 flex items-center justify-between relative">
         <span className="absolute -top-[7px] left-2 font-mono text-[10px] text-slate-400">+</span>
         <div>
-          <p className="font-mono text-[9px] tracking-[0.22em] text-slate-400 uppercase">SECTOR.01 // ADMIN</p>
+          <p className="font-mono text-[9px] tracking-[0.22em] text-slate-400 uppercase">SECTOR.01 {"//"} ADMIN</p>
           <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-600 mt-0.5">HIKARU BOUKEN</p>
         </div>
         <HankoStamp topChar="光冒" bottomChar="認証" variant="slate" className="scale-75 origin-right" />

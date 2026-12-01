@@ -425,19 +425,18 @@ export function ProductsTable({ products }: ProductsTableProps) {
                       </TableRow>
                     ))
                   ) : (
-                    <TableRow>
-                      <TableCell colSpan={table.getVisibleLeafColumns().length} className="text-center py-16 text-slate-400 bg-slate-50/20">
-                        <div className="max-w-md mx-auto py-4">
-                          <EmptyAccentCard
+                    <TableRow className="hover:bg-transparent border-none">
+                      <TableCell colSpan={table.getVisibleLeafColumns().length} className="p-6 text-center text-slate-400">
+                        <EmptyAccentCard
                             icon={<Package className="h-5 w-5" />}
                             title={products.length === 0 ? "No Products Yet" : "No Products Found"}
                             japaneseTitle={products.length === 0 ? "商品未登録" : "商品未検出"}
                             japaneseSubtitle={products.length === 0 ? "登録された商品がありません" : "条件に一致する商品がありません"}
                             description={products.length === 0 ? "Add a new product to start building your catalog." : "No products match your current filters."}
                             kanjiWatermark="品"
-                            compact
+                        embedded
+                        compact
                           />
-                        </div>
                       </TableCell>
                     </TableRow>
                   )}
