@@ -55,6 +55,7 @@ export function AdminTransitionLoader() {
       const btn = target.closest("button") as HTMLButtonElement | null;
       if (btn && !btn.disabled && target.closest("main")) {
         if (btn.getAttribute("aria-haspopup") === "menu") return;
+        if (pathname === "/admin/products/new") return;
         showLoader(380);
       }
     };

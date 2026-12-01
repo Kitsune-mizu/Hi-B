@@ -474,6 +474,27 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
 
               <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">{formData.description || "No description added yet"}</p>
 
+              {(() => {
+                const parsedTags = (formData.tags || "")
+                  .split(",")
+                  .map((t) => t.trim())
+                  .filter(Boolean);
+                if (parsedTags.length === 0) return null;
+                return (
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {parsedTags.map((tag, idx) => (
+                      <Badge
+                        key={`${tag}-${idx}`}
+                        variant="outline"
+                        className="rounded-none font-mono text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 border-slate-300 text-slate-700 bg-slate-50"
+                      >
+                        #{tag}
+                      </Badge>
+                    ))}
+                  </div>
+                );
+              })()}
+
               <Button type="button" className="w-full gap-2 rounded-none bg-slate-950 text-white hover:bg-slate-800 h-10 font-mono text-xs uppercase tracking-wider">
                 <ShoppingCart className="h-4 w-4" /> PREVIEW CTA
               </Button>

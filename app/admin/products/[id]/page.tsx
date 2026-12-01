@@ -1,4 +1,4 @@
-﻿import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -130,6 +130,19 @@ export default async function AdminProductPage({
                 </div>
               )}
             </div>
+
+            {Array.isArray(product.tags) && product.tags.length > 0 && (
+              <div>
+                <p className="text-sm font-medium mb-2">Tags</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {product.tags.map((tag: string) => (
+                    <Badge key={tag} variant="outline" className="rounded-none font-mono text-xs uppercase">
+                      #{tag}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 
