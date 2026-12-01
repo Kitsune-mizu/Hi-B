@@ -217,7 +217,7 @@ export function NotificationCenter() {
       </m.div>
 
       <Sheet open={isOpen} onOpenChange={setIsOpen}>
-        <SheetContent className="w-full sm:max-w-md flex flex-col p-0 border-l border-slate-200/80 bg-white/95 shadow-xl overflow-hidden [&>button]:z-30">
+        <SheetContent aria-describedby={undefined} className="w-full sm:max-w-md flex flex-col p-0 border-l border-slate-200/80 bg-white/95 shadow-xl overflow-hidden [&>button]:z-30">
           <div className="relative flex flex-1 flex-col p-6 overflow-hidden">
             {/* Subtle Neo-Tokyo Accents: Garis Turun & Garis Siku */}
             <div
