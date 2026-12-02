@@ -1,4 +1,4 @@
-﻿"use server";
+"use server";
 
 import { revalidatePath } from "next/cache";
 import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
@@ -10,22 +10,66 @@ import {
 import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "@/lib/constants";
 import type { ActionResponse } from "@/lib/server-action-response";
 
+type AuthenticatedSession = Extract<
+  Awaited<ReturnType<typeof getAuthenticatedUserSession>>,
+  { ok: true }
+>;
+
+type CartSessionResult =
+  | {
+      ok: true;
+      supabase: AuthenticatedSession["supabase"];
+      user: AuthenticatedSession["user"];
+    }
+  | {
+      ok: false;
+      response: ActionResponse<{ message: string }>;
+    };
+
+async function requireCartSession(): Promise<CartSessionResult> {
+  const auth = await getAuthenticatedUserSession();
+
+  if (!auth.ok) {
+    if (auth.reason === "service_unavailable") {
+      return {
+        ok: false,
+        response: errorResponse(
+          auth.error || ERROR_MESSAGES.NETWORK_ERROR,
+          ERROR_CODES.SERVICE_UNAVAILABLE,
+          { retryable: true },
+        ),
+      };
+    }
+
+    return {
+      ok: false,
+      response: errorResponse(
+        auth.reason === "unverified"
+          ? "Please verify your email address"
+          : "Not authenticated",
+        ERROR_CODES.UNAUTHORIZED,
+      ),
+    };
+  }
+
+  return {
+    ok: true,
+    supabase: auth.supabase,
+    user: auth.user,
+  };
+}
+
 export async function addToCartAction(
   productId: string,
   quantity: number = 1,
 ): Promise<ActionResponse<{ message: string }>> {
   try {
-    const auth = await getAuthenticatedUserSession();
-    if (!auth.ok) {
-      return errorResponse(
-        auth.reason === "unverified"
-          ? "Please verify your email address"
-          : "Not authenticated",
-        ERROR_CODES.UNAUTHORIZED,
-      );
+    const session = await requireCartSession();
+    if (!session.ok) {
+      return session.response;
     }
 
-    const { supabase, user } = auth;
+    const { supabase, user } = session;
 
     if (!productId || !Number.isInteger(quantity) || quantity < 1) {
       return errorResponse(
@@ -129,17 +173,12 @@ export async function updateCartQuantityAction(
   quantity: number,
 ): Promise<ActionResponse<{ message: string }>> {
   try {
-    const auth = await getAuthenticatedUserSession();
-    if (!auth.ok) {
-      return errorResponse(
-        auth.reason === "unverified"
-          ? "Please verify your email address"
-          : "Not authenticated",
-        ERROR_CODES.UNAUTHORIZED,
-      );
+    const session = await requireCartSession();
+    if (!session.ok) {
+      return session.response;
     }
 
-    const { supabase, user } = auth;
+    const { supabase, user } = session;
 
     if (!cartItemId || !Number.isInteger(quantity) || quantity < 0) {
       return errorResponse(
@@ -213,17 +252,12 @@ export async function removeFromCartAction(
   cartItemId: string,
 ): Promise<ActionResponse<{ message: string }>> {
   try {
-    const auth = await getAuthenticatedUserSession();
-    if (!auth.ok) {
-      return errorResponse(
-        auth.reason === "unverified"
-          ? "Please verify your email address"
-          : "Not authenticated",
-        ERROR_CODES.UNAUTHORIZED,
-      );
+    const session = await requireCartSession();
+    if (!session.ok) {
+      return session.response;
     }
 
-    const { supabase, user } = auth;
+    const { supabase, user } = session;
 
     if (!cartItemId) {
       return errorResponse(
@@ -255,5 +289,3 @@ export async function removeFromCartAction(
     );
   }
 }
-
-
