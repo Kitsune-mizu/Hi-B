@@ -5,38 +5,140 @@ import { revalidatePath } from "next/cache";
 
 const EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-export async function submitReviewAction(
-  productId: string,
-  rating: number,
-  comment?: string,
-  isAnonymous = false,
-) {
+type AuthenticatedSession = Extract<
+  Awaited<ReturnType<typeof getAuthenticatedUserSession>>,
+  { ok: true }
+>;
+
+type ReviewSessionResult =
+  | {
+      ok: true;
+      supabase: AuthenticatedSession["supabase"];
+      user: AuthenticatedSession["user"];
+    }
+  | {
+      ok: false;
+      error: string;
+    };
+
+async function requireReviewSession(
+  actionPhrase: string,
+): Promise<ReviewSessionResult> {
   const auth = await getAuthenticatedUserSession();
+
   if (!auth.ok) {
+    if (auth.reason === "service_unavailable") {
+      return {
+        ok: false,
+        error:
+          auth.error ||
+          "Service temporarily unavailable. Please try again.",
+      };
+    }
+
     return {
+      ok: false,
       error:
         auth.reason === "unverified"
-          ? "Please verify your email address before submitting a review"
+          ? `Please verify your email address before ${actionPhrase}`
           : "Not authenticated",
     };
   }
 
-  if (!productId || typeof productId !== "string") {
-    return { error: "Invalid product ID" };
-  }
+  return {
+    ok: true,
+    supabase: auth.supabase,
+    user: auth.user,
+  };
+}
 
+function validateReviewContent(
+  rating: number,
+  comment?: string,
+): { ok: true; comment: string | null } | { ok: false; error: string } {
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-    return { error: "Rating must be a whole number between 1 and 5" };
+    return {
+      ok: false,
+      error: "Rating must be a whole number between 1 and 5",
+    };
   }
 
   const trimmedComment =
     typeof comment === "string" ? comment.trim() : "";
 
   if (trimmedComment.length > 2000) {
-    return { error: "Review comment cannot exceed 2000 characters" };
+    return {
+      ok: false,
+      error: "Review comment cannot exceed 2000 characters",
+    };
   }
 
-  const { supabase, user } = auth;
+  return {
+    ok: true,
+    comment: trimmedComment || null,
+  };
+}
+
+async function verifyOwnedReviewWithinWindow(
+  supabase: AuthenticatedSession["supabase"],
+  userId: string,
+  reviewId: string,
+  actionVerb: "edit" | "delete",
+  pastParticiple: "edited" | "deleted",
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data: existingReview, error: fetchError } = await supabase
+    .from("reviews")
+    .select("id, created_at")
+    .eq("id", reviewId)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (fetchError) {
+    return { ok: false, error: fetchError.message };
+  }
+
+  if (!existingReview) {
+    return {
+      ok: false,
+      error: `Review not found or you do not have permission to ${actionVerb} it`,
+    };
+  }
+
+  const createdAtMs = new Date(existingReview.created_at).getTime();
+  if (
+    Number.isNaN(createdAtMs) ||
+    Date.now() - createdAtMs > EDIT_WINDOW_MS
+  ) {
+    return {
+      ok: false,
+      error: `Reviews can only be ${pastParticiple} within 24 hours of submission`,
+    };
+  }
+
+  return { ok: true };
+}
+
+export async function submitReviewAction(
+  productId: string,
+  rating: number,
+  comment?: string,
+  isAnonymous = false,
+) {
+  const session = await requireReviewSession("submitting a review");
+  if (!session.ok) {
+    return { error: session.error };
+  }
+
+  if (!productId || typeof productId !== "string") {
+    return { error: "Invalid product ID" };
+  }
+
+  const contentCheck = validateReviewContent(rating, comment);
+  if (!contentCheck.ok) {
+    return { error: contentCheck.error };
+  }
+
+  const { supabase, user } = session;
 
   // Verify user has at least one delivered order containing this product
   const { data: deliveredItems, error: deliveredError } = await supabase
@@ -103,7 +205,7 @@ export async function submitReviewAction(
     product_id: productId,
     order_id: targetOrderId,
     rating,
-    comment: trimmedComment || null,
+    comment: contentCheck.comment,
     is_anonymous: Boolean(isAnonymous),
   });
 
@@ -119,55 +221,38 @@ export async function updateReviewAction(
   comment?: string,
   isAnonymous = false,
 ) {
-  const auth = await getAuthenticatedUserSession();
-  if (!auth.ok) {
-    return {
-      error:
-        auth.reason === "unverified"
-          ? "Please verify your email address before editing a review"
-          : "Not authenticated",
-    };
+  const session = await requireReviewSession("editing a review");
+  if (!session.ok) {
+    return { error: session.error };
   }
 
   if (!reviewId || typeof reviewId !== "string") {
     return { error: "Invalid review ID" };
   }
 
-  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-    return { error: "Rating must be a whole number between 1 and 5" };
+  const contentCheck = validateReviewContent(rating, comment);
+  if (!contentCheck.ok) {
+    return { error: contentCheck.error };
   }
 
-  const trimmedComment =
-    typeof comment === "string" ? comment.trim() : "";
+  const { supabase, user } = session;
 
-  if (trimmedComment.length > 2000) {
-    return { error: "Review comment cannot exceed 2000 characters" };
-  }
-
-  const { supabase, user } = auth;
-
-  const { data: existingReview, error: fetchError } = await supabase
-    .from("reviews")
-    .select("id, created_at")
-    .eq("id", reviewId)
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (fetchError) return { error: fetchError.message };
-  if (!existingReview) {
-    return { error: "Review not found or you do not have permission to edit it" };
-  }
-
-  const createdAtMs = new Date(existingReview.created_at).getTime();
-  if (Number.isNaN(createdAtMs) || Date.now() - createdAtMs > EDIT_WINDOW_MS) {
-    return { error: "Reviews can only be edited within 24 hours of submission" };
+  const ownershipCheck = await verifyOwnedReviewWithinWindow(
+    supabase,
+    user.id,
+    reviewId,
+    "edit",
+    "edited",
+  );
+  if (!ownershipCheck.ok) {
+    return { error: ownershipCheck.error };
   }
 
   const { data: updated, error: updateError } = await supabase
     .from("reviews")
     .update({
       rating,
-      comment: trimmedComment || null,
+      comment: contentCheck.comment,
       is_anonymous: Boolean(isAnonymous),
     })
     .eq("id", reviewId)
@@ -185,37 +270,26 @@ export async function updateReviewAction(
 }
 
 export async function deleteReviewAction(reviewId: string) {
-  const auth = await getAuthenticatedUserSession();
-  if (!auth.ok) {
-    return {
-      error:
-        auth.reason === "unverified"
-          ? "Please verify your email address before deleting a review"
-          : "Not authenticated",
-    };
+  const session = await requireReviewSession("deleting a review");
+  if (!session.ok) {
+    return { error: session.error };
   }
 
   if (!reviewId || typeof reviewId !== "string") {
     return { error: "Invalid review ID" };
   }
 
-  const { supabase, user } = auth;
+  const { supabase, user } = session;
 
-  const { data: existingReview, error: fetchError } = await supabase
-    .from("reviews")
-    .select("id, created_at")
-    .eq("id", reviewId)
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (fetchError) return { error: fetchError.message };
-  if (!existingReview) {
-    return { error: "Review not found or you do not have permission to delete it" };
-  }
-
-  const createdAtMs = new Date(existingReview.created_at).getTime();
-  if (Number.isNaN(createdAtMs) || Date.now() - createdAtMs > EDIT_WINDOW_MS) {
-    return { error: "Reviews can only be deleted within 24 hours of submission" };
+  const ownershipCheck = await verifyOwnedReviewWithinWindow(
+    supabase,
+    user.id,
+    reviewId,
+    "delete",
+    "deleted",
+  );
+  if (!ownershipCheck.ok) {
+    return { error: ownershipCheck.error };
   }
 
   const { data, error } = await supabase
