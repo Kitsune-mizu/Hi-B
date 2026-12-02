@@ -2,6 +2,17 @@ type ProductPayloadInput = Record<string, unknown>;
 
 type ProductSlugMode = "sanitize" | "trim";
 
+type PricingValidationResult =
+  | {
+      ok: true;
+      price: number | null;
+      discountPrice: number | null;
+    }
+  | {
+      ok: false;
+      error: string;
+    };
+
 function sanitizeProductSlug(slug: string): string {
   return slug
     .toLowerCase()
@@ -9,6 +20,30 @@ function sanitizeProductSlug(slug: string): string {
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-")
     .replace(/^-+|-+$/g, "");
+}
+
+function formatProductSlug(
+  rawSlug: string,
+  slugMode: ProductSlugMode,
+): string {
+  return slugMode === "sanitize"
+    ? sanitizeProductSlug(rawSlug)
+    : rawSlug.trim();
+}
+
+function normalizeOptionalSlug(
+  value: unknown,
+  slugMode: ProductSlugMode,
+): string | null {
+  if (typeof value !== "string" || !value) {
+    return null;
+  }
+  const formatted = formatProductSlug(value, slugMode);
+  return slugMode === "sanitize" ? formatted : formatted || null;
+}
+
+function normalizeOptionalText(value: unknown): string | null {
+  return typeof value === "string" ? value.trim() || null : null;
 }
 
 function parseOptionalNumber(value: unknown): number | null {
@@ -19,20 +54,9 @@ function parseOptionalNumber(value: unknown): number | null {
   return Number.isFinite(num) ? num : null;
 }
 
-function extractValidImageUrls(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value
-    .filter(
-      (url: unknown): url is string =>
-        typeof url === "string" && url.trim() !== "",
-    )
-    .map((url) => url.trim());
-}
-
-export function buildProductInsertPayload(
+function validateProductPricing(
   body: ProductPayloadInput,
-  slugMode: ProductSlugMode,
-) {
+): PricingValidationResult {
   const price = parseOptionalNumber(body.price);
   const discountPrice = parseOptionalNumber(body.discount_price);
 
@@ -42,45 +66,59 @@ export function buildProductInsertPayload(
     discountPrice >= price
   ) {
     return {
-      ok: false as const,
+      ok: false,
       error: "Discount price must be lower than regular price",
     };
   }
 
+  return {
+    ok: true,
+    price,
+    discountPrice,
+  };
+}
+
+function extractStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (item): item is string => typeof item === "string",
+  );
+}
+
+function extractValidImageUrls(value: unknown): string[] {
+  return extractStringArray(value)
+    .map((url) => url.trim())
+    .filter((url) => url !== "");
+}
+
+export function buildProductInsertPayload(
+  body: ProductPayloadInput,
+  slugMode: ProductSlugMode,
+) {
+  const pricing = validateProductPricing(body);
+  if (!pricing.ok) {
+    return pricing;
+  }
+
+  const { price, discountPrice } = pricing;
   const imageUrls = extractValidImageUrls(body.image_urls);
   const mainImage =
     imageUrls[0] ||
-    (body.image_url as string | null | undefined)?.trim() ||
+    normalizeOptionalText(body.image_url) ||
     "/placeholder.png";
 
-  const sourceSlug = body.slug as string | null | undefined;
-  const slug =
-    slugMode === "sanitize"
-      ? sourceSlug
-        ? sanitizeProductSlug(sourceSlug)
-        : null
-      : sourceSlug?.trim() || null;
-
   const payload = {
-    name: (body.name as string | null | undefined)?.trim() || null,
-    slug,
-    description:
-      (body.description as string | null | undefined)?.trim() || null,
-    category:
-      (body.category as string | null | undefined)?.trim() || null,
-    brand: (body.brand as string | null | undefined)?.trim() || null,
+    name: normalizeOptionalText(body.name),
+    slug: normalizeOptionalSlug(body.slug, slugMode),
+    description: normalizeOptionalText(body.description),
+    category: normalizeOptionalText(body.category),
+    brand: normalizeOptionalText(body.brand),
     price: price || 0,
     stock: Number(body.stock || 0),
     image_url: mainImage,
-    tags: Array.isArray(body.tags)
-      ? body.tags.filter(
-          (tag): tag is string => typeof tag === "string",
-        )
-      : [],
+    tags: extractStringArray(body.tags),
     tax_rate: Number(body.tax_rate || 0),
-    payment_methods: Array.isArray(body.payment_methods)
-      ? body.payment_methods
-      : [],
+    payment_methods: extractStringArray(body.payment_methods),
     ...(discountPrice !== null
       ? { discount_price: discountPrice }
       : {}),
@@ -99,30 +137,19 @@ export function buildProductUpdatePayload(
   body: ProductPayloadInput,
   slugMode: ProductSlugMode,
 ) {
-  const price = parseOptionalNumber(body.price);
-  const discountPrice = parseOptionalNumber(body.discount_price);
-
-  if (
-    price !== null &&
-    discountPrice !== null &&
-    discountPrice >= price
-  ) {
-    return {
-      ok: false as const,
-      error: "Discount price must be lower than regular price",
-    };
+  const pricing = validateProductPricing(body);
+  if (!pricing.ok) {
+    return pricing;
   }
 
+  const { price, discountPrice } = pricing;
   const payload: Record<string, unknown> = {
     updated_at: new Date().toISOString(),
   };
 
   if (typeof body.name === "string") payload.name = body.name.trim();
   if (typeof body.slug === "string") {
-    payload.slug =
-      slugMode === "sanitize"
-        ? sanitizeProductSlug(body.slug)
-        : body.slug.trim();
+    payload.slug = formatProductSlug(body.slug, slugMode);
   }
   if (typeof body.description === "string") {
     payload.description = body.description.trim();
@@ -141,35 +168,33 @@ export function buildProductUpdatePayload(
   } else if (body.discount_price === null) {
     payload.discount_price = null;
   }
-  if (body.stock !== undefined && body.stock !== null && body.stock !== "") {
-    const stock = Number(body.stock);
-    if (Number.isFinite(stock)) payload.stock = stock;
+
+  const stock = parseOptionalNumber(body.stock);
+  if (stock !== null) {
+    payload.stock = stock;
   }
-  if (
-    body.tax_rate !== undefined &&
-    body.tax_rate !== null &&
-    body.tax_rate !== ""
-  ) {
-    const taxRate = Number(body.tax_rate);
-    if (Number.isFinite(taxRate)) payload.tax_rate = taxRate;
+
+  const taxRate = parseOptionalNumber(body.tax_rate);
+  if (taxRate !== null) {
+    payload.tax_rate = taxRate;
   }
+
   if (Array.isArray(body.tags)) {
-    payload.tags = body.tags.filter(
-      (tag): tag is string => typeof tag === "string",
-    );
+    payload.tags = extractStringArray(body.tags);
   }
   if (Array.isArray(body.payment_methods)) {
-    payload.payment_methods = body.payment_methods.filter(
-      (method): method is string => typeof method === "string",
-    );
+    payload.payment_methods = extractStringArray(body.payment_methods);
   }
 
   const validImageUrls = extractValidImageUrls(body.image_urls);
   if (validImageUrls.length > 0) {
     payload.image_url = validImageUrls[0];
     payload.image_urls = validImageUrls;
-  } else if (typeof body.image_url === "string" && body.image_url.trim()) {
-    payload.image_url = body.image_url.trim();
+  } else {
+    const fallbackImageUrl = normalizeOptionalText(body.image_url);
+    if (fallbackImageUrl) {
+      payload.image_url = fallbackImageUrl;
+    }
   }
 
   return {
@@ -177,4 +202,3 @@ export function buildProductUpdatePayload(
     payload,
   };
 }
-
