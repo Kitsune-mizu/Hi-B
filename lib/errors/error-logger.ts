@@ -54,7 +54,7 @@ function getRuntimeEnvironment(): string {
   return "production";
 }
 
-export function sanitizeString(value: string, redactInternalEndpoints = false): string {
+function sanitizeString(value: string, redactInternalEndpoints = false): string {
   let sanitized = value
     .replace(BEARER_PATTERN, "Bearer [REDACTED]")
     .replace(JWT_PATTERN, "[REDACTED_JWT]");

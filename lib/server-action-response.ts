@@ -4,7 +4,6 @@
  */
 
 import {
-  classifyError,
   type ErrorCategory,
   type HibiErrorCode,
 } from "./errors/error-classifier";
@@ -137,7 +136,6 @@ export function mapErrorCodeToActionCode(code: HibiErrorCode): string {
   }
 }
 
-export { classifyError };
 
 export const ERROR_CODES = {
   UNAUTHORIZED: "UNAUTHORIZED",

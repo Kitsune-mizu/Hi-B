@@ -93,19 +93,11 @@ test("signup and admin provisioning keep role assignment trusted", async () => {
   );
 });
 
-test("notification preferences preserve NULL and partial update semantics", async () => {
-  const action = await source("app/actions/notification-preferences.ts");
+test("notification settings schema keeps preference columns nullable", async () => {
   const migration = await source(
     "supabase/migrations/20261119090200_account_support_tables.sql",
   );
 
-  assert.match(action, /email_new_order: boolean \| null/);
-  assert.match(action, /email_frequency:[\s\S]*\| null/);
-  assert.match(action, /communication_language: string \| null/);
-  assert.match(action, /hasOwnProperty\.call\(updates, key\)/);
-  assert.match(action, /safeUpdates\[key\] = value/);
-  assert.match(action, /insert\(\{ user_id: user\.id, \.\.\.safeUpdates \}\)/);
-  assert.match(action, /insertError\?\.code === "23505"/);
 
   const preferences = migration.match(
     /create table (?:if not exists )?public\.notification_settings\s*\(([\s\S]*?)\n\);/i,

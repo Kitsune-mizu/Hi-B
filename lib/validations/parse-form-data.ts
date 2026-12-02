@@ -28,13 +28,3 @@ export function validateWithSchema<TSchema extends z.ZodTypeAny>(
     data: parsed.data,
   };
 }
-
-export function formDataToObject(formData: FormData): Record<string, unknown> {
-  const result: Record<string, unknown> = {};
-  for (const [key, value] of formData.entries()) {
-    if (typeof value === "string") {
-      result[key] = value;
-    }
-  }
-  return result;
-}

@@ -13,7 +13,7 @@ import {
   sanitizeLogData,
 } from "../errors/error-logger";
 
-export interface QueryLog {
+interface QueryLog {
   timestamp: string;
   operation: string;
   table?: string;
