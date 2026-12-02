@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { ProductEditForm } from "@/components/admin/product-edit-form";
-import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
+import { getAdminProductById } from "@/lib/helpers/admin-product-query";
 
 export default async function AdminEditProductPage({
   params,
@@ -9,30 +9,7 @@ export default async function AdminEditProductPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = await createClient();
-
-  const { data: product } = await supabase
-    .from("products")
-    .select(`
-      id,
-      name,
-      slug,
-      brand,
-      category,
-      price,
-      discount_price,
-      stock,
-      image_url,
-      image_urls,
-      description,
-      tags,
-      tax_rate,
-      payment_methods,
-      created_at,
-      updated_at
-    `)
-    .eq("id", id)
-    .single();
+  const product = await getAdminProductById(id);
 
   if (!product) {
     notFound();

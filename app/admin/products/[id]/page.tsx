@@ -1,4 +1,3 @@
-import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -7,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, Edit } from "lucide-react";
 import { formatPrice } from "@/lib/format";
+import { getAdminProductById } from "@/lib/helpers/admin-product-query";
 
 export default async function AdminProductPage({
   params,
@@ -14,30 +14,7 @@ export default async function AdminProductPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = await createClient();
-
-  const { data: product } = await supabase
-    .from("products")
-    .select(`
-      id,
-      name,
-      slug,
-      brand,
-      category,
-      price,
-      discount_price,
-      stock,
-      image_url,
-      image_urls,
-      description,
-      tags,
-      tax_rate,
-      payment_methods,
-      created_at,
-      updated_at
-    `)
-    .eq("id", id)
-    .single();
+  const product = await getAdminProductById(id);
 
   if (!product) {
     redirect("/admin/products");
