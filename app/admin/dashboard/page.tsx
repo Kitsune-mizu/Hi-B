@@ -6,6 +6,7 @@ import { m } from "motion/react";
 import { DashboardStats } from "@/components/admin/dashboard-stats";
 import { RecentOrders } from "@/components/admin/recent-orders";
 import { LowStockAlerts } from "@/components/admin/low-stock-alerts";
+import { AdminCornerTicks } from "@/components/admin/admin-page-header";
 import { CyberHudLines, HankoStamp } from "@/components/ui/neo-tokyo-accents";
 import { Loader2 } from "lucide-react";
 
@@ -15,21 +16,7 @@ const CYBER_EASE = [0.22, 1, 0.36, 1] as const;
 export default function AdminDashboard() {
   return (
     <div className="space-y-8 p-6 lg:p-8 relative">
-      {/* Architectural Corner Framing Ticks */}
-      <m.span
-        aria-hidden="true"
-        initial={{ opacity: 0, x: -4, y: -4 }}
-        animate={{ opacity: 1, x: 0, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.14, ease: CYBER_EASE }}
-        className="pointer-events-none absolute top-3 left-3 h-3 w-3 border-t border-l border-[#E10600]/80"
-      />
-      <m.span
-        aria-hidden="true"
-        initial={{ opacity: 0, x: 4, y: -4 }}
-        animate={{ opacity: 1, x: 0, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.14, ease: CYBER_EASE }}
-        className="pointer-events-none absolute top-3 right-3 h-3 w-3 border-t border-r border-slate-400/70"
-      />
+      <AdminCornerTicks />
 
       <m.section
         initial={{ opacity: 0, y: 14 }}
