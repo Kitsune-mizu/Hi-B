@@ -11,6 +11,10 @@ import { Label } from "@/components/ui/label";
 import { Shield, ShieldAlert, Lock, Loader2, ArrowLeft } from "lucide-react";
 import { signInUser } from "@/app/actions/auth-actions";
 import { getSafeRedirectPath } from "@/lib/helpers/auth-redirect";
+import {
+  CyberCircuitTopTrace,
+  CyberCircuitBottomTrace,
+} from "@/components/auth/cyber-circuit-traces";
 
 const audiowide = Audiowide({
   weight: "400",
@@ -57,6 +61,28 @@ function formatCountdown(totalSeconds: number): string {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
+function readLockoutState(): LockoutState | null {
+  try {
+    const raw = window.localStorage.getItem(LOCKOUT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<LockoutState>;
+    return {
+      failedAttempts:
+        typeof parsed.failedAttempts === "number" && parsed.failedAttempts > 0
+          ? parsed.failedAttempts
+          : 0,
+      lockoutUntil:
+        typeof parsed.lockoutUntil === "number" ? parsed.lockoutUntil : null,
+      lastError:
+        typeof parsed.lastError === "string" && parsed.lastError.length > 0
+          ? parsed.lastError
+          : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
 function persistLockoutState(state: LockoutState): void {
   try {
     if (state.failedAttempts === 0 && !state.lockoutUntil && !state.lastError) {
@@ -67,6 +93,16 @@ function persistLockoutState(state: LockoutState): void {
   } catch {
     // Abaikan jika storage diblokir browser
   }
+}
+
+function clearLockoutExpiry(): void {
+  const stored = readLockoutState();
+  if (!stored) return;
+  persistLockoutState({
+    failedAttempts: stored.failedAttempts,
+    lockoutUntil: null,
+    lastError: stored.lastError,
+  });
 }
 
 function AdminPanelLoginForm() {
@@ -88,42 +124,30 @@ function AdminPanelLoginForm() {
   // Pulihkan state peringatan & lockout dari localStorage (tahan hard refresh)
   useEffect(() => {
     const syncTimer = window.setTimeout(() => {
-      try {
-        const raw = window.localStorage.getItem(LOCKOUT_STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw) as Partial<LockoutState>;
-        const attempts =
-          typeof parsed.failedAttempts === "number" && parsed.failedAttempts > 0
-            ? parsed.failedAttempts
-            : 0;
-        const until =
-          typeof parsed.lockoutUntil === "number" ? parsed.lockoutUntil : null;
-        const savedError =
-          typeof parsed.lastError === "string" && parsed.lastError.length > 0
-            ? parsed.lastError
-            : null;
+      const stored = readLockoutState();
+      if (!stored) return;
 
-        setFailedAttempts(attempts);
-        if (savedError) {
-          setErrorMessage(savedError);
-        } else if (attempts > 0) {
-          setErrorMessage("Invalid email or password");
-        }
+      const { failedAttempts: attempts, lockoutUntil: until, lastError: savedError } =
+        stored;
 
-        if (until && until > Date.now()) {
-          setLockoutUntil(until);
-          setRemainingSeconds(Math.max(1, Math.ceil((until - Date.now()) / 1000)));
-        } else if (until) {
-          setLockoutUntil(null);
-          setRemainingSeconds(0);
-          persistLockoutState({
-            failedAttempts: attempts,
-            lockoutUntil: null,
-            lastError: savedError,
-          });
-        }
-      } catch {
-        // Abaikan jika JSON tidak valid
+      setFailedAttempts(attempts);
+      if (savedError) {
+        setErrorMessage(savedError);
+      } else if (attempts > 0) {
+        setErrorMessage("Invalid email or password");
+      }
+
+      if (until && until > Date.now()) {
+        setLockoutUntil(until);
+        setRemainingSeconds(Math.max(1, Math.ceil((until - Date.now()) / 1000)));
+      } else if (until) {
+        setLockoutUntil(null);
+        setRemainingSeconds(0);
+        persistLockoutState({
+          failedAttempts: attempts,
+          lockoutUntil: null,
+          lastError: savedError,
+        });
       }
     }, 0);
 
@@ -139,19 +163,7 @@ function AdminPanelLoginForm() {
       if (diff <= 0) {
         setRemainingSeconds(0);
         setLockoutUntil(null);
-        try {
-          const raw = window.localStorage.getItem(LOCKOUT_STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw) as LockoutState;
-            persistLockoutState({
-              failedAttempts: parsed.failedAttempts ?? 0,
-              lockoutUntil: null,
-              lastError: parsed.lastError ?? null,
-            });
-          }
-        } catch {
-          // Abaikan jika JSON tidak valid
-        }
+        clearLockoutExpiry();
       } else {
         setRemainingSeconds(diff);
       }
@@ -273,62 +285,7 @@ function AdminPanelLoginForm() {
             </span>
           </div>
 
-          {/* Cyber Circuit Trace Lines (Animated Path Draw) */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 460 110"
-            fill="none"
-            className="pointer-events-none absolute left-6 xl:left-8 top-[92px] w-[420px] xl:w-[460px] h-[110px]"
-          >
-            <m.path
-              d="M 105 0 L 145 40 L 460 40"
-              stroke="#E10600"
-              strokeOpacity="0.45"
-              strokeWidth="1"
-              initial={{ pathLength: 0, opacity: 0 }}
-              animate={{ pathLength: 1, opacity: 1 }}
-              transition={{ duration: 0.75, ease: CYBER_EASE }}
-            />
-            <m.circle
-              cx="145"
-              cy="40"
-              r="2.5"
-              fill="#737373"
-              initial={{ scale: 0, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.35, delay: 0.25, ease: CYBER_EASE }}
-            />
-
-            <m.path
-              d="M 18 0 L 72 54 L 460 54"
-              stroke="#404040"
-              strokeOpacity="0.7"
-              strokeWidth="1"
-              initial={{ pathLength: 0, opacity: 0 }}
-              animate={{ pathLength: 1, opacity: 1 }}
-              transition={{ duration: 0.85, delay: 0.08, ease: CYBER_EASE }}
-            />
-            <m.circle
-              cx="72"
-              cy="54"
-              r="3"
-              fill="#E10600"
-              initial={{ scale: 0, opacity: 0 }}
-              animate={{ scale: 1, opacity: 0.85 }}
-              transition={{ duration: 0.35, delay: 0.2, ease: CYBER_EASE }}
-            />
-
-            <m.path
-              d="M 295 54 L 330 88 L 460 88"
-              stroke="#404040"
-              strokeOpacity="0.55"
-              strokeWidth="1"
-              strokeDasharray="4 4"
-              initial={{ pathLength: 0, opacity: 0 }}
-              animate={{ pathLength: 1, opacity: 1 }}
-              transition={{ duration: 0.65, delay: 0.25, ease: CYBER_EASE }}
-            />
-          </svg>
+          <CyberCircuitTopTrace variant="dark" />
 
           {/* Top Brand & Telemetry */}
           <m.div
@@ -508,58 +465,7 @@ function AdminPanelLoginForm() {
             </span>
           </div>
 
-          {/* Lower Cyber Circuit Trace Accent (Right Panel) */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 360 72"
-            fill="none"
-            className="pointer-events-none hidden lg:block absolute right-6 xl:right-8 bottom-[52px] w-[320px] xl:w-[360px] h-[72px]"
-          >
-            <m.path
-              d="M 0 36 L 235 36 L 271 72"
-              stroke="#E10600"
-              strokeOpacity="0.38"
-              strokeWidth="1"
-              initial={{ pathLength: 0, opacity: 0 }}
-              animate={{ pathLength: 1, opacity: 1 }}
-              transition={{ duration: 0.75, delay: 0.15, ease: CYBER_EASE }}
-            />
-            <m.circle
-              cx="235"
-              cy="36"
-              r="2.5"
-              fill="#737373"
-              initial={{ scale: 0, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.3, delay: 0.45, ease: CYBER_EASE }}
-            />
-            <m.path
-              d="M 0 22 L 285 22 L 335 72"
-              stroke="#262626"
-              strokeWidth="1"
-              initial={{ pathLength: 0, opacity: 0 }}
-              animate={{ pathLength: 1, opacity: 1 }}
-              transition={{ duration: 0.85, delay: 0.1, ease: CYBER_EASE }}
-            />
-            <m.circle
-              cx="285"
-              cy="22"
-              r="3"
-              fill="#E10600"
-              initial={{ scale: 0, opacity: 0 }}
-              animate={{ scale: 1, opacity: 0.8 }}
-              transition={{ duration: 0.3, delay: 0.5, ease: CYBER_EASE }}
-            />
-            <m.path
-              d="M 0 54 L 115 54 L 133 72"
-              stroke="#262626"
-              strokeWidth="1"
-              strokeDasharray="4 4"
-              initial={{ pathLength: 0, opacity: 0 }}
-              animate={{ pathLength: 1, opacity: 1 }}
-              transition={{ duration: 0.65, delay: 0.25, ease: CYBER_EASE }}
-            />
-          </svg>
+          <CyberCircuitBottomTrace variant="dark" />
 
           {/* Mobile/Tablet Background Indicator (< lg) */}
           <div
