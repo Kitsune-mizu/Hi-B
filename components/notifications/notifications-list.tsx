@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useTransition } from "react";
-import { Audiowide } from "next/font/google";
+import { audiowide } from "@/lib/fonts";
 import { m, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import {
@@ -44,7 +44,6 @@ import { cn } from "@/lib/utils";
 import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
 import { formatDistanceToNow } from "date-fns";
 
-const audiowide = Audiowide({ weight: "400", subsets: ["latin"] });
 const CYBER_EASE = [0.22, 1, 0.36, 1] as const;
 
 interface Notification {

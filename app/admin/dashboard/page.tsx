@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import { Audiowide } from "next/font/google";
+import { audiowide } from "@/lib/fonts";
 import { m } from "motion/react";
 import { DashboardStats } from "@/components/admin/dashboard-stats";
 import { RecentOrders } from "@/components/admin/recent-orders";
@@ -10,7 +10,6 @@ import { AdminCornerTicks } from "@/components/admin/admin-page-header";
 import { CyberHudLines, HankoStamp } from "@/components/ui/neo-tokyo-accents";
 import { Loader2 } from "lucide-react";
 
-const audiowide = Audiowide({ weight: "400", subsets: ["latin"] });
 const CYBER_EASE = [0.22, 1, 0.36, 1] as const;
 
 export default function AdminDashboard() {

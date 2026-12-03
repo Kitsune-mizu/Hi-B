@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Audiowide } from "next/font/google";
+import { audiowide } from "@/lib/fonts";
 import { m } from "motion/react";
 import {
   flexRender,
@@ -60,7 +60,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { formatPrice } from "@/lib/format";
 import { toast } from "sonner";
 
-const audiowide = Audiowide({ weight: "400", subsets: ["latin"] });
 const CYBER_EASE = [0.22, 1, 0.36, 1] as const;
 
 const statusColors: Record<string, string> = {

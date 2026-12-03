@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Audiowide } from "next/font/google";
+import { audiowide } from "@/lib/fonts";
 import { m } from "motion/react";
 import {
   LineChart,
@@ -28,7 +28,6 @@ import {
 } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 
-const audiowide = Audiowide({ weight: "400", subsets: ["latin"] });
 const CYBER_EASE = [0.22, 1, 0.36, 1] as const;
 
 const HUD_TOOLTIP_STYLE = {

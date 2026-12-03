@@ -1,11 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Audiowide } from "next/font/google";
+import { audiowide } from "@/lib/fonts";
 import { m } from "motion/react";
 import { CyberHudLines, HankoStamp } from "@/components/ui/neo-tokyo-accents";
 
-const audiowide = Audiowide({ weight: "400", subsets: ["latin"] });
 const CYBER_EASE = [0.22, 1, 0.36, 1] as const;
 
 export function AdminCornerTicks() {

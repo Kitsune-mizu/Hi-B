@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef, useMemo } from "react";
-import { Audiowide } from "next/font/google";
+import { audiowide } from "@/lib/fonts";
 import { m, AnimatePresence } from "motion/react";
 import { createClient } from "@/lib/supabase/client";
 import { useRealtimeNotifications } from "@/lib/hooks/use-realtime";
@@ -25,7 +25,6 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
 
-const audiowide = Audiowide({ weight: "400", subsets: ["latin"] });
 const SPRING_TACTILE = { type: "spring" as const, stiffness: 420, damping: 28 };
 
 export function NotificationCenter() {

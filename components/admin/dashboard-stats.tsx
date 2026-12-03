@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Audiowide } from "next/font/google";
+import { audiowide } from "@/lib/fonts";
 import { m } from "motion/react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Package, ShoppingCart, TrendingUp, AlertCircle, XCircle, ShieldAlert } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 
-const audiowide = Audiowide({ weight: "400", subsets: ["latin"] });
 const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 interface DashboardStats {

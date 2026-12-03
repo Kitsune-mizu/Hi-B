@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import { Audiowide } from "next/font/google";
+import { audiowide } from "@/lib/fonts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,6 @@ import {
 } from "@/components/ui/table";
 import { formatPrice } from "@/lib/format";
 
-const audiowide = Audiowide({ weight: "400", subsets: ["latin"] });
 
 export default async function CustomerDetailPage({
   params,

@@ -137,7 +137,7 @@ export function ProductCard({
             <span className="h-[1.5px] w-3.5 bg-red-600/75 transition-all duration-300 group-hover:w-5" />
             <span className="h-2.5 w-[1.5px] bg-slate-900/25 group-hover:bg-red-600/50 transition-colors" />
           </div>
-          <Link href={`/products/${product.slug}`} className="block h-full w-full">
+          <Link href={`/products/${product.slug}`} className="relative block h-full w-full">
             {imageSrc ? (
               <Image
                 src={imageSrc || "/placeholder.png"}

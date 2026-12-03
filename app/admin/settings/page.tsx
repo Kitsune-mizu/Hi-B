@@ -1,5 +1,5 @@
 import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { Audiowide } from "next/font/google";
+import { audiowide } from "@/lib/fonts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { CyberHudLines, HankoStamp } from "@/components/ui/neo-tokyo-accents";
@@ -13,7 +13,6 @@ import {
   Calendar,
 } from "lucide-react";
 
-const audiowide = Audiowide({ weight: "400", subsets: ["latin"] });
 
 export default async function AdminSettingsPage() {
   const supabase = await createClient();

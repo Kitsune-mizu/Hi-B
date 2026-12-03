@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Audiowide } from "next/font/google";
+import { audiowide } from "@/lib/fonts";
 import { toast } from "sonner";
 import { Loader2, Trash2 } from "lucide-react";
 import {
@@ -16,7 +16,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-const audiowide = Audiowide({ weight: "400", subsets: ["latin"] });
 
 interface DeleteProductButtonProps {
   productId: string;

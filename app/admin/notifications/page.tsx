@@ -1,13 +1,12 @@
 "use client";
 
-import { Audiowide } from "next/font/google";
+import { audiowide } from "@/lib/fonts";
 import { m } from "motion/react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Bell } from "lucide-react";
 import { NotificationsList } from "@/components/notifications/notifications-list";
 import { AdminCornerTicks, AdminPageHeader } from "@/components/admin/admin-page-header";
 
-const audiowide = Audiowide({ weight: "400", subsets: ["latin"] });
 const CYBER_EASE = [0.22, 1, 0.36, 1] as const;
 
 export default function AdminNotificationsPage() {

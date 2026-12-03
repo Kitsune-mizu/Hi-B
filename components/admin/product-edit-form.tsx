@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { Audiowide } from "next/font/google";
+import { audiowide } from "@/lib/fonts";
 import { m } from "motion/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,7 +23,6 @@ import type { Product } from "@/lib/types";
 import { PRODUCT_BRANDS } from "@/lib/constants";
 import { productFormSchema, type ProductFormValues } from "@/lib/validations";
 
-const audiowide = Audiowide({ weight: "400", subsets: ["latin"] });
 const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const categories = ["Backpacks", "Tents", "Sleeping Bags", "Footwear", "Clothing", "Accessories", "Climbing", "Navigation"];
 const brands = PRODUCT_BRANDS;

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Audiowide } from "next/font/google";
+import { audiowide } from "@/lib/fonts";
 import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
 import { ShoppingBag, ChevronRight, History } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,10 +10,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { formatPrice } from "@/lib/format";
 
-const audiowide = Audiowide({
-  weight: "400",
-  subsets: ["latin"],
-});
 
 interface RecentOrder {
   id: string;

@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { Audiowide } from "next/font/google";
+import { audiowide } from "@/lib/fonts";
 import { m } from "motion/react";
 import {
   flexRender,
@@ -37,7 +37,6 @@ import { formatPrice } from "@/lib/format";
 import { DeleteProductButton } from "@/components/admin/delete-product-button";
 import { ProductFilters } from "@/components/admin/product-filters";
 
-const audiowide = Audiowide({ weight: "400", subsets: ["latin"] });
 const CYBER_EASE = [0.22, 1, 0.36, 1] as const;
 
 interface Product {

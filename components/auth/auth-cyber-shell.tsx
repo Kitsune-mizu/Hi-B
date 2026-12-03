@@ -2,17 +2,13 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Audiowide } from "next/font/google";
+import { audiowide } from "@/lib/fonts";
 import { m, MotionConfig } from "motion/react";
 import {
   CyberCircuitTopTrace,
   CyberCircuitBottomTrace,
 } from "@/components/auth/cyber-circuit-traces";
 
-const audiowide = Audiowide({
-  weight: "400",
-  subsets: ["latin"],
-});
 
 const CYBER_EASE = [0.22, 1, 0.36, 1] as const;
 

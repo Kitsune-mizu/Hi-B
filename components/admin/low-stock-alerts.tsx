@@ -1,16 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Audiowide } from "next/font/google";
+import { audiowide } from "@/lib/fonts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
 
-const audiowide = Audiowide({
-  weight: "400",
-  subsets: ["latin"],
-});
 
 interface LowStockProduct {
   id: string;

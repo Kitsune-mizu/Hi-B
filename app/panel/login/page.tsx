@@ -3,7 +3,7 @@
 import { Suspense, useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Audiowide } from "next/font/google";
+import { audiowide } from "@/lib/fonts";
 import { AnimatePresence, m, MotionConfig } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,10 +16,6 @@ import {
   CyberCircuitBottomTrace,
 } from "@/components/auth/cyber-circuit-traces";
 
-const audiowide = Audiowide({
-  weight: "400",
-  subsets: ["latin"],
-});
 
 const CYBER_EASE = [0.22, 1, 0.36, 1] as const;
 const LOCKOUT_STORAGE_KEY = "hibi_admin_panel_lockout_v1";
