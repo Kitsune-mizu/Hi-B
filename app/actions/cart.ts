@@ -15,62 +15,84 @@ type AuthenticatedSession = Extract<
   { ok: true }
 >;
 
-type CartSessionResult =
-  | {
-      ok: true;
-      supabase: AuthenticatedSession["supabase"];
-      user: AuthenticatedSession["user"];
-    }
-  | {
-      ok: false;
-      response: ActionResponse<{ message: string }>;
-    };
+type CartSupabase = AuthenticatedSession["supabase"];
+type CartUser = AuthenticatedSession["user"];
+type CartActionResult = ActionResponse<{ message: string }>;
 
-async function requireCartSession(): Promise<CartSessionResult> {
-  const auth = await getAuthenticatedUserSession();
+async function withCartSession(
+  actionName: string,
+  handler: (supabase: CartSupabase, user: CartUser) => Promise<CartActionResult>,
+): Promise<CartActionResult> {
+  try {
+    const auth = await getAuthenticatedUserSession();
 
-  if (!auth.ok) {
-    if (auth.reason === "service_unavailable") {
-      return {
-        ok: false,
-        response: errorResponse(
+    if (!auth.ok) {
+      if (auth.reason === "service_unavailable") {
+        return errorResponse(
           auth.error || ERROR_MESSAGES.NETWORK_ERROR,
           ERROR_CODES.SERVICE_UNAVAILABLE,
           { retryable: true },
-        ),
-      };
-    }
+        );
+      }
 
-    return {
-      ok: false,
-      response: errorResponse(
+      return errorResponse(
         auth.reason === "unverified"
           ? "Please verify your email address"
           : "Not authenticated",
         ERROR_CODES.UNAUTHORIZED,
-      ),
-    };
+      );
+    }
+
+    return await handler(auth.supabase, auth.user);
+  } catch (error) {
+    console.error(`[Cart] ${actionName} exception:`, error);
+    return errorResponse(
+      ERROR_MESSAGES.NETWORK_ERROR,
+      ERROR_CODES.INTERNAL_ERROR,
+    );
+  }
+}
+
+async function applyCartQuantityUpdate(
+  supabase: CartSupabase,
+  filter: { id: string; userId?: string },
+  quantity: number,
+): Promise<CartActionResult | null> {
+  let query = supabase
+    .from("cart")
+    .update({ quantity })
+    .eq("id", filter.id);
+
+  if (filter.userId) {
+    query = query.eq("user_id", filter.userId);
   }
 
-  return {
-    ok: true,
-    supabase: auth.supabase,
-    user: auth.user,
-  };
+  const { data: updatedItem, error: updateError } = await query
+    .select("id")
+    .maybeSingle();
+
+  if (updateError) {
+    return errorResponse(
+      ERROR_MESSAGES.NETWORK_ERROR,
+      ERROR_CODES.DATABASE_ERROR,
+    );
+  }
+
+  if (!updatedItem) {
+    return errorResponse(
+      "Your cart changed during checkout. Please review it and try again.",
+      ERROR_CODES.NOT_FOUND,
+    );
+  }
+
+  return null;
 }
 
 export async function addToCartAction(
   productId: string,
   quantity: number = 1,
-): Promise<ActionResponse<{ message: string }>> {
-  try {
-    const session = await requireCartSession();
-    if (!session.ok) {
-      return session.response;
-    }
-
-    const { supabase, user } = session;
-
+): Promise<CartActionResult> {
+  return withCartSession("addToCartAction", async (supabase, user) => {
     if (!productId || !Number.isInteger(quantity) || quantity < 1) {
       return errorResponse(
         "Invalid product or quantity",
@@ -122,25 +144,13 @@ export async function addToCartAction(
         );
       }
 
-      const { data: updatedItem, error: updateError } = await supabase
-        .from("cart")
-        .update({ quantity: newQuantity })
-        .eq("id", existingItem.id)
-        .select("id")
-        .maybeSingle();
-
-      if (updateError) {
-        return errorResponse(
-          ERROR_MESSAGES.NETWORK_ERROR,
-          ERROR_CODES.DATABASE_ERROR,
-        );
-      }
-
-      if (!updatedItem) {
-        return errorResponse(
-          "Your cart changed during checkout. Please review it and try again.",
-          ERROR_CODES.NOT_FOUND,
-        );
+      const updateFailure = await applyCartQuantityUpdate(
+        supabase,
+        { id: existingItem.id },
+        newQuantity,
+      );
+      if (updateFailure) {
+        return updateFailure;
       }
     } else {
       const { error: insertError } = await supabase.from("cart").insert({
@@ -159,27 +169,14 @@ export async function addToCartAction(
 
     revalidatePath("/", "layout");
     return successResponse({ message: SUCCESS_MESSAGES.CART_ITEM_ADDED });
-  } catch (error) {
-    console.error("[Cart] addToCartAction exception:", error);
-    return errorResponse(
-      ERROR_MESSAGES.NETWORK_ERROR,
-      ERROR_CODES.INTERNAL_ERROR,
-    );
-  }
+  });
 }
 
 export async function updateCartQuantityAction(
   cartItemId: string,
   quantity: number,
-): Promise<ActionResponse<{ message: string }>> {
-  try {
-    const session = await requireCartSession();
-    if (!session.ok) {
-      return session.response;
-    }
-
-    const { supabase, user } = session;
-
+): Promise<CartActionResult> {
+  return withCartSession("updateCartQuantityAction", async (supabase, user) => {
     if (!cartItemId || !Number.isInteger(quantity) || quantity < 0) {
       return errorResponse(
         "Invalid cart item or quantity",
@@ -215,50 +212,24 @@ export async function updateCartQuantityAction(
       );
     }
 
-    const { data: updatedItem, error: updateError } = await supabase
-      .from("cart")
-      .update({ quantity })
-      .eq("id", cartItemId)
-      .eq("user_id", user.id)
-      .select("id")
-      .maybeSingle();
-
-    if (updateError) {
-      return errorResponse(
-        ERROR_MESSAGES.NETWORK_ERROR,
-        ERROR_CODES.DATABASE_ERROR,
-      );
-    }
-
-    if (!updatedItem) {
-      return errorResponse(
-        "Your cart changed during checkout. Please review it and try again.",
-        ERROR_CODES.NOT_FOUND,
-      );
+    const updateFailure = await applyCartQuantityUpdate(
+      supabase,
+      { id: cartItemId, userId: user.id },
+      quantity,
+    );
+    if (updateFailure) {
+      return updateFailure;
     }
 
     revalidatePath("/", "layout");
     return successResponse({ message: "Cart updated" });
-  } catch (error) {
-    console.error("[Cart] updateCartQuantityAction exception:", error);
-    return errorResponse(
-      ERROR_MESSAGES.NETWORK_ERROR,
-      ERROR_CODES.INTERNAL_ERROR,
-    );
-  }
+  });
 }
 
 export async function removeFromCartAction(
   cartItemId: string,
-): Promise<ActionResponse<{ message: string }>> {
-  try {
-    const session = await requireCartSession();
-    if (!session.ok) {
-      return session.response;
-    }
-
-    const { supabase, user } = session;
-
+): Promise<CartActionResult> {
+  return withCartSession("removeFromCartAction", async (supabase, user) => {
     if (!cartItemId) {
       return errorResponse(
         "Invalid cart item",
@@ -281,11 +252,5 @@ export async function removeFromCartAction(
 
     revalidatePath("/", "layout");
     return successResponse({ message: SUCCESS_MESSAGES.CART_ITEM_REMOVED });
-  } catch (error) {
-    console.error("[Cart] removeFromCartAction exception:", error);
-    return errorResponse(
-      ERROR_MESSAGES.NETWORK_ERROR,
-      ERROR_CODES.INTERNAL_ERROR,
-    );
-  }
+  });
 }

@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { classifyError } from "@/lib/errors/error-classifier";
 import { logClassifiedError } from "@/lib/errors/error-logger";
@@ -77,4 +78,39 @@ export async function getAuthenticatedUserSession() {
       reason: "unauthenticated" as const,
     };
   }
+}
+
+export async function requireUserApiSession() {
+  const auth = await getAuthenticatedUserSession();
+
+  if (!auth.ok) {
+    if (auth.reason === "service_unavailable") {
+      return {
+        ok: false as const,
+        response: NextResponse.json(
+          {
+            error: auth.error || "Service temporarily unavailable",
+            code: auth.code,
+            retryable: true,
+          },
+          { status: 503 },
+        ),
+      };
+    }
+
+    return {
+      ok: false as const,
+      response: NextResponse.json(
+        {
+          error:
+            auth.reason === "unverified"
+              ? "Please verify your email address"
+              : "Unauthorized",
+        },
+        { status: 401 },
+      ),
+    };
+  }
+
+  return auth;
 }
