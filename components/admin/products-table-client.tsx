@@ -14,7 +14,7 @@ import {
   type SortingState,
 } from "@tanstack/react-table";
 import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
-import { CyberHudLines, HankoStamp } from "@/components/ui/neo-tokyo-accents";
+import { AdminCornerTicks, AdminPageHeader } from "@/components/admin/admin-page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -244,83 +244,32 @@ export function ProductsTable({ products }: ProductsTableProps) {
 
   return (
     <div className="space-y-6 p-6 lg:p-8 select-none relative">
-      {/* Architectural Corner Framing Ticks */}
-      <m.span
-        aria-hidden="true"
-        initial={{ opacity: 0, x: -4, y: -4 }}
-        animate={{ opacity: 1, x: 0, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.14, ease: CYBER_EASE }}
-        className="pointer-events-none absolute top-3 left-3 h-3 w-3 border-t border-l border-[#E10600]/80"
+      <AdminCornerTicks />
+
+      <AdminPageHeader
+        hudCode="CAT // SECTOR.02"
+        hudJapaneseTag="装備目録"
+        eyebrow="ARMORY // CATALOG INVENTORY"
+        sectorNumber="02"
+        title="PRODUCTS"
+        japaneseTitle="商品管理"
+        subtitle={`ACTIVE UNITS // ${filteredProducts.length} REGISTERED ITEMS`}
+        stampTopChar="装備"
+        stampBottomChar="目録"
+        stampSubLabel="CAT.02"
+        action={
+          <Button
+            asChild
+            className="group relative overflow-hidden gap-2 bg-slate-950 hover:bg-slate-900 text-white shadow-sm h-11 px-6 rounded-none border border-slate-950 font-mono text-xs font-bold uppercase tracking-wider transition-colors shrink-0"
+          >
+            <Link href="/admin/products/new">
+              <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
+              <Plus className="h-4 w-4 text-[#FFE600]" />
+              ADD PRODUCT
+            </Link>
+          </Button>
+        }
       />
-      <m.span
-        aria-hidden="true"
-        initial={{ opacity: 0, x: 4, y: -4 }}
-        animate={{ opacity: 1, x: 0, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.14, ease: CYBER_EASE }}
-        className="pointer-events-none absolute top-3 right-3 h-3 w-3 border-t border-r border-slate-400/70"
-      />
-
-      {/* Endfield Header Banner */}
-      <m.section
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: CYBER_EASE }}
-        className="relative overflow-hidden border border-slate-200/90 bg-white/95 p-6 shadow-2xs"
-      >
-        <CyberHudLines code="CAT // SECTOR.02" japaneseTag="装備目録" hideBottomLeft />
-        <m.span
-          initial={{ scaleX: 0 }}
-          animate={{ scaleX: 1 }}
-          transition={{ duration: 0.55, ease: CYBER_EASE }}
-          style={{ originX: 0 }}
-          className="absolute -top-[0.5px] left-0 h-[3px] w-24 bg-[#E10600]"
-        />
-        <span className="absolute top-2.5 left-3 font-mono text-[10px] font-bold text-[#E10600]">+</span>
-        <span className="absolute bottom-2 right-3 font-mono text-[10px] font-bold text-slate-400">+</span>
-
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-3 mb-2.5">
-              <m.div
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: 0.45, delay: 0.08, ease: CYBER_EASE }}
-                style={{ originX: 0 }}
-                className="h-0.5 w-8 bg-[#E10600]"
-              />
-              <span className="font-mono text-[10px] font-bold tracking-[0.25em] text-slate-400 uppercase">
-                ARMORY // CATALOG INVENTORY
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className={`${audiowide.className} bg-[#FFE600] px-2.5 py-1 text-xs tracking-[0.2em] text-black leading-none`}>
-                02
-              </span>
-              <h1 className="font-heading text-2xl sm:text-3xl font-black uppercase tracking-tight text-slate-950 flex items-center">
-                PRODUCTS <span className="text-[#E10600] mx-2 font-bold normal-case">/</span>
-                <span className="normal-case text-xl sm:text-2xl font-bold text-slate-600">商品管理</span>
-              </h1>
-            </div>
-            <p className="text-[11px] font-mono text-slate-500 uppercase tracking-[0.18em] mt-2">
-              ACTIVE UNITS // {filteredProducts.length} REGISTERED ITEMS
-            </p>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <HankoStamp topChar="装備" bottomChar="目録" subLabel="CAT.02" className="hidden md:inline-flex -rotate-3 bg-white/95" />
-            <Button
-              asChild
-              className="group relative overflow-hidden gap-2 bg-slate-950 hover:bg-slate-900 text-white shadow-sm h-11 px-6 rounded-none border border-slate-950 font-mono text-xs font-bold uppercase tracking-wider transition-colors shrink-0"
-            >
-              <Link href="/admin/products/new">
-                <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
-                <Plus className="h-4 w-4 text-[#FFE600]" />
-                ADD PRODUCT
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </m.section>
 
       {/* Filters Container */}
       <m.div
@@ -428,15 +377,15 @@ export function ProductsTable({ products }: ProductsTableProps) {
                     <TableRow className="hover:bg-transparent border-none">
                       <TableCell colSpan={table.getVisibleLeafColumns().length} className="p-6 text-center text-slate-400">
                         <EmptyAccentCard
-                            icon={<Package className="h-5 w-5" />}
-                            title={products.length === 0 ? "No Products Yet" : "No Products Found"}
-                            japaneseTitle={products.length === 0 ? "商品未登録" : "商品未検出"}
-                            japaneseSubtitle={products.length === 0 ? "登録された商品がありません" : "条件に一致する商品がありません"}
-                            description={products.length === 0 ? "Add a new product to start building your catalog." : "No products match your current filters."}
-                            kanjiWatermark="品"
-                        embedded
-                        compact
-                          />
+                          icon={<Package className="h-5 w-5" />}
+                          title={products.length === 0 ? "No Products Yet" : "No Products Found"}
+                          japaneseTitle={products.length === 0 ? "商品未登録" : "商品未検出"}
+                          japaneseSubtitle={products.length === 0 ? "登録された商品がありません" : "条件に一致する商品がありません"}
+                          description={products.length === 0 ? "Add a new product to start building your catalog." : "No products match your current filters."}
+                          kanjiWatermark="品"
+                          embedded
+                          compact
+                        />
                       </TableCell>
                     </TableRow>
                   )}

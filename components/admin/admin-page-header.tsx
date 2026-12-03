@@ -38,11 +38,12 @@ export interface AdminPageHeaderProps {
   title: string;
   japaneseTitle: string;
   subtitle: ReactNode;
-  statusLabel: string;
-  logLabel: string;
+  statusLabel?: string;
+  logLabel?: string;
   stampTopChar: string;
   stampBottomChar: string;
   stampSubLabel: string;
+  action?: ReactNode;
 }
 
 export function AdminPageHeader({
@@ -58,6 +59,7 @@ export function AdminPageHeader({
   stampTopChar,
   stampBottomChar,
   stampSubLabel,
+  action,
 }: AdminPageHeaderProps) {
   return (
     <m.section
@@ -109,22 +111,29 @@ export function AdminPageHeader({
           </p>
         </div>
 
-        <div className="hidden md:flex items-center gap-4 pr-4">
-          <div className="flex flex-col items-end gap-1">
-            <div className="flex items-center gap-1.5 font-mono text-[10px] tracking-[0.24em] text-slate-400 uppercase">
-              <span className="h-1.5 w-1.5 bg-[#E10600] animate-pulse" />
-              <span>{statusLabel}</span>
+        <div className={action ? "flex items-center gap-4" : "hidden md:flex items-center gap-4 pr-4"}>
+          {(statusLabel || logLabel) && (
+            <div className="hidden md:flex flex-col items-end gap-1">
+              {statusLabel && (
+                <div className="flex items-center gap-1.5 font-mono text-[10px] tracking-[0.24em] text-slate-400 uppercase">
+                  <span className="h-1.5 w-1.5 bg-[#E10600] animate-pulse" />
+                  <span>{statusLabel}</span>
+                </div>
+              )}
+              {logLabel && (
+                <span className="font-mono text-[9px] tracking-[0.2em] text-slate-400/80 uppercase">
+                  {logLabel}
+                </span>
+              )}
             </div>
-            <span className="font-mono text-[9px] tracking-[0.2em] text-slate-400/80 uppercase">
-              {logLabel}
-            </span>
-          </div>
+          )}
           <HankoStamp
             topChar={stampTopChar}
             bottomChar={stampBottomChar}
             subLabel={stampSubLabel}
-            className="-rotate-3 bg-white/95"
+            className={action ? "hidden md:inline-flex -rotate-3 bg-white/95" : "-rotate-3 bg-white/95"}
           />
+          {action}
         </div>
       </div>
     </m.section>
