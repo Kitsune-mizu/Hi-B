@@ -1,21 +1,17 @@
-﻿"use server";
+"use server";
 
 import { createAdminClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
-import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
+import { requireUserApiSession } from "@/lib/supabase/auth-session";
 
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const auth = await getAuthenticatedUserSession();
-
+    const auth = await requireUserApiSession();
     if (!auth.ok) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 },
-      );
+      return auth.response;
     }
 
     const { supabase, user } = auth;

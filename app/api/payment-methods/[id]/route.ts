@@ -1,5 +1,5 @@
-﻿import { NextResponse } from "next/server";
-import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
+import { NextResponse } from "next/server";
+import { requireUserApiSession } from "@/lib/supabase/auth-session";
 import { resetUserDefaultPaymentMethod } from "@/lib/helpers/payment-method-helpers";
 
 export async function PATCH(
@@ -7,13 +7,9 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const auth = await getAuthenticatedUserSession();
-
+    const auth = await requireUserApiSession();
     if (!auth.ok) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 },
-      );
+      return auth.response;
     }
 
     const { supabase, user } = auth;
@@ -85,13 +81,9 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const auth = await getAuthenticatedUserSession();
-
+    const auth = await requireUserApiSession();
     if (!auth.ok) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 },
-      );
+      return auth.response;
     }
 
     const { supabase, user } = auth;

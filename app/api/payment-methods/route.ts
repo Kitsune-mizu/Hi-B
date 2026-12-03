@@ -1,16 +1,12 @@
-﻿import { NextResponse } from "next/server";
-import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
+import { NextResponse } from "next/server";
+import { requireUserApiSession } from "@/lib/supabase/auth-session";
 import { resetUserDefaultPaymentMethod } from "@/lib/helpers/payment-method-helpers";
 
 export async function GET() {
   try {
-    const auth = await getAuthenticatedUserSession();
-
+    const auth = await requireUserApiSession();
     if (!auth.ok) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 },
-      );
+      return auth.response;
     }
 
     const { supabase, user } = auth;
@@ -57,13 +53,9 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const auth = await getAuthenticatedUserSession();
-
+    const auth = await requireUserApiSession();
     if (!auth.ok) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 },
-      );
+      return auth.response;
     }
 
     const { supabase, user } = auth;

@@ -1,9 +1,9 @@
-﻿import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
+import { NextRequest, NextResponse } from "next/server";
+import { requireUserApiSession } from "@/lib/supabase/auth-session";
 
 /**
- * PATCH /api/notifications/[id] - Mark as read/unread
- * DELETE /api/notifications/[id] - Delete notification
+- PATCH /api/notifications/[id] - Mark as read/unread
+- DELETE /api/notifications/[id] - Delete notification
  */
 
 export async function PATCH(
@@ -11,10 +11,9 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const auth = await getAuthenticatedUserSession();
-
+    const auth = await requireUserApiSession();
     if (!auth.ok) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return auth.response;
     }
 
     const { supabase, user } = auth;
@@ -63,10 +62,9 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const auth = await getAuthenticatedUserSession();
-
+    const auth = await requireUserApiSession();
     if (!auth.ok) {
-      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+      return auth.response;
     }
 
     const { supabase, user } = auth;
