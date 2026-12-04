@@ -179,7 +179,13 @@ async function hasValidGateCookie(userId: string, field: SensitiveField) {
 
 async function clearGateCookie() {
   const cookieStore = await cookies();
-  cookieStore.delete(GATE_COOKIE);
+  cookieStore.set(GATE_COOKIE, "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/account/profile",
+    maxAge: 0,
+  });
 }
 
 export async function getSensitiveEditLockoutState(): Promise<GateState> {
@@ -512,6 +518,7 @@ export async function updateSensitiveProfileField(
   await clearGateCookie();
   revalidatePath("/account");
   revalidatePath("/account/profile");
+  revalidatePath("/account/addresses");
   revalidatePath("/checkout");
   return { success: true };
 }
