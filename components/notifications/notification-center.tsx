@@ -29,9 +29,13 @@ const SPRING_TACTILE = { type: "spring" as const, stiffness: 420, damping: 28 };
 
 interface NotificationCenterProps {
   roundedTrigger?: boolean;
+  onUnreadCountChange?: (count: number) => void;
 }
 
-export function NotificationCenter({ roundedTrigger = false }: NotificationCenterProps) {
+export function NotificationCenter({
+  roundedTrigger = false,
+  onUnreadCountChange,
+}: NotificationCenterProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<string>("customer");
@@ -49,6 +53,11 @@ export function NotificationCenter({ roundedTrigger = false }: NotificationCente
   const headerUnreadCount = headerNotifications.filter(
     (n) => !n.read_status
   ).length;
+
+  useEffect(() => {
+    onUnreadCountChange?.(headerUnreadCount);
+  }, [headerUnreadCount, onUnreadCountChange]);
+
   const { emitDelete, emitMarkAllRead, subscribe } = useNotificationsSync();
   const supabaseRef = useRef(createClient());
 
