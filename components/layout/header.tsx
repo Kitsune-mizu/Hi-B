@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { m, useScroll, useSpring } from "motion/react";
 import {
   Menu,
@@ -82,6 +82,21 @@ export function Header({ cartCount = 0 }: HeaderProps) {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
   const userId = !loading && currentUser?.id ? currentUser.id : null;
+  const [unreadNotificationsState, setUnreadNotificationsState] = useState<{
+    userId: string;
+    count: number;
+  } | null>(null);
+  const unreadNotificationsCount =
+    userId && unreadNotificationsState?.userId === userId
+      ? unreadNotificationsState.count
+      : 0;
+  const handleUnreadNotificationsCountChange = useCallback(
+    (count: number) => {
+      if (!userId) return;
+      setUnreadNotificationsState({ userId, count });
+    },
+    [userId]
+  );
   const [activeOrdersState, setActiveOrdersState] = useState<{
     userId: string;
     count: number;
@@ -420,8 +435,14 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                             <span>Notifications</span>
                             <span className="text-[10px] font-medium text-slate-400">通知</span>
                           </span>
-                          {isNotificationsActive && (
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#FFE600] ring-1 ring-slate-900/25 shrink-0" />
+                          {unreadNotificationsCount > 0 ? (
+                            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">
+                              {unreadNotificationsCount > 99 ? "99+" : unreadNotificationsCount}
+                            </span>
+                          ) : (
+                            isNotificationsActive && (
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#FFE600] ring-1 ring-slate-900/25 shrink-0" />
+                            )
                           )}
                         </Link>
 
@@ -566,7 +587,12 @@ export function Header({ cartCount = 0 }: HeaderProps) {
 
           {/* RIGHT SIDEBAR CONTROLS: Notification, Wishlist, Cart, Profile */}
           <div className="flex items-center gap-1 sm:gap-2">
-            {!loading && currentUser && <NotificationCenter roundedTrigger />}
+            {!loading && currentUser && (
+              <NotificationCenter
+                roundedTrigger
+                onUnreadCountChange={handleUnreadNotificationsCountChange}
+              />
+            )}
 
             {/* Wishlist Icon with Counter Badge */}
             {!loading && currentUser && (
@@ -756,7 +782,14 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                           <Bell className="h-4 w-4 text-slate-400" />
                           <span>Notifications</span>
                         </span>
-                        <span className="text-[10px] text-slate-400 font-medium">通知</span>
+                        <span className="flex items-center gap-1.5">
+                          <span className="text-[10px] text-slate-400 font-medium">通知</span>
+                          {unreadNotificationsCount > 0 && (
+                            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-50 border border-red-100 px-1.5 text-[10px] font-bold text-red-600">
+                              {unreadNotificationsCount > 99 ? "99+" : unreadNotificationsCount}
+                            </span>
+                          )}
+                        </span>
                       </Link>
                     </DropdownMenuItem>
 
