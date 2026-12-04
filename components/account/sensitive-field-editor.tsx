@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { KeyRound, LockKeyhole, Pencil, ShieldCheck } from "lucide-react";
@@ -23,7 +23,7 @@ interface SensitiveFieldEditorProps {
 }
 
 function remainingTime(expiresAt: string | null, now: number) {
-  if (!expiresAt) return "";
+  if (!expiresAt || now <= 0) return "…";
   const remaining = Math.max(0, Date.parse(expiresAt) - now);
   const totalSeconds = Math.ceil(remaining / 1000);
   const minutes = Math.floor(totalSeconds / 60);
@@ -44,52 +44,59 @@ export function SensitiveFieldEditor({
   const [busy, setBusy] = useState(false);
   const [lockedUntil, setLockedUntil] = useState<string | null>(null);
   const [attemptsRemaining, setAttemptsRemaining] = useState(3);
-  const [clock, setClock] = useState(Date.now());
+  const [clock, setClock] = useState(0);
   const [gateUnavailable, setGateUnavailable] = useState(false);
+  const [gateLoading, setGateLoading] = useState(true);
 
-  const loadLockout = useCallback(async () => {
-    const state = await getSensitiveEditLockoutState();
+  const applyLockoutState = (state: Awaited<ReturnType<typeof getSensitiveEditLockoutState>>) => {
     setGateUnavailable(Boolean(state.unavailable));
     setLockedUntil(state.lockedUntil);
     setAttemptsRemaining(Math.max(0, 3 - state.failedAttempts));
-  }, []);
+    setGateLoading(false);
+  };
 
   useEffect(() => {
-    void loadLockout();
+    let active = true;
 
-    const handleLockoutUpdate = () => {
-      void loadLockout();
+    const refreshLockout = () => {
+      void getSensitiveEditLockoutState()
+        .then((state) => {
+          if (active) applyLockoutState(state);
+        })
+        .catch(() => {
+          if (!active) return;
+          setGateUnavailable(true);
+          setGateLoading(false);
+        });
     };
 
-    window.addEventListener("profile:sensitive-lockout-updated", handleLockoutUpdate);
+    const initialRefresh = window.setTimeout(refreshLockout, 0);
+    window.addEventListener("profile:sensitive-lockout-updated", refreshLockout);
+
     return () => {
-      window.removeEventListener("profile:sensitive-lockout-updated", handleLockoutUpdate);
+      active = false;
+      window.clearTimeout(initialRefresh);
+      window.removeEventListener("profile:sensitive-lockout-updated", refreshLockout);
     };
-  }, [loadLockout]);
-
-  useEffect(() => {
-    const interval = window.setInterval(() => setClock(Date.now()), 1000);
-    return () => window.clearInterval(interval);
   }, []);
 
   useEffect(() => {
-    setCurrentValue(value);
-    if (stage === "view") setNextValue(value);
-  }, [value, stage]);
+    let interval: number | undefined;
+    const initialTick = window.setTimeout(() => {
+      setClock(Date.now());
+      interval = window.setInterval(() => setClock(Date.now()), 1000);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(initialTick);
+      if (interval !== undefined) window.clearInterval(interval);
+    };
+  }, []);
 
   const isLocked = Boolean(lockedUntil && Date.parse(lockedUntil) > clock);
   const countdown = isLocked ? remainingTime(lockedUntil, clock) : "";
-
-  useEffect(() => {
-    if (lockedUntil && !isLocked) {
-      setLockedUntil(null);
-      setAttemptsRemaining(3);
-      setStage("view");
-      setPassword("");
-      setNextValue(currentValue);
-      void loadLockout();
-    }
-  }, [currentValue, isLocked, loadLockout, lockedUntil]);
+  const visibleAttemptsRemaining =
+    lockedUntil && !isLocked ? 3 : attemptsRemaining;
 
   const resetEditor = () => {
     setStage("view");
@@ -109,14 +116,16 @@ export function SensitiveFieldEditor({
         if (result.lockedUntil) {
           setLockedUntil(result.lockedUntil);
           setAttemptsRemaining(0);
-          window.dispatchEvent(new Event("profile:sensitive-lockout-updated"));
         } else if (result.attemptsRemaining !== undefined) {
           setAttemptsRemaining(result.attemptsRemaining);
         }
+
+        window.dispatchEvent(new Event("profile:sensitive-lockout-updated"));
         toast.error(result.error || "Password could not be verified.");
         return;
       }
 
+      window.dispatchEvent(new Event("profile:sensitive-lockout-updated"));
       setStage("edit");
       setNextValue(currentValue);
       toast.success("Password confirmed. You can now edit this field.");
@@ -170,7 +179,7 @@ export function SensitiveFieldEditor({
               setNextValue(currentValue);
               setStage("password");
             }}
-            disabled={isLocked || gateUnavailable}
+            disabled={isLocked || gateUnavailable || gateLoading}
             className="shrink-0 rounded-xl"
           >
             <Pencil className="mr-2 h-3.5 w-3.5" />
@@ -186,7 +195,13 @@ export function SensitiveFieldEditor({
         )}
       </div>
 
-      {gateUnavailable && !isLocked && (
+      {gateLoading && (
+        <p className="mt-3 text-xs text-slate-400">
+          Checking account security status…
+        </p>
+      )}
+
+      {gateUnavailable && !isLocked && !gateLoading && (
         <p className="mt-3 text-xs text-amber-700">
           Security verification is currently unavailable. Editing is disabled until the security service is available.
         </p>
@@ -211,7 +226,7 @@ export function SensitiveFieldEditor({
             />
           </div>
           <p className="text-xs text-slate-500">
-            {attemptsRemaining} password attempt{attemptsRemaining === 1 ? "" : "s"} remaining before a 30-minute lock.
+            {visibleAttemptsRemaining} password attempt{visibleAttemptsRemaining === 1 ? "" : "s"} remaining before a 30-minute lock.
           </p>
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" onClick={resetEditor} disabled={busy} className="rounded-xl">

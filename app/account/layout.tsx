@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
-import { AccountSidebar } from "@/components/account/account-sidebar";
 import { CyberGridBackdrop, CyberHudLines, HankoStamp } from "@/components/ui/neo-tokyo-accents";
 
 export default async function AccountLayout({
@@ -67,22 +66,7 @@ export default async function AccountLayout({
         </div>
 
         <div className="container mx-auto px-4 py-8 relative z-10">
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
-            <aside className="lg:sticky lg:top-24">
-              <AccountSidebar
-                user={{
-                  id: authUser.id,
-                  name:
-                    String(authUser.user_metadata?.display_name || "").trim() ||
-                    String(authUser.user_metadata?.name || "").trim() ||
-                    user?.name ||
-                    "User",
-                  role: user?.role || "customer",
-                }}
-              />
-            </aside>
-            <div className="min-w-0">{children}</div>
-          </div>
+          {children}
         </div>
       </main>
       <Footer />

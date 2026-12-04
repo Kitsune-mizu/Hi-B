@@ -88,11 +88,13 @@ export default async function PersonalInformationPage() {
           </p>
         </div>
         <SensitiveFieldEditor
+          key={"email:" + (authUser.email || profile?.email || "")}
           field="email"
           label="Email Address"
           value={authUser.email || profile?.email || ""}
         />
         <SensitiveFieldEditor
+          key={"phone:" + phone}
           field="phone"
           label="Phone Number"
           value={phone}

@@ -130,3 +130,28 @@ test("primary address synchronizes legacy profile fields without changing checko
   assert.match(checkout, /shippingAddress:/);
   assert.match(checkout, /flatAddressForDB/);
 });
+
+
+test("account navigation stays in the header and notification badges remain in both menus", async () => {
+  const layout = await source("../app/account/layout.tsx");
+  const header = await source("../components/layout/header.tsx");
+
+  assert.doesNotMatch(layout, /AccountSidebar/);
+  assert.match(header, /href="\/account\/notifications"/);
+  assert.match(header, /NotificationCenter/);
+  assert.ok(
+    (header.match(/unreadNotificationsCount > 0/g) || []).length >= 2,
+    "Notification unread-count badges must remain in the burger menu and account dropdown",
+  );
+  assert.match(header, /unreadNotificationsCount > 99 \? "99\+"/);
+});
+
+test("sensitive editor uses mount-safe clock and asynchronous lockout loading", async () => {
+  const editor = await source("../components/account/sensitive-field-editor.tsx");
+
+  assert.match(editor, /useState\(0\)/);
+  assert.doesNotMatch(editor, /useState\(Date\.now\(\)\)/);
+  assert.doesNotMatch(editor, /setCurrentValue\(value\)/);
+  assert.doesNotMatch(editor, /if \(lockedUntil && !isLocked\)\s*\{/);
+  assert.match(editor, /setTimeout\(refreshLockout, 0\)/);
+});
