@@ -146,6 +146,23 @@ test("account navigation stays in the header and notification badges remain in b
   assert.match(header, /unreadNotificationsCount > 99 \? "99\+"/);
 });
 
+test("notification center reports its unread count to the header badges", async () => {
+  const center = await source("../components/notifications/notification-center.tsx");
+
+  assert.match(center, /onUnreadCountChange\?:\s*\(count: number\) => void/);
+  assert.match(center, /onUnreadCountChange\?\.\(headerUnreadCount\)/);
+  assert.match(center, /\[headerUnreadCount, onUnreadCountChange\]/);
+});
+
+test("password verification narrows nullable auth errors safely", async () => {
+  const action = await source("../app/actions/profile-settings.ts");
+
+  assert.match(
+    action,
+    /error !== null &&\s*\(error\.status === 400 \|\| error\.code === "invalid_credentials"\)/,
+  );
+});
+
 test("sensitive editor uses mount-safe clock and asynchronous lockout loading", async () => {
   const editor = await source("../components/account/sensitive-field-editor.tsx");
 
