@@ -249,7 +249,7 @@ export async function verifySensitiveEditPassword(
 
     if (error || data.user?.id !== auth.user.id) {
       const isInvalidPassword =
-        Boolean(error) &&
+        error !== null &&
         (error.status === 400 || error.code === "invalid_credentials");
       if (!isInvalidPassword) {
         return { success: false, error: "Password verification is temporarily unavailable." };
