@@ -135,32 +135,17 @@ export function NotificationItem({
       exit={{ opacity: 0, x: 16 }}
       transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
-        "group relative overflow-hidden p-4 rounded-none border bg-white/95 transition-all duration-300 hover:border-slate-400 hover:shadow-md",
+        "group relative overflow-hidden p-4 rounded-2xl border transition-all duration-300 hover:border-slate-300 hover:shadow-sm",
         notification.read_status
-          ? "bg-slate-50/60 border-slate-200/80 opacity-70 shadow-none hover:opacity-100 hover:shadow-md"
-          : "border-slate-300 border-l-3 border-l-[#E10600] shadow-2xs"
+          ? "bg-slate-50/70 border-slate-200/80 opacity-75 shadow-none hover:opacity-100"
+          : "bg-white border-slate-200 shadow-2xs"
       )}
     >
-      {/* Subtle Corner Tech Lines */}
-      <span
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none select-none absolute top-2 right-2.5 h-[1.5px] transition-all duration-300 z-10",
-          notification.read_status
-            ? "w-2.5 bg-slate-300/80"
-            : "w-3.5 bg-[#E10600]/85 group-hover:w-5"
-        )}
-      />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none select-none absolute bottom-2 right-2 h-2 w-2 border-b-[1.5px] border-r-[1.5px] border-slate-300/80 transition-colors duration-300 group-hover:border-[#E10600]/80 z-10"
-      />
-
-      <div className="relative z-10 flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3 flex-1 min-w-0">
           <div
             className={cn(
-              "p-2 rounded-none border shrink-0 hidden sm:flex items-center justify-center",
+              "p-2 rounded-xl border shrink-0 hidden sm:flex items-center justify-center",
               config.color
             )}
           >
@@ -174,7 +159,7 @@ export function NotificationItem({
               </p>
 
               {!notification.read_status && (
-                <span className="h-1.5 w-1.5 bg-[#FFE600] ring-1 ring-slate-950/35 shrink-0 animate-pulse" />
+                <span className="h-1.5 w-1.5 rounded-full bg-red-600 shrink-0 animate-pulse" />
               )}
 
               <span className="text-[#E10600] text-xs font-bold hidden sm:inline-block">
@@ -200,7 +185,7 @@ export function NotificationItem({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="p-0 h-auto font-mono text-[10px] font-black uppercase tracking-wider text-slate-900 hover:text-[#E10600] hover:bg-transparent inline-flex items-center gap-0.5 group/link transition-colors"
+                    className="p-0 h-auto font-mono text-[10px] font-black uppercase tracking-wider text-slate-900 hover:text-red-600 hover:bg-transparent inline-flex items-center gap-0.5 group/link transition-colors"
                   >
                     VIEW DETAILS
                     <ChevronRight className="h-3 w-3 transition-transform group-hover/link:translate-x-0.5" />
@@ -219,7 +204,7 @@ export function NotificationItem({
               onClick={() =>
                 onMarkAsRead(notification.id, !!notification.read_status)
               }
-              className="h-7 w-7 p-0 rounded-none border border-slate-300 text-slate-500 hover:bg-slate-950 hover:text-white hover:border-slate-950 shadow-none transition-all"
+              className="h-7 w-7 p-0 rounded-full border border-slate-200 text-slate-500 hover:bg-slate-900 hover:text-white hover:border-slate-900 shadow-none transition-all"
               title="Mark as read"
             >
               <Eye className="h-3.5 w-3.5" />
@@ -231,7 +216,7 @@ export function NotificationItem({
               onClick={() =>
                 onMarkAsRead(notification.id, !!notification.read_status)
               }
-              className="h-7 w-7 p-0 rounded-none border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-slate-950 hover:text-white hover:border-slate-950 shadow-none transition-all"
+              className="h-7 w-7 p-0 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-slate-900 hover:text-white hover:border-slate-900 shadow-none transition-all"
               title="Mark as unread"
             >
               <Check className="h-3.5 w-3.5" />
@@ -242,7 +227,7 @@ export function NotificationItem({
             variant="ghost"
             size="sm"
             onClick={() => onDelete(notification.id)}
-            className="h-7 w-7 p-0 rounded-none border border-slate-300 text-slate-500 hover:border-[#E10600] hover:bg-red-50/60 hover:text-[#E10600] shadow-none transition-colors"
+            className="h-7 w-7 p-0 rounded-full border border-slate-200 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600 shadow-none transition-colors"
             title="Delete notification"
           >
             <Trash2 className="h-3.5 w-3.5" />

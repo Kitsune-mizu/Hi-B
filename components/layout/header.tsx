@@ -179,7 +179,7 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                   </Button>
                 </SheetTrigger>
 
-                <SheetContent side="left" className="overflow-hidden flex w-[310px] flex-col p-0 border-r border-slate-200 bg-white/95 [&>button]:z-30">
+                <SheetContent side="left" className="overflow-hidden flex w-[310px] flex-col p-0 rounded-r-2xl border-r border-slate-200 bg-white/95 [&>button]:z-30">
                   <div className="relative flex flex-1 flex-col overflow-hidden">
                     <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
                     <SheetDescription className="sr-only">Main navigation links</SheetDescription>

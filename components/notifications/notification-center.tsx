@@ -248,38 +248,17 @@ export function NotificationCenter({ roundedTrigger = false }: NotificationCente
       <Sheet open={isOpen} onOpenChange={setIsOpen}>
         <SheetContent
           aria-describedby={undefined}
-          className="w-full sm:max-w-md flex flex-col p-0 border-l border-slate-300 bg-white/95 shadow-xl overflow-hidden rounded-none [&>button]:z-30"
+          className="w-full sm:max-w-md flex flex-col p-0 border-l border-slate-200/80 bg-white shadow-xl overflow-hidden rounded-l-2xl [&>button]:z-30 [&>button]:rounded-full"
         >
-          <span className="absolute top-0 left-0 h-[3px] w-24 bg-[#E10600] z-30" />
-          <span className="absolute top-0 left-24 h-[3px] w-8 bg-[#FFE600] z-30" />
-
-          <div className="relative flex flex-1 flex-col p-6 overflow-hidden">
-            {/* Subtle Neo-Tokyo Accents: Garis Turun & Garis Siku */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0"
-            >
-              <span className="absolute left-3 top-24 bottom-20 w-[1px] bg-gradient-to-b from-slate-200/90 via-slate-300/55 to-transparent" />
-              <span className="absolute left-3 top-32 h-8 w-[1.5px] bg-[#E10600]/75" />
-              <span className="absolute right-3 top-28 h-16 w-[1px] bg-gradient-to-b from-[#E10600]/55 via-slate-300/50 to-transparent" />
-
-              <span className="absolute top-3 left-3 h-3 w-3 border-t-[1.5px] border-l-[1.5px] border-[#E10600]/65" />
-              <span className="absolute bottom-2.5 left-2.5 h-2.5 w-2.5 border-b-[1.5px] border-l-[1.5px] border-slate-300/85" />
-              <span className="absolute bottom-2.5 right-2.5 h-2.5 w-2.5 border-b-[1.5px] border-r-[1.5px] border-[#E10600]/65" />
-
-              <span className="absolute -right-4 bottom-12 text-[140px] font-black text-slate-100/80 leading-none tracking-tighter">
-                通知
-              </span>
-            </div>
-
-            <SheetHeader className="border-b border-slate-200/90 pb-4 flex-shrink-0 relative z-10">
+          <div className="relative flex flex-1 min-h-0 flex-col p-6 overflow-hidden bg-white">
+            <SheetHeader className="border-b border-slate-200/80 pb-4 flex-shrink-0">
               <div className="flex items-center gap-1.5 mb-1">
-                <span className="h-0.5 w-4 bg-[#E10600]" />
+                <span className="h-0.5 w-4 rounded-full bg-[#E10600]" />
                 <span className="font-mono text-[9px] font-bold tracking-[0.22em] text-slate-400 uppercase">
                   SYS // ALERT-LOG
                 </span>
                 <span
-                  className={`${audiowide.className} inline-flex items-center bg-[#FFE600] px-1.5 py-0.5 text-[8px] tracking-wider text-slate-950 uppercase`}
+                  className={`${audiowide.className} inline-flex items-center rounded bg-[#FFE600] px-1.5 py-0.5 text-[8px] tracking-wider text-slate-950 uppercase`}
                 >
                   LIVE
                 </span>
@@ -295,7 +274,7 @@ export function NotificationCenter({ roundedTrigger = false }: NotificationCente
                       通知
                     </span>
                     {userRole === "admin" && (
-                      <Badge className="bg-slate-950 text-[#FFE600] rounded-none font-mono text-[9px] font-black uppercase px-1.5 py-0.5 tracking-wide ml-2 border-none">
+                      <Badge className="bg-slate-950 text-[#FFE600] rounded-full font-mono text-[9px] font-black uppercase px-2 py-0.5 tracking-wide ml-2 border-none">
                         ADMIN
                       </Badge>
                     )}
@@ -308,7 +287,7 @@ export function NotificationCenter({ roundedTrigger = false }: NotificationCente
                         variant="outline"
                         size="sm"
                         onClick={handleMarkAllAsRead}
-                        className="h-7 rounded-none font-mono text-[10px] font-bold uppercase tracking-wider border-slate-300 text-slate-600 hover:bg-slate-950 hover:text-white hover:border-slate-950 transition-colors shadow-none px-2.5"
+                        className="h-7 rounded-full font-mono text-[10px] font-bold uppercase tracking-wider border-slate-200 text-slate-600 hover:bg-slate-900 hover:text-white hover:border-slate-900 transition-colors shadow-none px-3"
                       >
                         MARK ALL READ
                       </Button>
@@ -317,7 +296,7 @@ export function NotificationCenter({ roundedTrigger = false }: NotificationCente
                       variant="outline"
                       size="sm"
                       onClick={handleClearAll}
-                      className="h-7 rounded-none font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 border-slate-300 hover:border-[#E10600] hover:bg-red-50/60 hover:text-[#E10600] transition-colors shadow-none px-2.5"
+                      className="h-7 rounded-full font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 border-slate-200 hover:border-red-200 hover:bg-red-50 hover:text-red-600 transition-colors shadow-none px-3"
                     >
                       CLEAR ALL
                     </Button>
@@ -326,10 +305,10 @@ export function NotificationCenter({ roundedTrigger = false }: NotificationCente
               </div>
             </SheetHeader>
 
-            <ScrollArea className="flex-1 -mx-4 px-4 h-full relative z-10">
+            <ScrollArea className="flex-1 min-h-0 -mx-4 px-4">
               {loading ? (
                 <div className="flex flex-col items-center justify-center h-64 text-slate-400 gap-2">
-                  <Loader2 className="h-5 w-5 animate-spin text-[#E10600]" />
+                  <Loader2 className="h-5 w-5 animate-spin text-red-600" />
                   <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
                     LOADING NOTIFICATIONS...
                   </p>
@@ -365,20 +344,17 @@ export function NotificationCenter({ roundedTrigger = false }: NotificationCente
             </ScrollArea>
 
             {headerNotifications.length > 0 && (
-              <div className="border-t border-slate-200/90 pt-4 bg-white/95 flex-shrink-0 relative z-10 flex items-center justify-between">
-                <span className="font-mono text-[10px] font-black text-slate-800 bg-slate-50 border border-slate-300 px-2.5 py-1.5 rounded-none inline-flex items-center gap-1.5 uppercase tracking-wide">
+              <div className="border-t border-slate-200/80 pt-4 bg-white flex-shrink-0 flex items-center">
+                <span className="font-mono text-[10px] font-bold text-slate-700 bg-slate-50 border border-slate-200/80 px-3 py-1 rounded-full inline-flex items-center gap-1.5 uppercase tracking-wide">
                   <span
                     className={cn(
-                      "h-1.5 w-1.5",
+                      "h-1.5 w-1.5 rounded-full",
                       headerUnreadCount > 0
-                        ? "bg-[#FFE600] ring-1 ring-slate-950/35 animate-pulse"
+                        ? "bg-red-600 animate-pulse"
                         : "bg-emerald-500"
                     )}
                   />
                   {headerUnreadCount} REMAINING UNREAD
-                </span>
-                <span className="font-mono text-[9px] font-bold tracking-[0.2em] text-slate-400 uppercase select-none">
-                  HUD // SYNC
                 </span>
               </div>
             )}
