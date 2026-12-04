@@ -40,7 +40,10 @@ function mapSupabaseUser(authUser: SupabaseUser): User {
   return {
     id: authUser.id,
     email: authUser.email ?? null,
-    name: authUser.user_metadata?.name ?? null,
+    name:
+      authUser.user_metadata?.display_name ??
+      authUser.user_metadata?.name ??
+      null,
     role: authUser.user_metadata?.role ?? USER_ROLES.CUSTOMER,
     phone: authUser.user_metadata?.phone ?? null,
     address: authUser.user_metadata?.address ?? null,

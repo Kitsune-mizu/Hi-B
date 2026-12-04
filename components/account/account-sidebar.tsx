@@ -99,7 +99,9 @@ export function AccountSidebar({ user }: AccountSidebarProps) {
         {menuItems.map((item) => {
           const isActive =
             item.href === "/account"
-              ? pathname === "/account"
+              ? pathname === "/account" ||
+                pathname.startsWith("/account/profile") ||
+                pathname.startsWith("/account/addresses")
               : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
           return (

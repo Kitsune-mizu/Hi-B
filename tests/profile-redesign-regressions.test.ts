@@ -1,0 +1,132 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import {
+  addressToStoredValue,
+  formatAddress,
+  getLegacyAddress,
+  parseAddressEntry,
+  type AddressRecord,
+} from "../lib/account/address-utils";
+
+const source = (relativePath: string) =>
+  readFile(new URL(relativePath, import.meta.url), "utf8");
+
+test("address entries round-trip as structured JSON without a schema change", () => {
+  const address: AddressRecord = {
+    id: "address-1",
+    label: "Office",
+    recipientName: "Hikaru Yamada",
+    recipientPhone: "+628123456789",
+    street: "Jl. Melati No. 10",
+    subdistrict: "Menteng",
+    district: "Menteng",
+    city: "Jakarta Pusat",
+    province: "DKI Jakarta",
+    postalCode: "10310",
+    country: "Indonesia",
+    isDefault: true,
+  };
+
+  const restored = parseAddressEntry({
+    id: address.id,
+    entry_value: addressToStoredValue(address),
+    label: address.label,
+    is_primary: address.isDefault,
+  });
+
+  assert.equal(restored.id, address.id);
+  assert.equal(restored.label, address.label);
+  assert.equal(restored.recipientName, address.recipientName);
+  assert.equal(restored.recipientPhone, address.recipientPhone);
+  assert.equal(restored.city, address.city);
+  assert.equal(restored.isDefault, true);
+  assert.match(formatAddress(restored), /Jl\. Melati No\. 10/);
+  assert.match(formatAddress(restored), /Indonesia/);
+});
+
+test("legacy users address is preserved as the first default address", () => {
+  const legacy = getLegacyAddress({
+    name: "Hikaru Yamada",
+    phone: "+628123456789",
+    address: "Old address line",
+    street: "Jl. Lama No. 1",
+    city: "Bandung",
+    province: "Jawa Barat",
+    postal_code: "40115",
+    country: "Indonesia",
+  });
+
+  assert.ok(legacy);
+  assert.equal(legacy.id, "legacy");
+  assert.equal(legacy.isDefault, true);
+  assert.equal(legacy.recipientName, "Hikaru Yamada");
+  assert.equal(legacy.recipientPhone, "+628123456789");
+});
+
+test("legacy plain-text address entries remain readable", () => {
+  const parsed = parseAddressEntry({
+    id: "legacy-entry",
+    entry_value: "Old address stored as text",
+    label: "Home",
+    is_primary: true,
+  });
+
+  assert.equal(parsed.street, "Old address stored as text");
+  assert.equal(parsed.isDefault, true);
+});
+
+test("profile page uses separate full name, display name, email, and phone controls", async () => {
+  const page = await source("../app/account/profile/page.tsx");
+  const form = await source("../components/account/personal-name-form.tsx");
+  const editor = await source("../components/account/sensitive-field-editor.tsx");
+
+  assert.match(page, /PersonalNameForm/);
+  assert.match(page, /field="email"/);
+  assert.match(page, /field="phone"/);
+  assert.match(form, /fullName/);
+  assert.match(form, /displayName/);
+  assert.match(form, /updateProfileNames/);
+  assert.match(editor, /Confirm Password/);
+  assert.match(editor, /updateSensitiveProfileField/);
+});
+
+test("sensitive profile edits use password-only confirmation and persistent shared lockout", async () => {
+  const action = await source("../app/actions/profile-settings.ts");
+
+  assert.match(action, /signInWithPassword/);
+  assert.match(action, /persistSession:\s*false/);
+  assert.match(action, /MAX_PASSWORD_ATTEMPTS\s*=\s*3/);
+  assert.match(action, /LOCKOUT_MINUTES\s*=\s*30/);
+  assert.match(action, /profile_sensitive_password_failed/);
+  assert.match(action, /profile_sensitive_password_lockout/);
+  assert.match(action, /hibi_profile_sensitive_gate/);
+  assert.match(action, /email_confirm:\s*true/);
+  assert.match(action, /admin\.auth\.admin\.updateUserById/);
+  assert.doesNotMatch(action, /verifyOtp|resend\(|emailRedirectTo/);
+  assert.doesNotMatch(action, /console\.(?:log|error)\([^)]*password/i);
+});
+
+test("address actions scope reads and mutations to the authenticated owner", async () => {
+  const action = await source("../app/actions/addresses.ts");
+
+  assert.match(action, /\.eq\("user_id", userId\)/);
+  assert.match(action, /\.eq\("user_id", user\.id\)/);
+  assert.match(action, /entry_type", "address"/);
+  assert.match(action, /setDefaultAddressAction/);
+  assert.match(action, /deleteAddressAction/);
+  assert.match(action, /syncPrimaryAddress/);
+});
+
+test("primary address synchronizes legacy profile fields without changing checkout code", async () => {
+  const action = await source("../app/actions/addresses.ts");
+  const checkout = await source("../components/checkout/checkout-form.tsx");
+
+  assert.match(action, /\.from\("users"\)\s*\.update\(/);
+  assert.match(action, /postal_code:\s*primary\?\.postalCode/);
+  assert.match(checkout, /const profileName = user\?\.name/);
+  assert.match(checkout, /const profilePhone = user\?\.phone/);
+  assert.match(checkout, /const profileAddress = getMultiLineAddress\(\)/);
+  assert.match(checkout, /shippingAddress:/);
+  assert.match(checkout, /flatAddressForDB/);
+});

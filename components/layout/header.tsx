@@ -164,7 +164,10 @@ export function Header({ cartCount = 0 }: HeaderProps) {
   const displayName = currentUser?.name ?? "User";
   const displayRole = "Customer";
   const wishlistCount = !loading && currentUser ? wishlistIds.length : 0;
-  const isProfileActive = pathname === "/account";
+  const isProfileActive =
+    pathname === "/account" ||
+    pathname.startsWith("/account/profile") ||
+    pathname.startsWith("/account/addresses");
   const isOrdersActive = pathname === "/account/orders" || pathname.startsWith("/account/orders/");
   const isWishlistActive = pathname === "/account/wishlist" || pathname.startsWith("/account/wishlist/");
   const isNotificationsActive = pathname === "/account/notifications" || pathname.startsWith("/account/notifications/");
