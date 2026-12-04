@@ -14,6 +14,8 @@ import {
   Package,
   Home,
   Grid,
+  Bell,
+  Settings,
 } from "lucide-react";
 
 import {
@@ -147,7 +149,11 @@ export function Header({ cartCount = 0 }: HeaderProps) {
   const displayName = currentUser?.name ?? "User";
   const displayRole = "Customer";
   const wishlistCount = !loading && currentUser ? wishlistIds.length : 0;
+  const isProfileActive = pathname === "/account";
+  const isOrdersActive = pathname === "/account/orders" || pathname.startsWith("/account/orders/");
   const isWishlistActive = pathname === "/account/wishlist" || pathname.startsWith("/account/wishlist/");
+  const isNotificationsActive = pathname === "/account/notifications" || pathname.startsWith("/account/notifications/");
+  const isSettingsActive = pathname === "/account/settings" || pathname.startsWith("/account/settings/");
   const isCartActive = pathname === "/cart" || pathname.startsWith("/cart/");
   const isAccountActive = pathname === "/account" || pathname.startsWith("/account/");
 
@@ -332,17 +338,18 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                           onClick={() => setMobileOpen(false)}
                           className={cn(
                             "flex items-center justify-between gap-3 px-4 py-3 text-sm font-semibold rounded-2xl transition-all duration-200 active:bg-slate-200",
-                            pathname === "/account"
+                            isProfileActive
                               ? "bg-slate-200/80 text-slate-950 [&_svg]:text-red-600"
                               : "text-slate-600 hover:bg-slate-200/75 hover:text-slate-950 [&_svg]:text-slate-400 hover:[&_svg]:text-slate-700"
                           )}
                         >
                           <span className="flex items-center gap-3">
                             <User className="h-4 w-4 transition-colors" />
-                            My Account
+                            <span>Profile</span>
+                            <span className="text-[10px] font-medium text-slate-400">会員</span>
                           </span>
-                          {pathname === "/account" && (
-                            <span className="h-1.5 w-1.5 rounded-full bg-red-600 shrink-0" />
+                          {isProfileActive && (
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#FFE600] ring-1 ring-slate-900/25 shrink-0" />
                           )}
                         </Link>
 
@@ -351,22 +358,23 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                           onClick={() => setMobileOpen(false)}
                           className={cn(
                             "flex items-center justify-between gap-3 px-4 py-3 text-sm font-semibold rounded-2xl transition-all duration-200 active:bg-slate-200",
-                            pathname === "/account/orders" || pathname.startsWith("/account/orders/")
+                            isOrdersActive
                               ? "bg-slate-200/80 text-slate-950 [&_svg]:text-red-600"
                               : "text-slate-600 hover:bg-slate-200/75 hover:text-slate-950 [&_svg]:text-slate-400 hover:[&_svg]:text-slate-700"
                           )}
                         >
                           <span className="flex items-center gap-3">
                             <Package className="h-4 w-4 transition-colors" />
-                            Orders
+                            <span>My Orders</span>
+                            <span className="text-[10px] font-medium text-slate-400">注文</span>
                           </span>
                           {activeOrdersCount > 0 ? (
                             <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">
                               {activeOrdersCount > 99 ? "99+" : activeOrdersCount}
                             </span>
                           ) : (
-                            (pathname === "/account/orders" || pathname.startsWith("/account/orders/")) && (
-                              <span className="h-1.5 w-1.5 rounded-full bg-red-600 shrink-0" />
+                            isOrdersActive && (
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#FFE600] ring-1 ring-slate-900/25 shrink-0" />
                             )
                           )}
                         </Link>
@@ -376,23 +384,64 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                           onClick={() => setMobileOpen(false)}
                           className={cn(
                             "flex items-center justify-between gap-3 px-4 py-3 text-sm font-semibold rounded-2xl transition-all duration-200 active:bg-slate-200",
-                            pathname === "/account/wishlist"
+                            isWishlistActive
                               ? "bg-slate-200/80 text-slate-950 [&_svg]:text-red-600"
                               : "text-slate-600 hover:bg-slate-200/75 hover:text-slate-950 [&_svg]:text-slate-400 hover:[&_svg]:text-slate-700"
                           )}
                         >
                           <span className="flex items-center gap-3">
                             <Heart className="h-4 w-4 transition-colors" />
-                            Wishlist
+                            <span>Wishlist</span>
+                            <span className="text-[10px] font-medium text-slate-400">保存</span>
                           </span>
                           {wishlistCount > 0 ? (
                             <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">
                               {wishlistCount > 99 ? "99+" : wishlistCount}
                             </span>
                           ) : (
-                            pathname === "/account/wishlist" && (
-                              <span className="h-1.5 w-1.5 rounded-full bg-red-600 shrink-0" />
+                            isWishlistActive && (
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#FFE600] ring-1 ring-slate-900/25 shrink-0" />
                             )
+                          )}
+                        </Link>
+
+                        <Link
+                          href="/account/notifications"
+                          onClick={() => setMobileOpen(false)}
+                          className={cn(
+                            "flex items-center justify-between gap-3 px-4 py-3 text-sm font-semibold rounded-2xl transition-all duration-200 active:bg-slate-200",
+                            isNotificationsActive
+                              ? "bg-slate-200/80 text-slate-950 [&_svg]:text-red-600"
+                              : "text-slate-600 hover:bg-slate-200/75 hover:text-slate-950 [&_svg]:text-slate-400 hover:[&_svg]:text-slate-700"
+                          )}
+                        >
+                          <span className="flex items-center gap-3">
+                            <Bell className="h-4 w-4 transition-colors" />
+                            <span>Notifications</span>
+                            <span className="text-[10px] font-medium text-slate-400">通知</span>
+                          </span>
+                          {isNotificationsActive && (
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#FFE600] ring-1 ring-slate-900/25 shrink-0" />
+                          )}
+                        </Link>
+
+                        <Link
+                          href="/account/settings"
+                          onClick={() => setMobileOpen(false)}
+                          className={cn(
+                            "flex items-center justify-between gap-3 px-4 py-3 text-sm font-semibold rounded-2xl transition-all duration-200 active:bg-slate-200",
+                            isSettingsActive
+                              ? "bg-slate-200/80 text-slate-950 [&_svg]:text-red-600"
+                              : "text-slate-600 hover:bg-slate-200/75 hover:text-slate-950 [&_svg]:text-slate-400 hover:[&_svg]:text-slate-700"
+                          )}
+                        >
+                          <span className="flex items-center gap-3">
+                            <Settings className="h-4 w-4 transition-colors" />
+                            <span>Settings</span>
+                            <span className="text-[10px] font-medium text-slate-400">設定</span>
+                          </span>
+                          {isSettingsActive && (
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#FFE600] ring-1 ring-slate-900/25 shrink-0" />
                           )}
                         </Link>
                       </div>
@@ -635,45 +684,95 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                   <div className="space-y-0.5">
                     <DropdownMenuItem
                       asChild
-                      className="rounded-xl cursor-pointer px-3 py-2.5 focus:bg-slate-50 focus:text-slate-950 transition-colors"
+                      className={cn(
+                        "rounded-xl cursor-pointer px-3 py-2.5 focus:bg-slate-100/80 focus:text-slate-950 transition-colors",
+                        isProfileActive && "bg-slate-100/90 text-slate-950 font-semibold [&_svg]:text-red-600"
+                      )}
                     >
-                      <Link href="/account" className="flex w-full items-center gap-2.5 text-sm text-slate-700 font-medium">
-                        <User className="h-4 w-4 text-slate-400" />
-                        <span>My Account</span>
+                      <Link href="/account" className="flex w-full items-center justify-between text-sm text-slate-700 font-medium">
+                        <span className="flex items-center gap-2.5">
+                          <User className="h-4 w-4 text-slate-400" />
+                          <span>Profile</span>
+                        </span>
+                        <span className="text-[10px] text-slate-400 font-medium">会員</span>
                       </Link>
                     </DropdownMenuItem>
 
                     <DropdownMenuItem
                       asChild
-                      className="rounded-xl cursor-pointer px-3 py-2.5 focus:bg-slate-50 focus:text-slate-950 transition-colors"
+                      className={cn(
+                        "rounded-xl cursor-pointer px-3 py-2.5 focus:bg-slate-100/80 focus:text-slate-950 transition-colors",
+                        isOrdersActive && "bg-slate-100/90 text-slate-950 font-semibold [&_svg]:text-red-600"
+                      )}
                     >
                       <Link href="/account/orders" className="flex w-full items-center justify-between text-sm text-slate-700 font-medium">
                         <span className="flex items-center gap-2.5">
                           <Package className="h-4 w-4 text-slate-400" />
-                          <span>Orders</span>
+                          <span>My Orders</span>
                         </span>
-                        {activeOrdersCount > 0 && (
-                          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-50 border border-red-100 px-1.5 text-[10px] font-bold text-red-600">
-                            {activeOrdersCount > 99 ? "99+" : activeOrdersCount}
-                          </span>
-                        )}
+                        <span className="flex items-center gap-1.5">
+                          <span className="text-[10px] text-slate-400 font-medium">注文</span>
+                          {activeOrdersCount > 0 && (
+                            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-50 border border-red-100 px-1.5 text-[10px] font-bold text-red-600">
+                              {activeOrdersCount > 99 ? "99+" : activeOrdersCount}
+                            </span>
+                          )}
+                        </span>
                       </Link>
                     </DropdownMenuItem>
 
                     <DropdownMenuItem
                       asChild
-                      className="rounded-xl cursor-pointer px-3 py-2.5 focus:bg-slate-50 focus:text-slate-950 transition-colors"
+                      className={cn(
+                        "rounded-xl cursor-pointer px-3 py-2.5 focus:bg-slate-100/80 focus:text-slate-950 transition-colors",
+                        isWishlistActive && "bg-slate-100/90 text-slate-950 font-semibold [&_svg]:text-red-600"
+                      )}
                     >
                       <Link href="/account/wishlist" className="flex w-full items-center justify-between text-sm text-slate-700 font-medium">
                         <span className="flex items-center gap-2.5">
                           <Heart className="h-4 w-4 text-slate-400" />
                           <span>Wishlist</span>
                         </span>
-                        {wishlistCount > 0 && (
-                          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-50 border border-red-100 px-1.5 text-[10px] font-bold text-red-600">
-                            {wishlistCount > 99 ? "99+" : wishlistCount}
-                          </span>
-                        )}
+                        <span className="flex items-center gap-1.5">
+                          <span className="text-[10px] text-slate-400 font-medium">保存</span>
+                          {wishlistCount > 0 && (
+                            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-50 border border-red-100 px-1.5 text-[10px] font-bold text-red-600">
+                              {wishlistCount > 99 ? "99+" : wishlistCount}
+                            </span>
+                          )}
+                        </span>
+                      </Link>
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem
+                      asChild
+                      className={cn(
+                        "rounded-xl cursor-pointer px-3 py-2.5 focus:bg-slate-100/80 focus:text-slate-950 transition-colors",
+                        isNotificationsActive && "bg-slate-100/90 text-slate-950 font-semibold [&_svg]:text-red-600"
+                      )}
+                    >
+                      <Link href="/account/notifications" className="flex w-full items-center justify-between text-sm text-slate-700 font-medium">
+                        <span className="flex items-center gap-2.5">
+                          <Bell className="h-4 w-4 text-slate-400" />
+                          <span>Notifications</span>
+                        </span>
+                        <span className="text-[10px] text-slate-400 font-medium">通知</span>
+                      </Link>
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem
+                      asChild
+                      className={cn(
+                        "rounded-xl cursor-pointer px-3 py-2.5 focus:bg-slate-100/80 focus:text-slate-950 transition-colors",
+                        isSettingsActive && "bg-slate-100/90 text-slate-950 font-semibold [&_svg]:text-red-600"
+                      )}
+                    >
+                      <Link href="/account/settings" className="flex w-full items-center justify-between text-sm text-slate-700 font-medium">
+                        <span className="flex items-center gap-2.5">
+                          <Settings className="h-4 w-4 text-slate-400" />
+                          <span>Settings</span>
+                        </span>
+                        <span className="text-[10px] text-slate-400 font-medium">設定</span>
                       </Link>
                     </DropdownMenuItem>
                   </div>
