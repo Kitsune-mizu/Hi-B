@@ -62,7 +62,12 @@ export function PersonalNameForm({
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="profile-full-name">Full Name</Label>
+          <Label
+            htmlFor="profile-full-name"
+            className="text-[11px] font-bold uppercase tracking-wider text-slate-600"
+          >
+            Full Name
+          </Label>
           <Input
             id="profile-full-name"
             value={fullName}
@@ -71,14 +76,19 @@ export function PersonalNameForm({
             onChange={(event) => setFullName(event.target.value)}
             placeholder="Enter your full name"
             required
-            className="h-11 rounded-xl border-slate-200"
+            className="h-11 rounded-xl border-slate-200 focus-visible:ring-slate-950"
           />
-          <p className="text-xs text-slate-400">
+          <p className="text-[11px] text-slate-400">
             Your complete name for account and order records.
           </p>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="profile-display-name">Display Name</Label>
+          <Label
+            htmlFor="profile-display-name"
+            className="text-[11px] font-bold uppercase tracking-wider text-slate-600"
+          >
+            Display Name
+          </Label>
           <Input
             id="profile-display-name"
             value={displayName}
@@ -87,9 +97,9 @@ export function PersonalNameForm({
             onChange={(event) => setDisplayName(event.target.value)}
             placeholder="How should we call you?"
             required
-            className="h-11 rounded-xl border-slate-200"
+            className="h-11 rounded-xl border-slate-200 focus-visible:ring-slate-950"
           />
-          <p className="text-xs text-slate-400">
+          <p className="text-[11px] text-slate-400">
             Shown on your profile and in the application header.
           </p>
         </div>
@@ -101,14 +111,14 @@ export function PersonalNameForm({
           variant="outline"
           onClick={handleCancel}
           disabled={!isDirty || isSaving}
-          className="rounded-xl"
+          className="h-9 rounded-xl border-slate-200 px-4 text-xs font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-50 hover:text-slate-950"
         >
           Cancel
         </Button>
         <Button
           type="submit"
           disabled={!isDirty || isSaving}
-          className="rounded-xl bg-slate-950 text-white hover:bg-slate-800"
+          className="h-9 rounded-xl bg-slate-950 px-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-slate-800"
         >
           {isSaving ? "Saving..." : "Submit"}
         </Button>

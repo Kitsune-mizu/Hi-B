@@ -167,7 +167,7 @@ export function Header({ cartCount = 0 }: HeaderProps) {
   const isProfileActive =
     pathname === "/account" ||
     pathname.startsWith("/account/profile") ||
-    pathname.startsWith("/account/addresses");
+    pathname.startsWith("/account/addresses") || pathname.startsWith("/account/payment-methods");
   const isOrdersActive = pathname === "/account/orders" || pathname.startsWith("/account/orders/");
   const isWishlistActive = pathname === "/account/wishlist" || pathname.startsWith("/account/wishlist/");
   const isNotificationsActive = pathname === "/account/notifications" || pathname.startsWith("/account/notifications/");

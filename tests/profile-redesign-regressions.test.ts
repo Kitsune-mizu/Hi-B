@@ -172,3 +172,16 @@ test("sensitive editor uses mount-safe clock and asynchronous lockout loading", 
   assert.doesNotMatch(editor, /if \(lockedUntil && !isLocked\)\s*\{/);
   assert.match(editor, /setTimeout\(refreshLockout, 0\)/);
 });
+
+
+test("payment methods moved from settings to profile", async () => {
+  const accountPage = await source("../app/account/page.tsx");
+  const paymentPage = await source("../app/account/payment-methods/page.tsx");
+  const settingsPage = await source("../app/account/settings/page.tsx");
+  const settingsContent = await source("../components/account/settings-content.tsx");
+
+  assert.match(accountPage, /href="\/account\/payment-methods"/);
+  assert.match(paymentPage, /ProfilePaymentMethods/);
+  assert.doesNotMatch(settingsPage, /saved_payment_methods/);
+  assert.doesNotMatch(settingsContent, /PaymentMethodsList/);
+});

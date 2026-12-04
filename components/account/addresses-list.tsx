@@ -7,10 +7,21 @@ import { toast } from "sonner";
 import { MapPin, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   deleteAddressAction,
   setDefaultAddressAction,
 } from "@/app/actions/addresses";
 import { formatAddress, type AddressRecord } from "@/lib/account/address-utils";
+import { cn } from "@/lib/utils";
 
 interface AddressesListProps {
   addresses: AddressRecord[];
@@ -19,13 +30,16 @@ interface AddressesListProps {
 export function AddressesList({ addresses }: AddressesListProps) {
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [addressToDelete, setAddressToDelete] = useState<AddressRecord | null>(null);
 
-  const handleDelete = async (address: AddressRecord) => {
-    if (!window.confirm("Delete the " + address.label + " address?")) return;
+  const confirmDelete = async () => {
+    if (!addressToDelete) return;
+    const target = addressToDelete;
+    setAddressToDelete(null);
+    setBusyId(target.id);
 
-    setBusyId(address.id);
     try {
-      const result = await deleteAddressAction(address.id);
+      const result = await deleteAddressAction(target.id);
       if (result.error) {
         toast.error(result.error);
         return;
@@ -57,19 +71,60 @@ export function AddressesList({ addresses }: AddressesListProps) {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-5">
+      <AlertDialog
+        open={Boolean(addressToDelete)}
+        onOpenChange={(open) => {
+          if (!open) setAddressToDelete(null);
+        }}
+      >
+        <AlertDialogContent className="max-w-md w-full bg-white rounded-2xl border border-slate-200/80 shadow-xl p-6">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-sm font-black uppercase tracking-tight text-slate-950 flex items-center">
+              DELETE ADDRESS
+              <span className="mx-1.5 font-bold normal-case text-red-600">/</span>
+              <span className="font-bold normal-case text-slate-500">住所削除</span>
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-xs text-slate-500 leading-relaxed">
+              Are you sure you want to remove{" "}
+              <span className="font-semibold text-slate-800">
+                {addressToDelete?.label}
+              </span>{" "}
+              from your saved shipping addresses?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 pt-2">
+            <AlertDialogCancel className="h-9 rounded-xl border-slate-200 px-4 text-xs font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-50">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => void confirmDelete()}
+              className="h-9 rounded-xl bg-red-600 px-4 text-xs font-bold uppercase tracking-wider text-white hover:bg-red-700"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
-          <p className="text-sm font-semibold text-slate-900">
-            Saved addresses
+          <p className="flex items-center text-xs font-black uppercase tracking-tight text-slate-900">
+            <MapPin className="mr-1.5 h-4 w-4 shrink-0 text-slate-400" />
+            SAVED ADDRESSES
+            <span className="mx-1.5 font-bold normal-case text-red-600">/</span>
+            <span className="font-bold normal-case text-slate-500">登録済み住所</span>
           </p>
           <p className="mt-1 text-xs text-slate-500">
             {addresses.length} address{addresses.length === 1 ? "" : "es"} saved to your account.
           </p>
         </div>
-        <Button asChild className="rounded-xl bg-slate-950 text-white hover:bg-slate-800">
+        <Button
+          asChild
+          className="h-9 rounded-xl bg-slate-950 px-4 text-xs font-bold uppercase tracking-wider text-white hover:bg-slate-800"
+        >
           <Link href="/account/addresses/new">
-            <Plus className="mr-2 h-4 w-4" /> Add Address
+            <Plus className="mr-1.5 h-3.5 w-3.5" /> Add Address
           </Link>
         </Button>
       </div>
@@ -77,43 +132,53 @@ export function AddressesList({ addresses }: AddressesListProps) {
       {addresses.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-14 text-center">
           <MapPin className="mx-auto h-8 w-8 text-slate-400" />
-          <p className="mt-3 text-sm font-semibold text-slate-800">No shipping address yet</p>
-          <p className="mt-1 text-xs text-slate-500">Add an address for a smoother checkout.</p>
+          <p className="mt-3 text-sm font-bold uppercase tracking-wide text-slate-900">
+            No Shipping Address Yet
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            Add an address for a faster checkout experience.
+          </p>
         </div>
       ) : (
         <div className="grid gap-3">
           {addresses.map((address) => (
             <article
               key={address.id}
-              className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+              className={cn(
+                "rounded-2xl border bg-white p-4 transition-all sm:p-5",
+                address.isDefault
+                  ? "border-slate-300 border-l-4 border-l-red-600 shadow-2xs"
+                  : "border-slate-200/80 hover:border-slate-300"
+              )}
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-bold text-slate-950">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-slate-950">
                       {address.label}
                     </h3>
                     {address.isDefault && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800">
-                        <Star className="h-3 w-3 fill-current" /> Default
+                      <span className="inline-flex items-center gap-1 rounded bg-[#FFE600] px-1.5 py-0.5 font-mono text-[9px] font-black uppercase tracking-wider text-slate-950">
+                        <Star className="h-2.5 w-2.5 fill-current" /> Default
                       </span>
                     )}
                     {address.isLegacy && (
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
-                        Existing address
+                      <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-slate-500">
+                        Primary Record
                       </span>
                     )}
                   </div>
-                  <p className="mt-2 text-sm font-semibold text-slate-800">
+                  <p className="mt-2 text-sm font-bold text-slate-900">
                     {address.recipientName || "Recipient not set"}
                   </p>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-0.5 font-mono text-xs text-slate-500">
                     {address.recipientPhone || "Phone not set"}
                   </p>
-                  <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">
+                  <p className="mt-2.5 whitespace-pre-line text-xs leading-relaxed text-slate-600 sm:text-sm">
                     {formatAddress(address)}
                   </p>
                 </div>
+
                 <div className="flex shrink-0 flex-wrap gap-2">
                   {!address.isDefault && (
                     <Button
@@ -122,14 +187,20 @@ export function AddressesList({ addresses }: AddressesListProps) {
                       size="sm"
                       disabled={busyId === address.id || address.isLegacy}
                       onClick={() => void handleDefault(address)}
-                      className="rounded-lg"
+                      className="h-8 rounded-xl border-slate-200 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-50 hover:text-slate-950"
                     >
                       Set Default
                     </Button>
                   )}
-                  <Button asChild type="button" variant="outline" size="sm" className="rounded-lg">
+                  <Button
+                    asChild
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-8 rounded-xl border-slate-200 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-50 hover:text-slate-950"
+                  >
                     <Link href={"/account/addresses/" + address.id + "/edit"}>
-                      <Pencil className="mr-1.5 h-3.5 w-3.5" /> Edit
+                      <Pencil className="mr-1.5 h-3 w-3" /> Edit
                     </Link>
                   </Button>
                   <Button
@@ -137,10 +208,10 @@ export function AddressesList({ addresses }: AddressesListProps) {
                     variant="outline"
                     size="sm"
                     disabled={busyId === address.id}
-                    onClick={() => void handleDelete(address)}
-                    className="rounded-lg text-red-600 hover:bg-red-50 hover:text-red-700"
+                    onClick={() => setAddressToDelete(address)}
+                    className="h-8 rounded-xl border-slate-200 px-3 text-[11px] font-bold uppercase tracking-wider text-red-600 hover:border-red-200 hover:bg-red-50 hover:text-red-700"
                   >
-                    <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Delete
+                    <Trash2 className="mr-1.5 h-3 w-3" /> Delete
                   </Button>
                 </div>
               </div>

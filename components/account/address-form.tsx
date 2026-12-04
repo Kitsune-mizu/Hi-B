@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, MapPin, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -93,7 +93,9 @@ export function AddressForm({ initialAddress, mode }: AddressFormProps) {
     }
   };
 
-  const fieldClass = "h-11 rounded-xl border-slate-200";
+  const labelClass =
+    "text-[11px] font-bold uppercase tracking-wider text-slate-600";
+  const fieldClass = "h-11 rounded-xl border-slate-200 focus-visible:ring-slate-950";
   const field = (
     name: FieldName,
     label: string,
@@ -101,7 +103,9 @@ export function AddressForm({ initialAddress, mode }: AddressFormProps) {
     options: { required?: boolean; maxLength?: number; type?: string } = {},
   ) => (
     <div className="space-y-2">
-      <Label htmlFor={"address-" + name}>{label}</Label>
+      <Label htmlFor={"address-" + name} className={labelClass}>
+        {label}
+      </Label>
       <Input
         id={"address-" + name}
         type={options.type || "text"}
@@ -124,7 +128,14 @@ export function AddressForm({ initialAddress, mode }: AddressFormProps) {
       </div>
 
       <div className="space-y-4 border-t border-slate-100 pt-5">
-        <h3 className="text-sm font-bold text-slate-900">Shipping Address</h3>
+        <div className="flex items-center gap-1.5">
+          <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
+          <h3 className="flex items-center text-xs font-black uppercase tracking-tight text-slate-900">
+            SHIPPING ADDRESS
+            <span className="mx-1.5 font-bold normal-case text-red-600">/</span>
+            <span className="font-bold normal-case text-slate-500">配送先詳細</span>
+          </h3>
+        </div>
         {field("street", "Street Address", "Street, building, house number", { required: true, maxLength: 300 })}
         <div className="grid gap-4 sm:grid-cols-2">
           {field("subdistrict", "Subdistrict / Village", "Subdistrict", { maxLength: 100 })}
@@ -132,7 +143,9 @@ export function AddressForm({ initialAddress, mode }: AddressFormProps) {
           {field("city", "City", "City", { required: true, maxLength: 100 })}
           {address.country === "Indonesia" || address.country === "United States" ? (
             <div className="space-y-2">
-              <Label htmlFor="address-province">Province / State</Label>
+              <Label htmlFor="address-province" className={labelClass}>
+                Province / State
+              </Label>
               <Select
                 value={address.province}
                 onValueChange={(value) => updateField("province", value)}
@@ -160,7 +173,9 @@ export function AddressForm({ initialAddress, mode }: AddressFormProps) {
           )}
           {field("postalCode", "Postal Code", "Postal code", { maxLength: 20 })}
           <div className="space-y-2">
-            <Label htmlFor="address-country">Country</Label>
+            <Label htmlFor="address-country" className={labelClass}>
+              Country
+            </Label>
             <Select
               value={address.country}
               onValueChange={(value) => updateField("country", value)}
@@ -180,14 +195,16 @@ export function AddressForm({ initialAddress, mode }: AddressFormProps) {
         </div>
       </div>
 
-      <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-sm text-slate-700">
+      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-sm text-slate-700 transition-colors hover:border-slate-300">
         <Checkbox
           checked={isDefault}
           onCheckedChange={(checked) => setIsDefault(checked === true)}
           className="mt-0.5"
         />
         <span>
-          <span className="block font-semibold text-slate-900">Set as default address</span>
+          <span className="block text-xs font-bold uppercase tracking-wider text-slate-900">
+            Set as default address
+          </span>
           <span className="mt-0.5 block text-xs text-slate-500">
             Use this address as the default shipping address for checkout.
           </span>
@@ -195,17 +212,22 @@ export function AddressForm({ initialAddress, mode }: AddressFormProps) {
       </label>
 
       <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
-        <Button asChild type="button" variant="outline" className="rounded-xl">
+        <Button
+          asChild
+          type="button"
+          variant="outline"
+          className="h-9 rounded-xl border-slate-200 px-4 text-xs font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-50 hover:text-slate-950"
+        >
           <Link href="/account/addresses">
-            <ArrowLeft className="mr-2 h-4 w-4" /> Cancel
+            <ArrowLeft className="mr-1.5 h-3.5 w-3.5" /> Cancel
           </Link>
         </Button>
         <Button
           type="submit"
           disabled={isSaving}
-          className="rounded-xl bg-slate-950 text-white hover:bg-slate-800"
+          className="h-9 rounded-xl bg-slate-950 px-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-slate-800"
         >
-          <Save className="mr-2 h-4 w-4" />
+          <Save className="mr-1.5 h-3.5 w-3.5" />
           {isSaving ? "Saving..." : "Save Address"}
         </Button>
       </div>

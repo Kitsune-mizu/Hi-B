@@ -55,25 +55,43 @@ export default async function EditAddressPage({
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
-            ACCOUNT // DESTINATION
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
-            Edit Shipping Address
+          <div className="mb-2 flex items-center gap-2">
+            <span className="h-0.5 w-6 rounded-full bg-red-600" />
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400">
+              USR-DELIVERY // UPDATE
+            </span>
+            <span className="inline-flex items-center gap-1 rounded bg-[#FFE600] px-1.5 py-0.5 font-mono text-[9px] font-black uppercase tracking-wider text-slate-950 shadow-xs">
+              EDIT
+            </span>
+          </div>
+          <h1 className="mb-2 flex items-center font-heading text-3xl font-bold uppercase">
+            <span className="mr-2 select-none normal-case text-red-600">|</span>
+            EDIT SHIPPING ADDRESS
+            <span className="mx-2 font-bold normal-case text-red-600">/</span>
+            <span className="text-2xl font-bold normal-case text-slate-700">配送先編集</span>
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Update the recipient and delivery details.
+          <p className="pl-4 text-xs font-medium uppercase tracking-wider text-slate-400">
+            Update the recipient and delivery details
           </p>
         </div>
-        <Button asChild variant="outline" className="rounded-xl">
+        <Button
+          asChild
+          variant="outline"
+          className="h-9 rounded-xl border-slate-200 bg-white px-4 text-xs font-bold uppercase tracking-wider text-slate-800 shadow-2xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950"
+        >
           <Link href="/account/addresses">
-            <ArrowLeft className="mr-2 h-4 w-4" /> Addresses
+            <ArrowLeft className="mr-1.5 h-3.5 w-3.5" /> Addresses
           </Link>
         </Button>
       </div>
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+
+      <section className="relative overflow-hidden rounded-2xl border border-slate-200/60 bg-white p-5 shadow-sm sm:p-6">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-6 top-0 h-[2px] w-12 select-none bg-red-600"
+        />
         <AddressForm mode="edit" initialAddress={address} />
       </section>
     </div>

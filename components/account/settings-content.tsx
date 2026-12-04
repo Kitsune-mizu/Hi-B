@@ -1,41 +1,23 @@
 "use client";
 
-import { useState } from "react";
 import { m } from "motion/react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { ShieldCheck, Lock, User, Shield, History, CreditCard } from "lucide-react";
-import { PaymentMethodsList } from "@/components/account/payment-methods-list";
-import type { SavedPaymentMethod } from "@/lib/types";
+import { ShieldCheck, Lock, User, Shield, History } from "lucide-react";
 
 interface SettingsContentProps {
   initialUser: any;
-  initialPaymentMethods: SavedPaymentMethod[];
   loginHistory: any[];
   passwordHistory: any[];
 }
 
 export function SettingsContent({
   initialUser,
-  initialPaymentMethods,
   loginHistory,
   passwordHistory,
 }: SettingsContentProps) {
-  const [paymentMethods, setPaymentMethods] = useState<SavedPaymentMethod[]>(
-    initialPaymentMethods,
-  );
-
-
-  const handlePaymentMethodAdded = async () => {
-    const response = await fetch("/api/payment-methods");
-    if (response.ok) {
-      const methods = await response.json();
-      setPaymentMethods(methods);
-    }
-  };
-
   return (
     <div className="space-y-6">
       {/* Account Info */}
@@ -68,28 +50,8 @@ export function SettingsContent({
 
       </m.div>
 
-      {/* Payment Methods */}
-      <m.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}>
-      <Card className="relative border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
-        <span aria-hidden="true" className="pointer-events-none select-none absolute top-0 left-6 h-[2px] w-12 bg-red-600" />
-        <CardHeader className="pb-2">
-          <CardTitle className="text-xs font-black text-slate-900 tracking-tight flex items-center uppercase">
-            <CreditCard className="h-4 w-4 text-slate-400 mr-1.5 shrink-0" />
-            PAYMENT METHODS <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">決済方法</span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-2">
-          <PaymentMethodsList
-            methods={paymentMethods}
-            onMethodAdded={handlePaymentMethodAdded}
-          />
-        </CardContent>
-      </Card>
-
-      </m.div>
-
       {/* Security & Password History */}
-      <m.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}>
+      <m.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}>
       <Card className="relative border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
         <span aria-hidden="true" className="pointer-events-none select-none absolute top-0 left-6 h-[2px] w-12 bg-red-600" />
         <CardHeader className="pb-2">
@@ -153,7 +115,7 @@ export function SettingsContent({
       </m.div>
 
       {/* Login History */}
-      <m.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}>
+      <m.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}>
       <Card className="relative border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden">
         <span aria-hidden="true" className="pointer-events-none select-none absolute top-0 left-6 h-[2px] w-12 bg-red-600" />
         <CardHeader className="pb-2">
