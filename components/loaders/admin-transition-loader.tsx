@@ -10,23 +10,30 @@ export function AdminTransitionLoader() {
   const searchParams = useSearchParams();
   const [visible, setVisible] = useState(false);
   const visibleRef = useRef(false);
+  const delayRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startRef = useRef<number>(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const showLoader = (autoHideMs?: number) => {
+  const showLoader = () => {
+    if (delayRef.current) clearTimeout(delayRef.current);
     if (timerRef.current) clearTimeout(timerRef.current);
     startRef.current = Date.now();
-    visibleRef.current = true;
-    setVisible(true);
-    if (autoHideMs) {
+    delayRef.current = setTimeout(() => {
+      delayRef.current = null;
+      visibleRef.current = true;
+      setVisible(true);
       timerRef.current = setTimeout(() => {
         visibleRef.current = false;
         setVisible(false);
-      }, autoHideMs);
-    }
+      }, 5000);
+    }, 120);
   };
 
   useEffect(() => {
+    if (delayRef.current) {
+      clearTimeout(delayRef.current);
+      delayRef.current = null;
+    }
     if (!visibleRef.current) return;
     const elapsed = Date.now() - startRef.current;
     const remaining = Math.max(320 - elapsed, 0);
@@ -47,22 +54,17 @@ export function AdminTransitionLoader() {
       if (anchor && anchor.target !== "_blank") {
         const url = new URL(anchor.href, window.location.origin);
         if (url.origin === window.location.origin && url.pathname !== pathname) {
-          showLoader(4000);
+          showLoader();
           return;
         }
       }
 
-      const btn = target.closest("button") as HTMLButtonElement | null;
-      if (btn && !btn.disabled && target.closest("main")) {
-        if (btn.getAttribute("aria-haspopup") === "menu") return;
-        if (pathname === "/admin/products/new") return;
-        showLoader(380);
-      }
     };
 
     document.addEventListener("click", handleClick, true);
     return () => {
       document.removeEventListener("click", handleClick, true);
+      if (delayRef.current) clearTimeout(delayRef.current);
       if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, [pathname]);

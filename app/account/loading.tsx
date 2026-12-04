@@ -1,5 +1,5 @@
-import { KanjiBounceLoader } from "@/components/loaders/kanji-bounce-loader";
+import { DelayedKanjiBounceLoader } from "@/components/loaders/delayed-route-loaders";
 
 export default function Loading() {
-  return <KanjiBounceLoader />;
+  return <DelayedKanjiBounceLoader />;
 }

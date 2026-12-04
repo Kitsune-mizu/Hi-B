@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Shield, ShieldAlert, Lock, Loader2, ArrowLeft } from "lucide-react";
 import { signInUser } from "@/app/actions/auth-actions";
+import { useAuth } from "@/contexts/auth-context";
 import { getSafeRedirectPath } from "@/lib/helpers/auth-redirect";
 import {
   CyberCircuitTopTrace,
@@ -104,6 +105,7 @@ function clearLockoutExpiry(): void {
 function AdminPanelLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { retryAuth } = useAuth();
   const error = searchParams.get("error");
   const [isLoading, setIsLoading] = useState(false);
   const [failedAttempts, setFailedAttempts] = useState(0);
@@ -218,11 +220,12 @@ function AdminPanelLoginForm() {
 
       if (!result.success) {
         registerFailedAttempt(result.error || "Invalid email or password");
-        setIsLoading(false);
         if (result.redirectTo) {
           const safeTarget = getSafeRedirectPath(result.redirectTo, "/panel/login");
-          setTimeout(() => router.push(safeTarget), 800);
+          router.replace(safeTarget);
+          return;
         }
+        setIsLoading(false);
         return;
       }
 
@@ -237,9 +240,9 @@ function AdminPanelLoginForm() {
         lastError: null,
       });
 
-      window.dispatchEvent(new CustomEvent("auth:force-refresh"));
+      await retryAuth();
       const target = getSafeRedirectPath(result.redirectTo, "/admin/dashboard");
-      window.location.href = target;
+      router.replace(target);
     } catch (err) {
       console.error("[Panel Login] Error:", err);
       registerFailedAttempt("An error occurred during login");

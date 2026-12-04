@@ -27,6 +27,9 @@ const securityHeaders = [
 ];
 
 const nextConfig = {
+  logging: {
+    serverFunctions: false,
+  },
   images: {
     qualities: [75, 85, 90, 100],
     remotePatterns: [

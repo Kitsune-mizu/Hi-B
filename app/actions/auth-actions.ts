@@ -137,30 +137,7 @@ export async function signInUser(
       };
     }
 
-    const {
-      data: { users },
-      error: listError,
-    } = await adminSupabase.auth.admin.listUsers();
-
-    if (listError) {
-      logAuthError("signInUser", listError, { context, errorType: "list_users_error" });
-      await supabase.auth.signOut();
-      return {
-        success: false,
-        error: "Failed to verify user status",
-        details: { errorType: "user_list_failed" },
-      };
-    }
-
-    const freshUser = users.find((u) => u.id === authData.user.id);
-    if (!freshUser) {
-      await supabase.auth.signOut();
-      return {
-        success: false,
-        error: "User not found",
-        details: { errorType: "user_not_found" },
-      };
-    }
+    const freshUser = authData.user;
 
     const isEmailVerified =
       freshUser.email_confirmed_at !== null && freshUser.email_confirmed_at !== undefined;

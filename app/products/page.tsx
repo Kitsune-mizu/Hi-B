@@ -38,16 +38,12 @@ export default async function ProductsPage({
     }
   }
 
-  let cartCount = 0;
-
-  if (authUser) {
-    const { count } = await supabase
-      .from("cart")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", authUser.id);
-
-    cartCount = count || 0;
-  }
+  const cartCountPromise = authUser
+    ? supabase
+        .from("cart")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", authUser.id)
+    : Promise.resolve({ count: 0 });
 
   // Build query - select only needed columns for better performance
   let query = supabase.from("products").select(`
@@ -115,7 +111,11 @@ export default async function ProductsPage({
       query = query.order("created_at", { ascending: false });
   }
 
-  const { data: products } = await query;
+  const [cartResult, { data: products }] = await Promise.all([
+    cartCountPromise,
+    query,
+  ]);
+  const cartCount = cartResult.count || 0;
 
   const categories = [
     ...new Set(products?.map((p) => p.category).filter(Boolean)),

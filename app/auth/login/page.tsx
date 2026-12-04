@@ -11,11 +11,16 @@ import { Loader2, Compass, Check } from "lucide-react";
 import { signInUser } from "@/app/actions/auth-actions";
 import { getSafeRedirectPath } from "@/lib/helpers/auth-redirect";
 import { AuthCyberShell } from "@/components/auth/auth-cyber-shell";
+import { useAuth } from "@/contexts/auth-context";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectPath = getSafeRedirectPath(searchParams.get("redirect"), "/");
+  const { retryAuth } = useAuth();
+  const redirectPath = getSafeRedirectPath(
+    searchParams.get("redirect") ?? searchParams.get("redirectTo"),
+    "/",
+  );
   const verified = searchParams.get("verified") === "true";
   const emailSent = searchParams.get("emailSent") === "true";
   const error = searchParams.get("error");
@@ -26,7 +31,9 @@ function LoginForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoading) return;
     setIsLoading(true);
+    let navigationStarted = false;
 
     try {
       const result = await signInUser(email, password, "customer");
@@ -36,28 +43,28 @@ function LoginForm() {
 
         if (result.redirectTo) {
           const safeTarget = getSafeRedirectPath(result.redirectTo, "/auth/login");
-          setTimeout(() => {
-            router.push(safeTarget);
-          }, 500);
+          navigationStarted = true;
+          router.replace(safeTarget);
         }
         return;
       }
 
       toast.success("Welcome back!");
-      window.dispatchEvent(new CustomEvent("auth:force-refresh"));
+      await retryAuth();
 
       const target =
         redirectPath !== "/"
           ? redirectPath
           : getSafeRedirectPath(result.redirectTo, "/");
 
-      router.push(target);
-      router.refresh();
+      navigationStarted = true;
+      router.replace(target);
     } catch (err) {
+      navigationStarted = false;
       console.error("Login unexpected error:", err);
       toast.error("An unexpected error occurred.");
     } finally {
-      setIsLoading(false);
+      if (!navigationStarted) setIsLoading(false);
     }
   };
 

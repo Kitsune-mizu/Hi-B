@@ -51,9 +51,92 @@ export async function updateSession(
       },
     });
 
+    const routePath = request.nextUrl.pathname;
+    const hasSessionCookie = hasSupabaseSessionCookie(request);
+    const isNoCookieAdminPath = routePath.startsWith("/admin");
+    const isNoCookiePanelPath = routePath.startsWith("/panel");
+    const isNoCookieAuthPath = routePath.startsWith("/auth");
+    const isNoCookiePanelLogin = routePath === "/panel/login";
+    const isNoCookieCustomerPath =
+      routePath.startsWith("/account") ||
+      routePath.startsWith("/cart") ||
+      routePath.startsWith("/checkout");
+
+    if (!hasSessionCookie) {
+      supabaseResponse.headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
+      supabaseResponse.headers.set("Pragma", "no-cache");
+      supabaseResponse.headers.set("Expires", "0");
+
+      if (
+        (isNoCookieAdminPath || isNoCookiePanelPath || isNoCookieCustomerPath) &&
+        !isNoCookieAuthPath &&
+        !isNoCookiePanelLogin
+      ) {
+        const url = request.nextUrl.clone();
+        url.pathname = isNoCookieAdminPath || isNoCookiePanelPath
+          ? "/panel/login"
+          : "/auth/login";
+        url.searchParams.set("redirectTo", routePath);
+        return NextResponse.redirect(url);
+      }
+
+      return supabaseResponse;
+    }
+
+    const requiresUserRecord =
+      routePath.startsWith("/admin") ||
+      routePath.startsWith("/panel") ||
+      routePath.startsWith("/account") ||
+      routePath.startsWith("/cart") ||
+      routePath.startsWith("/checkout") ||
+      routePath.startsWith("/auth");
+
+    if (!requiresUserRecord) {
+      let claimsTransientError = false;
+      try {
+        const { error: claimsError } = await supabase.auth.getClaims();
+        if (claimsError) {
+          const classified = classifyError(claimsError);
+          if (classified.isTransient) {
+            claimsTransientError = true;
+          } else if (
+            classified.code !== "SESSION_EXPIRED" &&
+            classified.code !== "UNAUTHENTICATED"
+          ) {
+            logClassifiedError(claimsError, {
+              context: "middleware:getClaims",
+              metadata: { pathname: routePath },
+            });
+          }
+        }
+      } catch (claimsException) {
+        const classified = classifyError(claimsException);
+        if (classified.isTransient) {
+          claimsTransientError = true;
+        } else {
+          logClassifiedError(claimsException, {
+            context: "middleware:getClaims_exception",
+            metadata: { pathname: routePath },
+          });
+        }
+      }
+
+      if (claimsTransientError) {
+        supabaseResponse.headers.set("x-hibi-service-status", "degraded");
+        logClassifiedError(new Error("Supabase Auth claims temporarily unavailable"), {
+          context: "middleware:public_claims_degraded",
+          metadata: { pathname: routePath },
+        });
+      }
+
+      supabaseResponse.headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
+      supabaseResponse.headers.set("Pragma", "no-cache");
+      supabaseResponse.headers.set("Expires", "0");
+      return supabaseResponse;
+    }
+
     let user = null;
     let isTransientAuthOutage = false;
-    const hasSessionCookie = hasSupabaseSessionCookie(request);
 
     try {
       const result = await supabase.auth.getUser();

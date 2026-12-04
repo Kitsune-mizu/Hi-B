@@ -37,6 +37,10 @@ export default async function HomePage() {
   let cartCount = 0;
   let products: any[] = [];
   let catalogNotice: string | null = null;
+  let featuredProductsPromise: Promise<
+    | { data: any[]; error: null }
+    | { data: null; error: unknown }
+  > | null = null;
 
   try {
     const supabase = await createClient();
@@ -102,6 +106,27 @@ export default async function HomePage() {
         }
       }
 
+      featuredProductsPromise = retryIdempotentOperation(
+        async () => {
+          const { data, error } = await supabase
+            .from("products")
+            .select("*")
+            .order("created_at", { ascending: false })
+            .limit(8);
+
+          if (error) throw error;
+          return data || [];
+        },
+        {
+          idempotent: true,
+          maxAttempts: 2,
+          baseDelayMs: 200,
+        },
+      ).then(
+        (data) => ({ data, error: null as null }),
+        (error: unknown) => ({ data: null, error }),
+      );
+
       // Get cart count safely
       try {
         const { count, error: cartError } = await supabase
@@ -123,35 +148,38 @@ export default async function HomePage() {
       }
     }
 
-    // Get featured products (latest 8) with idempotent retry & graceful fallback
-    try {
-      const productResult = await retryIdempotentOperation(
+    if (!featuredProductsPromise) {
+      featuredProductsPromise = retryIdempotentOperation(
         async () => {
-          const res = await supabase
+          const { data, error } = await supabase
             .from("products")
             .select("*")
             .order("created_at", { ascending: false })
             .limit(8);
 
-          if (res.error) {
-            throw res.error;
-          }
-          return res.data || [];
+          if (error) throw error;
+          return data || [];
         },
         {
           idempotent: true,
           maxAttempts: 2,
           baseDelayMs: 200,
         },
+      ).then(
+        (data) => ({ data, error: null as null }),
+        (error: unknown) => ({ data: null, error }),
       );
+    }
 
-      products = productResult;
-    } catch (productsError) {
-      const { classified } = logClassifiedError(productsError, {
+    const featuredResult = await featuredProductsPromise;
+    if (featuredResult.error) {
+      const { classified } = logClassifiedError(featuredResult.error, {
         context: "home-page:featured_products",
       });
       catalogNotice = classified.userMessage;
       products = [];
+    } else {
+      products = featuredResult.data || [];
     }
   } catch (error) {
     if (isNextControlFlowError(error)) {
