@@ -48,20 +48,17 @@ export function SensitiveFieldEditor({
   const [gateUnavailable, setGateUnavailable] = useState(false);
   const [gateLoading, setGateLoading] = useState(true);
 
-  const applyLockoutState = (state: Awaited<ReturnType<typeof getSensitiveEditLockoutState>>) => {
-    setGateUnavailable(Boolean(state.unavailable));
-    setLockedUntil(state.lockedUntil);
-    setAttemptsRemaining(Math.max(0, 3 - state.failedAttempts));
-    setGateLoading(false);
-  };
-
   useEffect(() => {
     let active = true;
 
     const refreshLockout = () => {
       void getSensitiveEditLockoutState()
         .then((state) => {
-          if (active) applyLockoutState(state);
+          if (!active) return;
+          setGateUnavailable(Boolean(state.unavailable));
+          setLockedUntil(state.lockedUntil);
+          setAttemptsRemaining(Math.max(0, 3 - state.failedAttempts));
+          setGateLoading(false);
         })
         .catch(() => {
           if (!active) return;
