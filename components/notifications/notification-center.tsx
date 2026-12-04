@@ -213,7 +213,7 @@ export function NotificationCenter({ roundedTrigger = false }: NotificationCente
               ? cn(
                   "rounded-full",
                   isOpen
-                    ? "bg-slate-200/90 text-slate-950"
+                    ? "bg-slate-200/90 text-slate-950 hover:bg-slate-200/90"
                     : "hover:bg-slate-200/75 active:bg-slate-200"
                 )
               : cn(

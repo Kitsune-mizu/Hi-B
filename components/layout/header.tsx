@@ -531,7 +531,12 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="relative h-10 w-10 rounded-full hover:bg-slate-200/75 active:bg-slate-200 transition-colors"
+                    className={cn(
+                      "relative h-10 w-10 rounded-full transition-colors",
+                      isWishlistActive
+                        ? "hover:bg-transparent"
+                        : "hover:bg-slate-200/75 active:bg-slate-200"
+                    )}
                     title="Wishlist"
                     aria-label="Wishlist"
                   >
@@ -561,7 +566,7 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                   className={cn(
                     "relative h-10 w-10 rounded-full transition-colors",
                     isCartActive
-                      ? "bg-slate-200/90 text-slate-950"
+                      ? "bg-slate-200/90 text-slate-950 hover:bg-slate-200/90"
                       : "hover:bg-slate-200/75 active:bg-slate-200"
                   )}
                   title="Cart"
@@ -593,7 +598,7 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                     className={cn(
                       "hidden lg:flex h-10 w-10 rounded-full transition-colors",
                       isAccountActive || accountMenuOpen
-                        ? "bg-slate-200/90 text-slate-950"
+                        ? "bg-slate-200/90 text-slate-950 hover:bg-slate-200/90"
                         : "hover:bg-slate-200/75"
                     )}
                     title="Account Menu"
