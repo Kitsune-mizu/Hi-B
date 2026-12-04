@@ -517,7 +517,7 @@ export function Header({ cartCount = 0 }: HeaderProps) {
 
           {/* RIGHT SIDEBAR CONTROLS: Notification, Wishlist, Cart, Profile */}
           <div className="flex items-center gap-1 sm:gap-2">
-            {!loading && currentUser && <NotificationCenter />}
+            {!loading && currentUser && <NotificationCenter roundedTrigger />}
 
             {/* Wishlist Icon with Counter Badge */}
             {!loading && currentUser && (

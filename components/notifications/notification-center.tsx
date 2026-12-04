@@ -27,7 +27,11 @@ import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
 
 const SPRING_TACTILE = { type: "spring" as const, stiffness: 420, damping: 28 };
 
-export function NotificationCenter() {
+interface NotificationCenterProps {
+  roundedTrigger?: boolean;
+}
+
+export function NotificationCenter({ roundedTrigger = false }: NotificationCenterProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<string>("customer");
@@ -204,22 +208,36 @@ export function NotificationCenter() {
           size="icon"
           onClick={() => setIsOpen(true)}
           className={cn(
-            "relative h-10 w-10 rounded-none border border-transparent transition-colors",
-            isOpen
-              ? "bg-slate-200/90 border-slate-300 text-slate-950"
-              : "hover:bg-slate-200/75 hover:border-slate-300/80 active:bg-slate-200"
+            "relative h-10 w-10 transition-colors",
+            roundedTrigger
+              ? cn(
+                  "rounded-full",
+                  isOpen
+                    ? "bg-slate-200/90 text-slate-950"
+                    : "hover:bg-slate-200/75 active:bg-slate-200"
+                )
+              : cn(
+                  "rounded-none border border-transparent",
+                  isOpen
+                    ? "bg-slate-200/90 border-slate-300 text-slate-950"
+                    : "hover:bg-slate-200/75 hover:border-slate-300/80 active:bg-slate-200"
+                )
           )}
           title="Notifications"
           aria-label="Open notifications"
         >
-          <Bell className="h-5 w-5 text-slate-800" />
+          <Bell className={cn("h-5 w-5", roundedTrigger ? "text-slate-700" : "text-slate-800")} />
           {headerUnreadCount > 0 && (
             <m.span
               key={headerUnreadCount}
               initial={{ scale: 0.5, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={SPRING_TACTILE}
-              className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center px-1 rounded-none bg-[#E10600] font-mono text-[10px] font-black text-white border border-white shadow-xs"
+              className={
+                roundedTrigger
+                  ? "absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center px-1 rounded-full bg-red-600 text-[10px] font-bold text-white border-2 border-white shadow-sm"
+                  : "absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center px-1 rounded-none bg-[#E10600] font-mono text-[10px] font-black text-white border border-white shadow-xs"
+              }
             >
               {headerUnreadCount > 99 ? "99+" : headerUnreadCount}
             </m.span>
