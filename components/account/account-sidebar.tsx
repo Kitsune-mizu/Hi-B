@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { m, useMotionTemplate, useMotionValue } from "motion/react";
+import { m } from "motion/react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
@@ -12,7 +12,6 @@ import {
   Bell,
   Settings,
 } from "lucide-react";
-import { LogoutButton } from "@/components/auth/logout-button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 
@@ -34,34 +33,14 @@ const menuItems = [
 
 export function AccountSidebar({ user }: AccountSidebarProps) {
   const pathname = usePathname();
-  const mouseX = useMotionValue(-200);
-  const mouseY = useMotionValue(-200);
-  const spotlightBg = useMotionTemplate`radial-gradient(200px circle at ${mouseX}px ${mouseY}px, rgba(255, 230, 0, 0.14), rgba(220, 38, 38, 0.03) 50%, transparent 80%)`;
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    mouseX.set(e.clientX - rect.left);
-    mouseY.set(e.clientY - rect.top);
-  };
 
   return (
     <m.div
       initial={{ opacity: 0, x: -12 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={() => {
-        mouseX.set(-200);
-        mouseY.set(-200);
-      }}
       className="group relative overflow-hidden border border-slate-200/75 shadow-sm rounded-2xl bg-white/95 p-4 select-none"
     >
-      {/* Cursor-Tracking Radial Spotlight */}
-      <m.div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-        style={{ background: spotlightBg }}
-      />
       {/* Subtle Neo-Tokyo Accents */}
       <span
         aria-hidden="true"
@@ -128,47 +107,26 @@ export function AccountSidebar({ user }: AccountSidebarProps) {
               key={item.href}
               href={item.href}
               className={cn(
-                "flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200",
+                "flex items-center justify-between gap-3 px-4 py-3 text-sm font-semibold rounded-2xl transition-all duration-200 active:bg-slate-200",
                 isActive
-                  ? "bg-slate-950 text-white shadow-sm [&_svg]:text-red-500"
-                  : "text-slate-500 hover:bg-slate-50 hover:text-slate-900 [&_svg]:text-slate-400"
+                  ? "bg-slate-200/80 text-slate-950 [&_svg]:text-red-600"
+                  : "text-slate-600 hover:bg-slate-200/75 hover:text-slate-950 [&_svg]:text-slate-400 hover:[&_svg]:text-slate-700"
               )}
             >
-              <div className="flex items-center gap-2.5">
+              <span className="flex items-center gap-3">
                 <item.icon className="h-4 w-4 shrink-0 transition-colors" />
                 <span>{item.label}</span>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <span
-                  className={cn(
-                    "text-[9px] font-medium normal-case",
-                    isActive ? "text-slate-400" : "text-slate-300"
-                  )}
-                >
+                <span className="text-[10px] font-medium text-slate-400">
                   {item.jp}
                 </span>
-                {isActive && (
-                  <m.span
-                    layoutId="accountSidebarActiveDot"
-                    className="h-1.5 w-1.5 rounded-full bg-[#FFE600] shadow-xs shrink-0"
-                  />
-                )}
-              </div>
+              </span>
+              {isActive && (
+                <span className="h-1.5 w-1.5 rounded-full bg-[#FFE600] ring-1 ring-slate-900/25 shrink-0" />
+              )}
             </Link>
           );
         })}
 
-        <Separator className="my-3 bg-slate-100" />
-
-        {/* Action Logout Container */}
-        <div className="px-1 pt-0.5">
-          <LogoutButton
-            variant="ghost"
-            size="default"
-            className="w-full h-10 justify-start px-3 rounded-xl text-xs font-bold uppercase tracking-wider text-red-600 hover:bg-red-50 hover:text-red-600 transition-colors"
-          />
-        </div>
       </nav>
     </m.div>
   );
