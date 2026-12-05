@@ -72,7 +72,35 @@ export default async function HomePage() {
       });
     }
 
-    // Redirect admin ke dashboard
+    // Route decisions use the database profile as the only role authority.
+    if (authUser) {
+      let trustedRole: string | null = null;
+
+      try {
+        const { data: userProfile, error: profileError } = await supabase
+          .from("users")
+          .select("role")
+          .eq("id", authUser.id)
+          .maybeSingle();
+
+        if (profileError) {
+          logClassifiedError(profileError, {
+            context: "home-page:profile_role",
+          });
+        } else {
+          trustedRole = userProfile?.role ?? null;
+        }
+      } catch (profileException) {
+        logClassifiedError(profileException, {
+          context: "home-page:profile_role_exception",
+        });
+      }
+
+      if (trustedRole === "admin") {
+        redirect("/admin/dashboard");
+      }
+
+
     if (authUser) {
       const metadataRole =
         authUser.app_metadata?.role || authUser.user_metadata?.role;
