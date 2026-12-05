@@ -1535,7 +1535,7 @@ declare
   v_ttl_minutes integer := greatest(1, least(coalesce(p_ttl_minutes, 65), 120));
 begin
   if p_user_id is null or p_phone_number is null
-    or p_phone_number !~ '^\\+?[1-9][0-9]{6,14}$'
+    or p_phone_number !~ '^\+?[1-9][0-9]{6,14}$'
   then
     raise exception 'INVALID_PHONE_RESERVATION';
   end if;
