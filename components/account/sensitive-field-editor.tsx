@@ -12,10 +12,11 @@ import {
   getSensitiveEditLockoutState,
   updateSensitiveProfileField,
   verifySensitiveEditPassword,
+  verifySensitivePhoneChange,
 } from "@/app/actions/profile-settings";
 
 type SensitiveField = "email" | "phone";
-type Stage = "view" | "password" | "edit";
+type Stage = "view" | "password" | "edit" | "verify-phone";
 
 interface SensitiveFieldEditorProps {
   field: SensitiveField;
@@ -41,6 +42,7 @@ export function SensitiveFieldEditor({
   const [stage, setStage] = useState<Stage>("view");
   const [currentValue, setCurrentValue] = useState(value);
   const [nextValue, setNextValue] = useState("");
+  const [otp, setOtp] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [lockedUntil, setLockedUntil] = useState<string | null>(null);
@@ -106,6 +108,7 @@ export function SensitiveFieldEditor({
     setStage("view");
     setPassword("");
     setNextValue("");
+    setOtp("");
   };
 
   const handleVerify = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -140,6 +143,29 @@ export function SensitiveFieldEditor({
     }
   };
 
+  const handleVerifyPhone = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (field !== "phone" || busy) return;
+    setBusy(true);
+
+    try {
+      const result = await verifySensitivePhoneChange(nextValue, otp);
+      if (!result.success) {
+        toast.error(result.error || "Phone verification failed.");
+        return;
+      }
+
+      setCurrentValue(nextValue.trim());
+      resetEditor();
+      router.refresh();
+      toast.success("Phone number verified and updated.");
+    } catch {
+      toast.error("Could not verify this phone number.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleSave = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBusy(true);
@@ -148,6 +174,19 @@ export function SensitiveFieldEditor({
       const result = await updateSensitiveProfileField(field, nextValue);
       if (result.error) {
         toast.error(result.error);
+        return;
+      }
+
+      if (result.pendingVerification && field === "email") {
+        resetEditor();
+        toast.success("A confirmation link was sent to the new email address. Your current email stays active until verification is complete.");
+        return;
+      }
+
+      if (result.pendingVerification && field === "phone") {
+        setOtp("");
+        setStage("verify-phone");
+        toast.success("A six-digit verification code was sent to your new phone number.");
         return;
       }
 
@@ -317,6 +356,52 @@ export function SensitiveFieldEditor({
               className="h-10 w-full rounded-full bg-slate-950 px-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-slate-800 hover:text-white sm:h-9 sm:w-auto"
             >
               {busy ? "Saving..." : "Save Changes"}
+            </Button>
+          </div>
+        </form>
+      )}
+
+      {stage === "verify-phone" && field === "phone" && (
+        <form onSubmit={handleVerifyPhone} className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+          <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-900">
+            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+            Verify New Phone Number
+          </div>
+          <p className="text-xs leading-relaxed text-slate-500">
+            Enter the six-digit code sent by SMS to {nextValue}. Your account phone number will not change until this code is verified.
+          </p>
+          <div className="space-y-2">
+            <Label htmlFor="phone-change-otp" className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+              SMS Verification Code
+            </Label>
+            <Input
+              id="phone-change-otp"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={otp}
+              onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}
+              maxLength={6}
+              required
+              className="h-11 rounded-xl border-slate-200 font-mono tracking-[0.35em] focus-visible:ring-slate-950"
+            />
+          </div>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={resetEditor}
+              disabled={busy}
+              className="h-10 w-full rounded-full border-slate-200 bg-white px-4 text-xs font-bold uppercase tracking-wider text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-950 sm:h-9 sm:w-auto"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={busy || otp.length !== 6}
+              className="h-10 w-full rounded-full bg-slate-950 px-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-slate-800 hover:text-white sm:h-9 sm:w-auto"
+            >
+              {busy ? "Verifying..." : "Verify Phone"}
             </Button>
           </div>
         </form>
