@@ -36,16 +36,17 @@ function recoveryRedirect(origin: string, userId: string, returnTo: string) {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax" as const,
-    path: "/auth",
     maxAge: RECOVERY_TTL_SECONDS,
   };
 
-  response.cookies.set(
-    RECOVERY_COOKIE,
-    createRecoveryCookieValue(userId),
-    cookieOptions,
-  );
-  response.cookies.set(RECOVERY_RETURN_TO_COOKIE, returnTo, cookieOptions);
+  response.cookies.set(RECOVERY_COOKIE, createRecoveryCookieValue(userId), {
+    ...cookieOptions,
+    path: "/",
+  });
+  response.cookies.set(RECOVERY_RETURN_TO_COOKIE, returnTo, {
+    ...cookieOptions,
+    path: "/auth",
+  });
   return response;
 }
 
@@ -279,7 +280,16 @@ export async function GET(request: Request) {
       verificationMethod: "code",
     });
 
-    return NextResponse.redirect(new URL("/auth/login?verified=true", origin));
+    const loginUrl = new URL("/auth/login", origin);
+    loginUrl.searchParams.set("verified", "true");
+    const verificationReturnTo = getSafeRedirectPath(
+      searchParams.get("returnTo"),
+      "/",
+    );
+    if (verificationReturnTo !== "/") {
+      loginUrl.searchParams.set("redirect", verificationReturnTo);
+    }
+    return NextResponse.redirect(loginUrl);
   }
 
   return buildVerifyErrorRedirect(
