@@ -28,6 +28,28 @@ Migration historis dapat berisi definisi tabel yang kemudian dihapus oleh migrat
 
 `20261128002422_remove_unused_database_tables.sql` menghapus tabel yang tidak dipakai oleh runtime aplikasi: `categories`, `coupons`, `coupon_usage`, `shipping_methods`, `user_sessions`, `verification_logs`, dan `audit_logs`. Migration ini tidak memakai `CASCADE`.
 
+## Migration akun dan keamanan (5 Desember 2026)
+
+Migration tambahan berikut sudah diterapkan pada project Supabase Hikaru. Pertahankan setiap file dengan prefix versi yang sama seperti `supabase migration list --remote`.
+
+| Versi | Migration | Perubahan |
+|---|---|---|
+| `20261205045300` | `atomic_profile_addresses` | Unique partial index untuk satu alamat utama per pengguna serta RPC simpan/pilih/hapus alamat yang memakai advisory lock. |
+| `20261205045304` | `atomic_security_attempts` | RPC pencatatan percobaan password dan lockout yang atomik; hanya `service_role` yang dapat menjalankannya. |
+| `20261205050441` | `sync_legacy_address_atomically` | Mirror alamat utama ke kolom kompatibilitas `users` dalam transaksi yang sama. |
+| `20261205050513` | `sync_legacy_address_atomically` | Definisi ulang idempotent untuk menyamakan helper mirror dengan baseline. |
+| `20261205050604` | `normalize_legacy_address_mirror` | Menormalkan helper mirror agar pemformatan alamat konsisten saat rebuild. |
+
+Dua versi `sync_legacy_address_atomically` dipertahankan karena keduanya tercatat sebagai versi migration tersendiri di database. Jangan menghapus salah satunya.
+
+### Konfigurasi Auth yang masih diperlukan
+
+- **Leaked Password Protection:** aktifkan pemeriksaan kata sandi bocor di pengaturan Auth pada Supabase Dashboard. Sampai diaktifkan, linter keamanan masih menampilkan peringatan.
+- **Perubahan nomor telepon:** secara default dinonaktifkan. Jangan set `HIBI_PHONE_CHANGE_ENABLED=true` sebelum Phone confirmations aktif, penyedia SMS terkonfigurasi, dan alur `phone_change` OTP berhasil diuji pada akun QA. Tanpa konfigurasi itu, perubahan nomor ditolak oleh server.
+- **Callback email:** daftarkan origin produksi pada Supabase Auth Redirect URLs dan pastikan `NEXT_PUBLIC_SITE_URL` mengarah ke origin produksi yang benar.
+
+Migration di atas tidak memindahkan atau menghapus data alamat pengguna. Helper mirror tidak mengubah `users.phone`; nomor kontak akun tetap terpisah dari nomor penerima paket.
+
 ## Seed development
 
 `seed.sql` dikonfigurasi melalui `[db.seed]` di `config.toml` dan hanya boleh digunakan pada database lokal/disposable. Isinya fixture produk; jangan jalankan terhadap Production.
