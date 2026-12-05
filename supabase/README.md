@@ -39,13 +39,14 @@ Migration tambahan berikut sudah diterapkan pada project Supabase Hikaru. Pertah
 | `20261205050441` | `sync_legacy_address_atomically` | Mirror alamat utama ke kolom kompatibilitas `users` dalam transaksi yang sama. |
 | `20261205050513` | `sync_legacy_address_atomically` | Definisi ulang idempotent untuk menyamakan helper mirror dengan baseline. |
 | `20261205050604` | `normalize_legacy_address_mirror` | Menormalkan helper mirror agar pemformatan alamat konsisten saat rebuild. |
+| `20261205051130` | `private_phone_change_reservations` | Reservasi target nomor OTP di schema privat; hanya `service_role` yang dapat membuat/melepas reservasi. |
 
 Dua versi `sync_legacy_address_atomically` dipertahankan karena keduanya tercatat sebagai versi migration tersendiri di database. Jangan menghapus salah satunya.
 
 ### Konfigurasi Auth yang masih diperlukan
 
 - **Leaked Password Protection:** aktifkan pemeriksaan kata sandi bocor di pengaturan Auth pada Supabase Dashboard. Sampai diaktifkan, linter keamanan masih menampilkan peringatan.
-- **Perubahan nomor telepon:** secara default dinonaktifkan. Jangan set `HIBI_PHONE_CHANGE_ENABLED=true` sebelum Phone confirmations aktif, penyedia SMS terkonfigurasi, dan alur `phone_change` OTP berhasil diuji pada akun QA. Tanpa konfigurasi itu, perubahan nomor ditolak oleh server.
+- **Perubahan nomor telepon:** secara default dinonaktifkan. Jangan set `HIBI_PHONE_CHANGE_ENABLED=true` sebelum Phone confirmations aktif, penyedia SMS terkonfigurasi, dan alur `phone_change` OTP berhasil diuji pada akun QA. Tanpa konfigurasi itu, perubahan nomor ditolak oleh server. Saat diaktifkan, nomor tujuan direservasi secara privat selama 65 menit agar satu nomor tidak menunggu OTP untuk beberapa akun sekaligus; reservasi otomatis kedaluwarsa atau dilepas setelah verifikasi.
 - **Callback email:** daftarkan origin produksi pada Supabase Auth Redirect URLs dan pastikan `NEXT_PUBLIC_SITE_URL` mengarah ke origin produksi yang benar.
 
 Migration di atas tidak memindahkan atau menghapus data alamat pengguna. Helper mirror tidak mengubah `users.phone`; nomor kontak akun tetap terpisah dari nomor penerima paket.
