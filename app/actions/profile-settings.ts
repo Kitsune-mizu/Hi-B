@@ -570,5 +570,6 @@ export async function verifySensitivePhoneChange(
   revalidatePath("/account");
   revalidatePath("/account/profile");
   revalidatePath("/account/settings");
+  revalidatePath("/checkout");
   return { success: true };
 }
