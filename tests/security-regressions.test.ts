@@ -17,10 +17,7 @@ test("signup cannot invoke email-based account deletion", async () => {
 test("admin layout requires the database profile role", async () => {
   const adminLayout = await source("../app/admin/layout.tsx");
 
-  assert.match(
-    adminLayout,
-    /\.from\("users"\)\s*\.select\("role"\)\s*\.eq\("id", user\.id\)\s*\.maybeSingle\(\)/,
-  );
+  assert.match(adminLayout, /getTrustedUserRole\(supabase, user\.id\)/);
   assert.doesNotMatch(adminLayout, /(?:app|user)_metadata\??\.role/);
 });
 
@@ -134,6 +131,6 @@ test("client auth context does not trust user-editable role metadata", async () 
 
 test("logout routing resolves the admin role from the database profile", async () => {
   const logoutRoute = await source("../app/auth/logout/route.ts");
-  assert.match(logoutRoute, /\.from\("users"\)[\s\S]*?\.select\("role"\)/);
+  assert.match(logoutRoute, /getTrustedUserRole\(supabase, user\.id\)/);
   assert.doesNotMatch(logoutRoute, /user_metadata\??\.role/);
 });
