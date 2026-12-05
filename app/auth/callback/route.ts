@@ -219,7 +219,16 @@ export async function GET(request: Request) {
       verificationMethod: "token_hash",
     });
 
-    return NextResponse.redirect(new URL("/auth/login?verified=true", origin));
+    const loginUrl = new URL("/auth/login", origin);
+    loginUrl.searchParams.set("verified", "true");
+    const verificationReturnTo = getSafeRedirectPath(
+      searchParams.get("returnTo"),
+      "/",
+    );
+    if (verificationReturnTo !== "/") {
+      loginUrl.searchParams.set("redirect", verificationReturnTo);
+    }
+    return NextResponse.redirect(loginUrl);
   }
 
   if (code) {
