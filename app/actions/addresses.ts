@@ -70,9 +70,6 @@ async function syncPrimaryAddress(supabase: SupabaseClient, userId: string) {
       subdistrict: primary?.subdistrict || null,
       street: primary?.street || null,
       postal_code: primary?.postalCode || null,
-      ...(primary?.recipientPhone
-        ? { phone: primary.recipientPhone }
-        : {}),
     })
     .eq("id", userId);
 
@@ -149,44 +146,18 @@ export async function saveAddressAction(input: AddressInput) {
     return { error: "Address not found or access denied." };
   }
 
-  const isDefault =
-    address.isDefault ||
-    Boolean(existing?.is_primary) ||
-    !(rows || []).some((row) => row.is_primary);
+  const { data: savedAddressId, error: saveError } = await supabase.rpc(
+    "save_profile_address",
+    {
+      p_address_id: existing?.id ?? null,
+      p_entry_value: addressToStoredValue(address),
+      p_label: address.label,
+      p_is_primary: address.isDefault || Boolean(existing?.is_primary),
+    },
+  );
 
-  if (isDefault) {
-    const { error: clearError } = await supabase
-      .from("user_profile_entries")
-      .update({ is_primary: false })
-      .eq("user_id", user.id)
-      .eq("entry_type", "address");
-    if (clearError) return { error: "Could not update the default address." };
-  }
-
-  const payload = {
-    entry_value: addressToStoredValue({ ...address, isDefault }),
-    label: address.label,
-    is_primary: isDefault,
-  };
-
-  if (existing) {
-    const { data, error } = await supabase
-      .from("user_profile_entries")
-      .update(payload)
-      .eq("id", existing.id)
-      .eq("user_id", user.id)
-      .eq("entry_type", "address")
-      .select("id")
-      .maybeSingle();
-
-    if (error || !data) return { error: "Could not update this address." };
-  } else {
-    const { error } = await supabase.from("user_profile_entries").insert({
-      user_id: user.id,
-      entry_type: "address",
-      ...payload,
-    });
-    if (error) return { error: "Could not save this address." };
+  if (saveError || !savedAddressId) {
+    return { error: "Could not save this address." };
   }
 
   const syncError = await syncPrimaryAddress(supabase, user.id);
@@ -209,31 +180,11 @@ export async function setDefaultAddressAction(addressId: string) {
   }
 
   const { supabase, user } = auth;
-  const { data: target, error: targetError } = await supabase
-    .from("user_profile_entries")
-    .select("id")
-    .eq("id", addressId)
-    .eq("user_id", user.id)
-    .eq("entry_type", "address")
-    .maybeSingle();
+  const { error } = await supabase.rpc("set_primary_profile_address", {
+    p_address_id: addressId,
+  });
 
-  if (targetError || !target) return { error: "Address not found or access denied." };
-
-  const { error: clearError } = await supabase
-    .from("user_profile_entries")
-    .update({ is_primary: false })
-    .eq("user_id", user.id)
-    .eq("entry_type", "address");
-  if (clearError) return { error: "Could not update the default address." };
-
-  const { error: setError } = await supabase
-    .from("user_profile_entries")
-    .update({ is_primary: true })
-    .eq("id", target.id)
-    .eq("user_id", user.id)
-    .eq("entry_type", "address");
-
-  if (setError) return { error: "Could not set the default address." };
+  if (error) return { error: "Could not set the default address." };
 
   const syncError = await syncPrimaryAddress(supabase, user.id);
   if (syncError) return { error: "Default changed, but checkout synchronization failed." };
@@ -278,39 +229,11 @@ export async function deleteAddressAction(addressId: string) {
 
     if (error) return { error: "Could not delete this address." };
   } else {
-    const { data: target, error: targetError } = await supabase
-      .from("user_profile_entries")
-      .select("id, is_primary")
-      .eq("id", addressId)
-      .eq("user_id", user.id)
-      .eq("entry_type", "address")
-      .maybeSingle();
+    const { error } = await supabase.rpc("delete_profile_address", {
+      p_address_id: addressId,
+    });
 
-    if (targetError || !target) return { error: "Address not found or access denied." };
-
-    const { error: deleteError } = await supabase
-      .from("user_profile_entries")
-      .delete()
-      .eq("id", target.id)
-      .eq("user_id", user.id)
-      .eq("entry_type", "address");
-
-    if (deleteError) return { error: "Could not delete this address." };
-
-    const { data: remaining, error: remainingError } = await getAddressRows(supabase, user.id);
-    if (remainingError) return { error: "Address deleted, but the remaining list could not be loaded." };
-
-    if (remaining?.length && !remaining.some((row) => row.is_primary)) {
-      const nextDefault = remaining[0];
-      const { error: defaultError } = await supabase
-        .from("user_profile_entries")
-        .update({ is_primary: true })
-        .eq("id", nextDefault.id)
-        .eq("user_id", user.id)
-        .eq("entry_type", "address");
-
-      if (defaultError) return { error: "Address deleted, but a new default could not be selected." };
-    }
+    if (error) return { error: "Could not delete this address." };
   }
 
   const syncError = await syncPrimaryAddress(supabase, user.id);
