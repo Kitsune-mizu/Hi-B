@@ -5,7 +5,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
 import {
   addressToStoredValue,
-  formatAddress,
   getLegacyAddress,
   parseAddressEntry,
   type AddressRecord,
