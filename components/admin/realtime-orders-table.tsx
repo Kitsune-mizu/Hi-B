@@ -26,7 +26,7 @@ import {
   Search,
 } from "lucide-react";
 import { useRealtimeOrders } from "@/lib/hooks/use-realtime";
-import type { OrderStatus } from "@/lib/constants/order-status";
+import type { OrderStatus } from "@/lib/constants";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
