@@ -63,6 +63,7 @@ export function NotificationCenter({
   if (!supabaseRef.current) {
     supabaseRef.current = createClient();
   }
+  const supabase = supabaseRef.current ?? createClient();
 
   useEffect(() => {
     let mounted = true;
@@ -71,14 +72,14 @@ export function NotificationCenter({
       try {
         const {
           data: { user },
-        } = await supabaseRef.current.auth.getUser();
+        } = await supabase.auth.getUser();
 
         if (!mounted) return;
 
         setUserId(user?.id ?? null);
 
         if (user?.id) {
-          const { data: profile, error: profileError } = await supabaseRef.current
+          const { data: profile, error: profileError } = await supabase
             .from("users")
             .select("role")
             .eq("id", user.id)
