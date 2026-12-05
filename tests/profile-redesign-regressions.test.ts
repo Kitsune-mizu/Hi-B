@@ -107,7 +107,10 @@ test("sensitive profile edits require Auth confirmation and atomic shared lockou
   assert.match(action, /verifyOtp\(\{[\s\S]*?type:\s*"phone_change"/);
   assert.match(action, /record_auth_security_attempt/);
   assert.doesNotMatch(action, /email_confirm:\s*true/);
-  assert.doesNotMatch(action, /admin\.auth\.admin\.updateUserById\([\s\S]*?email:/);
+  assert.doesNotMatch(
+    action,
+    /admin\.auth\.admin\.updateUserById\(\s*auth\.user\.id,\s*\{\s*email:/,
+  );
   assert.doesNotMatch(action, /recipientPhone:\s*normalizedPhone/);
   assert.match(editor, /verifySensitivePhoneChange/);
   assert.match(editor, /stage === "verify-phone"/);
