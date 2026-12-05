@@ -30,10 +30,27 @@ export default async function ProductsPage({
     data: { user: authUser },
   } = await supabase.auth.getUser();
 
-  // Redirect admin ke dashboard
+  // Use the database profile, not user-editable Auth metadata, for role decisions.
   if (authUser) {
-    const metadataRole = authUser.app_metadata?.role || authUser.user_metadata?.role;
-    if (metadataRole === "admin") {
+    let trustedRole: string | null = null;
+
+    try {
+      const { data: profile, error: profileError } = await supabase
+        .from("users")
+        .select("role")
+        .eq("id", authUser.id)
+        .maybeSingle();
+
+      if (profileError) {
+        console.error("[Products] Failed to resolve user role:", profileError);
+      } else {
+        trustedRole = profile?.role ?? null;
+      }
+    } catch (profileError) {
+      console.error("[Products] Role lookup unavailable:", profileError);
+    }
+
+    if (trustedRole === "admin") {
       redirect("/admin/dashboard");
     }
   }
