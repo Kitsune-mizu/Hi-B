@@ -112,7 +112,8 @@ test("order statuses have one canonical definition", async () => {
 
 test("CSP image sources are restricted to verified assets", async () => {
   const csp = await source("../lib/security/csp.ts");
-  assert.doesNotMatch(csp, /img-src ["']?[^\n]*https:/);
+  assert.equal(csp.includes('"https:"'), false);
+  assert.equal(csp.includes('hostname: "**"'), false);
   assert.ok(csp.includes("https://dxuwadqgnajqddmwmoaz.supabase.co"));
   assert.ok(csp.includes("https://image.made-in-china.com"));
   assert.ok(csp.includes("https://encrypted-tbn0.gstatic.com"));
