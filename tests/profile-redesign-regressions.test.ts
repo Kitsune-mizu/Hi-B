@@ -249,8 +249,8 @@ test("auth redirects preserve the protected URL and password recovery supports P
 });
 
 test("address primary selection and security attempts are enforced transactionally in the database", async () => {
-  const migration = await source("../supabase/migrations/20261205120000_atomic_profile_addresses.sql");
-  const securityMigration = await source("../supabase/migrations/20261205120100_atomic_security_attempts.sql");
+  const migration = await source("../supabase/migrations/20261205045300_atomic_profile_addresses.sql");
+  const securityMigration = await source("../supabase/migrations/20261205045304_atomic_security_attempts.sql");
   const baseline = await source("../script/database/01_schema_indexes.sql");
   const functions = await source("../script/database/02_functions_triggers.sql");
 
