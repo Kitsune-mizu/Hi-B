@@ -11,19 +11,18 @@ async function handleLogout(request: Request) {
 
     if (session.ok) {
       const { supabase, user } = session;
-      let userRole =
-        (user.app_metadata?.role as string | undefined) ||
-        (user.user_metadata?.role as string | undefined);
+      // Role comes only from the protected profile table, never user_metadata.
+      const { data: dbProfile, error: profileError } = await supabase
+        .from("users")
+        .select("role")
+        .eq("id", user.id)
+        .maybeSingle();
 
-      if (!userRole) {
-        const { data: dbProfile } = await supabase
-          .from("users")
-          .select("role")
-          .eq("id", user.id)
-          .single();
-
-        userRole = dbProfile?.role || USER_ROLES.CUSTOMER;
+      if (profileError) {
+        console.error("[Logout] Failed to resolve trusted user role:", profileError);
       }
+
+      const userRole = dbProfile?.role || USER_ROLES.CUSTOMER;
 
       if (userRole === USER_ROLES.ADMIN) {
         redirectUrl = `${origin}/panel/login`;
