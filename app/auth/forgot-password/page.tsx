@@ -312,10 +312,10 @@ function ForgotPasswordForm() {
                 <p className="text-sm text-neutral-500">
                   You&apos;re already signed in.{" "}
                   <Link
-                    href="/account/settings"
+                    href={returnTo}
                     className="text-[#E10600] font-medium hover:underline"
                   >
-                    Return to Settings
+                    Return to Account
                   </Link>
                 </p>
               ) : (
