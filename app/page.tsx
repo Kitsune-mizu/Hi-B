@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getTrustedUserRole } from "@/lib/supabase/user-role";
 import { redirect } from "next/navigation";
 import { WifiOff } from "lucide-react";
 import { Header } from "@/components/layout/header";
@@ -72,19 +73,7 @@ export default async function HomePage() {
       let trustedRole: string | null = null;
 
       try {
-        const { data: userProfile, error: profileError } = await supabase
-          .from("users")
-          .select("role")
-          .eq("id", authUser.id)
-          .maybeSingle();
-
-        if (profileError) {
-          logClassifiedError(profileError, {
-            context: "home-page:profile_role",
-          });
-        } else {
-          trustedRole = userProfile?.role ?? null;
-        }
+        trustedRole = await getTrustedUserRole(supabase, authUser.id);
       } catch (profileException) {
         logClassifiedError(profileException, {
           context: "home-page:profile_role_exception",
