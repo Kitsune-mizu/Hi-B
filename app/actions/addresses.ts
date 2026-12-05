@@ -91,12 +91,11 @@ async function preserveLegacyAddress(supabase: SupabaseClient, userId: string) {
   const legacy = getLegacyAddress(profile);
   if (!legacy) return null;
 
-  const { error } = await supabase.from("user_profile_entries").insert({
-    user_id: userId,
-    entry_type: "address",
-    entry_value: addressToStoredValue(legacy),
-    label: legacy.label,
-    is_primary: true,
+  const { error } = await supabase.rpc("save_profile_address", {
+    p_address_id: null,
+    p_entry_value: addressToStoredValue(legacy),
+    p_label: legacy.label,
+    p_is_primary: true,
   });
 
   return error;
