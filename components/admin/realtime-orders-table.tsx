@@ -85,6 +85,18 @@ const statusJapanese: Record<OrderStatus, string> = {
   canceled_request: "\u30ad\u30e3\u30f3\u30bb\u30eb\u8981\u6c42",
 };
 
+function getOrderStatusColor(status: unknown): string {
+  return typeof status === "string" && status in statusColors
+    ? statusColors[status as OrderStatus]
+    : "";
+}
+
+function getOrderStatusJapanese(status: unknown): string {
+  return typeof status === "string" && status in statusJapanese
+    ? statusJapanese[status as OrderStatus]
+    : "";
+}
+
 const cancelShortcuts = [
   "Item out of stock.",
   "Payment issue detected.",
@@ -375,13 +387,13 @@ export function RealtimeOrdersTable() {
           return (
             <Badge
               className={`font-mono text-[9px] font-black uppercase tracking-wider rounded-none px-2 py-0.5 border shadow-none select-none inline-flex items-center ${
-                statusColors[order.status] || ""
+                getOrderStatusColor(order.status)
               }`}
               variant="outline"
             >
               <span>{order.status.replace("_", " ")}</span>
               <span className="ml-1.5 opacity-70 font-sans font-bold normal-case border-l pl-1.5 border-current">
-                {statusJapanese[order.status]}
+                {getOrderStatusJapanese(order.status)}
               </span>
             </Badge>
           );
@@ -1091,7 +1103,7 @@ export function RealtimeOrdersTable() {
                         </div>
                         <Badge
                           variant="outline"
-                          className={`font-mono text-[9px] font-black uppercase tracking-wider rounded-none px-2 py-0.5 shadow-none select-none no-print ${statusColors[detailOrder.status]}`}
+                          className={`font-mono text-[9px] font-black uppercase tracking-wider rounded-none px-2 py-0.5 shadow-none select-none no-print ${getOrderStatusColor(detailOrder.status)}`}
                         >
                           {detailOrder.status.replace("_", " ")}
                         </Badge>
