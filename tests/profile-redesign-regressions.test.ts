@@ -91,19 +91,28 @@ test("profile page uses separate full name, display name, email, and phone contr
   assert.match(editor, /updateSensitiveProfileField/);
 });
 
-test("sensitive profile edits use password-only confirmation and persistent shared lockout", async () => {
+test("sensitive profile edits require Auth confirmation and atomic shared lockout", async () => {
   const action = await source("../app/actions/profile-settings.ts");
+  const editor = await source("../components/account/sensitive-field-editor.tsx");
+  const callback = await source("../app/auth/callback/route.ts");
+  const databaseTypes = await source("../lib/database-types.ts");
 
   assert.match(action, /signInWithPassword/);
   assert.match(action, /persistSession:\s*false/);
   assert.match(action, /MAX_PASSWORD_ATTEMPTS\s*=\s*3/);
   assert.match(action, /LOCKOUT_MINUTES\s*=\s*30/);
-  assert.match(action, /profile_sensitive_password_failed/);
-  assert.match(action, /profile_sensitive_password_lockout/);
   assert.match(action, /hibi_profile_sensitive_gate/);
-  assert.match(action, /email_confirm:\s*true/);
-  assert.match(action, /admin\.auth\.admin\.updateUserById/);
-  assert.doesNotMatch(action, /verifyOtp|resend\(|emailRedirectTo/);
+  assert.match(action, /auth\.supabase\.auth\.updateUser\(/);
+  assert.match(action, /emailRedirectTo/);
+  assert.match(action, /verifyOtp\(\{[\s\S]*?type:\s*"phone_change"/);
+  assert.match(action, /record_auth_security_attempt/);
+  assert.doesNotMatch(action, /email_confirm:\s*true/);
+  assert.doesNotMatch(action, /admin\.auth\.admin\.updateUserById\([\s\S]*?email:/);
+  assert.doesNotMatch(action, /recipientPhone:\s*normalizedPhone/);
+  assert.match(editor, /verifySensitivePhoneChange/);
+  assert.match(editor, /stage === "verify-phone"/);
+  assert.match(callback, /type === "email_change"/);
+  assert.match(databaseTypes, /record_auth_security_attempt/);
   assert.doesNotMatch(action, /console\.(?:log|error)\([^)]*password/i);
 });
 
@@ -118,16 +127,20 @@ test("address actions scope reads and mutations to the authenticated owner", asy
   assert.match(action, /syncPrimaryAddress/);
 });
 
-test("primary address synchronizes legacy profile fields without changing checkout code", async () => {
+test("primary address synchronization keeps contact phone separate and checkout can select an address", async () => {
   const action = await source("../app/actions/addresses.ts");
   const checkout = await source("../components/checkout/checkout-form.tsx");
 
   assert.match(action, /\.from\("users"\)\s*\.update\(/);
   assert.match(action, /postal_code:\s*primary\?\.postalCode/);
-  assert.match(checkout, /const profileName = user\?\.name/);
-  assert.match(checkout, /const profilePhone = user\?\.phone/);
-  assert.match(checkout, /const profileAddress = getMultiLineAddress\(\)/);
-  assert.match(checkout, /shippingAddress:/);
+  assert.doesNotMatch(action, /recipientPhone\s*\?\s*\{\s*phone:/);
+  assert.match(action, /rpc\(\s*"save_profile_address"/);
+  assert.match(action, /rpc\("set_primary_profile_address"/);
+  assert.match(action, /rpc\("delete_profile_address"/);
+  assert.match(checkout, /selectedAddressId/);
+  assert.match(checkout, /setSelectedAddressId/);
+  assert.match(checkout, /selectedAddress\?\.recipientName/);
+  assert.match(checkout, /selectedAddress\?\.recipientPhone/);
   assert.match(checkout, /flatAddressForDB/);
 });
 
@@ -216,4 +229,61 @@ test("buttons use rounded-full and high-contrast hover states with single Lenis 
   assert.match(buttonUi, /hover:text-slate-950/);
   assert.equal((globalsCss.match(/lenis\/dist\/lenis\.css/g) || []).length, 1);
   assert.match(rootProvider, /SmoothScrollProvider/);
+});
+
+test("auth redirects preserve the protected URL and password recovery supports PKCE", async () => {
+  const middleware = await source("../lib/supabase/middleware.ts");
+  const callback = await source("../app/auth/callback/route.ts");
+  const forgot = await source("../app/auth/forgot-password/page.tsx");
+  const reset = await source("../app/auth/reset-password/page.tsx");
+  const actions = await source("../app/actions/auth-actions.ts");
+
+  assert.match(middleware, /request\.nextUrl\.pathname\}\$\{request\.nextUrl\.search\}/);
+  assert.match(callback, /exchangeCodeForSession\(code\)/);
+  assert.match(callback, /if \(next === "\/auth\/reset-password"\)[\s\S]*?recoveryRedirect/);
+  assert.doesNotMatch(callback, /if \(next === "\/auth\/reset-password"\)[\s\S]*?signOut/);
+  assert.match(callback, /RECOVERY_RETURN_TO_COOKIE/);
+  assert.match(forgot, /callbackUrl\.searchParams\.set\("returnTo", returnTo\)/);
+  assert.match(reset, /result\.returnTo/);
+  assert.match(actions, /RECOVERY_RETURN_TO_COOKIE/);
+});
+
+test("address primary selection and security attempts are enforced transactionally in the database", async () => {
+  const migration = await source("../supabase/migrations/20261205120000_atomic_profile_addresses.sql");
+  const securityMigration = await source("../supabase/migrations/20261205120100_atomic_security_attempts.sql");
+  const baseline = await source("../script/database/01_schema_indexes.sql");
+  const functions = await source("../script/database/02_functions_triggers.sql");
+
+  assert.match(migration, /user_profile_entries_one_primary_address/);
+  assert.match(migration, /pg_advisory_xact_lock/);
+  assert.match(migration, /create or replace function public\.save_profile_address/);
+  assert.match(migration, /create or replace function public\.set_primary_profile_address/);
+  assert.match(migration, /create or replace function public\.delete_profile_address/);
+  assert.match(migration, /grant execute on function public\.save_profile_address[\s\S]*?to authenticated/i);
+  assert.match(baseline, /user_profile_entries_one_primary_address/);
+  assert.match(functions, /create or replace function public\.save_profile_address/);
+  assert.match(securityMigration, /create or replace function public\.record_auth_security_attempt/);
+  assert.match(securityMigration, /pg_advisory_xact_lock/);
+  assert.match(securityMigration, /revoke all on function public\.record_auth_security_attempt[\s\S]*?from public, anon, authenticated/i);
+  assert.match(securityMigration, /grant execute on function public\.record_auth_security_attempt[\s\S]*?to service_role/i);
+});
+
+test("notification preferences use one upsert and account deletion lockout fails closed", async () => {
+  const action = await source("../app/actions/account-settings.ts");
+
+  assert.match(action, /\.upsert\([\s\S]*?onConflict:\s*"user_id"/);
+  assert.match(action, /record_auth_security_attempt/);
+  assert.match(action, /if \(!admin\) \{[\s\S]*?Account security service is temporarily unavailable/);
+  assert.doesNotMatch(action, /async function checkDeleteRateLock\([\s\S]*?\.from\("auth_logs"\)[\s\S]*?\.insert/);
+});
+
+test("checkout cancel and email-change UI avoid browser-history assumptions and require confirmation", async () => {
+  const productEditor = await source("../components/admin/product-edit-form.tsx");
+  const profileAction = await source("../app/actions/profile-settings.ts");
+  const profileEditor = await source("../components/account/sensitive-field-editor.tsx");
+
+  assert.doesNotMatch(productEditor, /router\.back\(\)/);
+  assert.match(productEditor, /router\.push\("\/admin\/products"\)/);
+  assert.match(profileAction, /email_confirm:\s*true/);
+  assert.match(profileEditor, /confirmation link was sent/i);
 });
