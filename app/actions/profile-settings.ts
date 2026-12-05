@@ -39,19 +39,27 @@ async function appendGateEvent(
   userId: string,
   email: string,
   activityType: string,
-  metadata: Record<string, unknown> = {},
+  _metadata: Record<string, unknown> = {},
 ) {
   const admin = getAdminClient();
   if (!admin) return false;
 
-  const { error } = await admin.from("auth_logs").insert({
-    user_id: userId,
-    email,
-    activity_type: activityType,
-    metadata,
+  const outcome =
+    activityType === "profile_sensitive_password_failed" ? "failed" : "success";
+  const { data, error } = await admin.rpc("record_auth_security_attempt", {
+    p_user_id: userId,
+    p_email: email,
+    p_scope: "profile_sensitive_password",
+    p_outcome: outcome,
+    p_max_attempts: MAX_PASSWORD_ATTEMPTS,
+    p_lockout_minutes: LOCKOUT_MINUTES,
   });
 
-  return !error;
+  if (error || !data || typeof data !== "object") return false;
+  const status = (data as { status?: string }).status;
+  return outcome === "failed"
+    ? status === "failed" || status === "locked"
+    : status === "success";
 }
 
 async function readGateState(userId: string, email: string): Promise<GateState> {
@@ -60,64 +68,40 @@ async function readGateState(userId: string, email: string): Promise<GateState> 
     return { lockedUntil: null, failedAttempts: 0, unavailable: true };
   }
 
-  const { data, error } = await admin
-    .from("auth_logs")
-    .select("activity_type, metadata, created_at")
-    .eq("user_id", userId)
-    .in("activity_type", [
-      "profile_sensitive_password_failed",
-      "profile_sensitive_password_success",
-      "profile_sensitive_password_lockout",
-    ])
-    .order("created_at", { ascending: false })
-    .limit(20);
+  const { data, error } = await admin.rpc("record_auth_security_attempt", {
+    p_user_id: userId,
+    p_email: email,
+    p_scope: "profile_sensitive_password",
+    p_outcome: "check",
+    p_max_attempts: MAX_PASSWORD_ATTEMPTS,
+    p_lockout_minutes: LOCKOUT_MINUTES,
+  });
 
-  if (error) {
+  if (error || !data || typeof data !== "object") {
     return { lockedUntil: null, failedAttempts: 0, unavailable: true };
   }
 
-  const events = (data || []) as GateEvent[];
-  let failedAttempts = 0;
-  const now = Date.now();
+  const state = data as {
+    status?: string;
+    lockedUntil?: string | null;
+    failedAttempts?: number;
+  };
 
-  for (const event of events) {
-    if (event.activity_type === "profile_sensitive_password_lockout") {
-      const expiresAt = String(event.metadata?.expiresAt || "");
-      const expiry = Date.parse(expiresAt);
-
-      if (Number.isFinite(expiry) && expiry > now) {
-        return {
-          lockedUntil: new Date(expiry).toISOString(),
-          failedAttempts: MAX_PASSWORD_ATTEMPTS,
-        };
-      }
-      break;
-    }
-
-    if (event.activity_type === "profile_sensitive_password_success") {
-      break;
-    }
-
-    if (event.activity_type === "profile_sensitive_password_failed") {
-      failedAttempts += 1;
-    }
+  if (state.status === "locked" && state.lockedUntil) {
+    return {
+      lockedUntil: state.lockedUntil,
+      failedAttempts: MAX_PASSWORD_ATTEMPTS,
+    };
   }
 
-  if (failedAttempts >= MAX_PASSWORD_ATTEMPTS) {
-    const lockedUntil = new Date(now + LOCKOUT_MINUTES * 60_000).toISOString();
-    const logged = await appendGateEvent(userId, email, "profile_sensitive_password_lockout", {
-      expiresAt: lockedUntil,
-      durationMinutes: LOCKOUT_MINUTES,
-    });
-
-    if (!logged) {
-      return { lockedUntil: null, failedAttempts, unavailable: true };
-    }
-
-    return { lockedUntil, failedAttempts };
+  if (state.status !== "ready") {
+    return { lockedUntil: null, failedAttempts: 0, unavailable: true };
   }
 
-  return { lockedUntil: null, failedAttempts };
+  return {
+    lockedUntil: null,
+    failedAttempts: Math.max(0, Math.min(MAX_PASSWORD_ATTEMPTS, state.failedAttempts ?? 0)),
+  };
 }
 
 function makeGateSignature(userId: string, field: SensitiveField, expiresAt: number) {
