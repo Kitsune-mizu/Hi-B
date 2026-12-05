@@ -262,7 +262,8 @@ test("auth redirects preserve the protected URL and password recovery supports P
 
 test("address primary selection and security attempts are enforced transactionally in the database", async () => {
   const migration = await source("../supabase/migrations/20261205045300_atomic_profile_addresses.sql");
-  const mirrorMigration = await source("../supabase/migrations/20261205050000_sync_legacy_address_atomically.sql");
+  const mirrorMigration = await source("../supabase/migrations/20261205050513_sync_legacy_address_atomically.sql");
+  const mirrorCompatibilityMigration = await source("../supabase/migrations/20261205050604_normalize_legacy_address_mirror.sql");
   const securityMigration = await source("../supabase/migrations/20261205045304_atomic_security_attempts.sql");
   const baseline = await source("../script/database/01_schema_indexes.sql");
   const functions = await source("../script/database/02_functions_triggers.sql");
@@ -271,6 +272,7 @@ test("address primary selection and security attempts are enforced transactional
   assert.match(migration, /pg_advisory_xact_lock/);
   assert.match(mirrorMigration, /private\.sync_legacy_primary_address/);
   assert.match(mirrorMigration, /chr\(10\)/);
+  assert.match(mirrorCompatibilityMigration, /chr\(10\)/);
   assert.doesNotMatch(mirrorMigration, /users\.phone\s*=/i);
   assert.match(migration, /create or replace function public\.save_profile_address/);
   assert.match(migration, /create or replace function public\.set_primary_profile_address/);
