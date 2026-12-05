@@ -5,6 +5,11 @@ import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { ProductsGrid } from "@/components/products/products-grid";
 import { ProductFilters } from "@/components/products/product-filters";
+import {
+  buildEffectivePriceFilter,
+  normalizeCatalogSearch,
+  parseCatalogPriceFilter,
+} from "@/lib/helpers/catalog-query";
 import { CyberGridBackdrop, CyberHudLines, HankoStamp } from "@/components/ui/neo-tokyo-accents";
 
 interface ProductsPageProps {
@@ -90,19 +95,21 @@ export default async function ProductsPage({
     query = query.eq("brand", params.brand);
   }
 
-  if (params.search && params.search.trim() !== "") {
-    const q = params.search.trim();
-    query = query.or(`name.ilike.%${q}%,description.ilike.%${q}%`);
+  const normalizedSearch = normalizeCatalogSearch(params.search);
+  if (normalizedSearch) {
+    query = query.or(
+      `name.ilike.%${normalizedSearch}%,description.ilike.%${normalizedSearch}%`,
+    );
   }
 
-  if (params.minPrice) {
-    const minPrice = parseFloat(params.minPrice);
-    query = query.or(`price.gte.${minPrice},discount_price.gte.${minPrice}`);
+  const minPrice = parseCatalogPriceFilter(params.minPrice);
+  if (minPrice !== null) {
+    query = query.or(buildEffectivePriceFilter("gte", minPrice));
   }
 
-  if (params.maxPrice) {
-    const maxPrice = parseFloat(params.maxPrice);
-    query = query.or(`price.lte.${maxPrice},discount_price.lte.${maxPrice}`);
+  const maxPrice = parseCatalogPriceFilter(params.maxPrice);
+  if (maxPrice !== null) {
+    query = query.or(buildEffectivePriceFilter("lte", maxPrice));
   }
 
   if (params.discount === "on-sale") {
