@@ -608,13 +608,22 @@ export async function resetPasswordAfterRecovery(
 
 export async function checkPasswordRecoverySession(): Promise<{
   valid: boolean;
+  returnTo: string;
 }> {
   try {
     const recoverySession = await getVerifiedRecoveryUser();
-    return { valid: recoverySession.valid };
+    const requestedReturnTo = getSafeRedirectPath(
+      recoverySession.cookieStore.get(RECOVERY_RETURN_TO_COOKIE)?.value,
+      "/auth/login",
+    );
+    const returnTo =
+      requestedReturnTo === "/account" || requestedReturnTo.startsWith("/account/")
+        ? requestedReturnTo
+        : "/auth/login";
+    return { valid: recoverySession.valid, returnTo };
   } catch (error) {
     console.error("[checkPasswordRecoverySession]", error);
-    return { valid: false };
+    return { valid: false, returnTo: "/auth/login" };
   }
 }
 
