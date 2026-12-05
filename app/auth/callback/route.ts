@@ -11,8 +11,7 @@ const RECOVERY_TTL_SECONDS = 10 * 60;
 
 function safeRecoveryReturnTo(raw: string | null): string {
   const safe = getSafeRedirectPath(raw, "/auth/login");
-  if (safe === "/account" || safe.startsWith("/account/")) return safe;
-  return "/auth/login";
+  return safe.startsWith("/auth/") ? "/auth/login" : safe;
 }
 
 function buildVerifyErrorRedirect(
