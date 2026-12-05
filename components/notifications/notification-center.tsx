@@ -73,14 +73,17 @@ export function NotificationCenter({
         if (!mounted) return;
 
         setUserId(user?.id ?? null);
-        setUserRole(
-          user?.app_metadata?.role ||
-            user?.user_metadata?.role ||
-            user?.role ||
-            "customer"
-        );
 
         if (user?.id) {
+          const { data: profile, error: profileError } = await supabaseRef.current
+            .from("users")
+            .select("role")
+            .eq("id", user.id)
+            .maybeSingle();
+
+          if (!profileError && mounted) {
+            setUserRole(profile?.role ?? "customer");
+          }
           const stored = localStorage.getItem(
             `cleared-notifications-${user.id}`
           );
