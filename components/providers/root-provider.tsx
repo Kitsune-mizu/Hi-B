@@ -1,15 +1,12 @@
 /**
- * Root Provider
- * Wraps the entire application with context providers, LazyMotion, and Lenis smooth scroll
+ * Global providers shared by all application surfaces.
+ * User and admin feature state stays inside their respective route segments.
  */
-
 "use client";
 
 import React from "react";
 import { LazyMotion, domAnimation } from "motion/react";
 import { AuthProvider } from "@/contexts/auth-context";
-import { CartProvider } from "@/contexts/cart-context";
-import { NotificationProvider } from "@/contexts/notification-context";
 import { MaintenanceBanner } from "@/components/maintenance-banner";
 import { SmoothScrollProvider } from "@/components/providers/smooth-scroll-provider";
 
@@ -22,12 +19,8 @@ export function RootProvider({ children }: RootProviderProps) {
     <LazyMotion features={domAnimation} strict>
       <SmoothScrollProvider>
         <AuthProvider>
-          <CartProvider>
-            <NotificationProvider>
-              <MaintenanceBanner />
-              {children}
-            </NotificationProvider>
-          </CartProvider>
+          <MaintenanceBanner />
+          {children}
         </AuthProvider>
       </SmoothScrollProvider>
     </LazyMotion>
