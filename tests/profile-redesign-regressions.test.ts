@@ -262,20 +262,24 @@ test("auth redirects preserve the protected URL and password recovery supports P
 
 test("address primary selection and security attempts are enforced transactionally in the database", async () => {
   const migration = await source("../supabase/migrations/20261205045300_atomic_profile_addresses.sql");
+  const mirrorMigration = await source("../supabase/migrations/20261205050000_sync_legacy_address_atomically.sql");
   const securityMigration = await source("../supabase/migrations/20261205045304_atomic_security_attempts.sql");
   const baseline = await source("../script/database/01_schema_indexes.sql");
   const functions = await source("../script/database/02_functions_triggers.sql");
 
   assert.match(migration, /user_profile_entries_one_primary_address/);
   assert.match(migration, /pg_advisory_xact_lock/);
-  assert.match(migration, /private\.sync_legacy_primary_address/);
-  assert.doesNotMatch(migration, /users\.phone\s*=/i);
+  assert.match(mirrorMigration, /private\.sync_legacy_primary_address/);
+  assert.match(mirrorMigration, /chr\(10\)/);
+  assert.doesNotMatch(mirrorMigration, /users\.phone\s*=/i);
   assert.match(migration, /create or replace function public\.save_profile_address/);
   assert.match(migration, /create or replace function public\.set_primary_profile_address/);
   assert.match(migration, /create or replace function public\.delete_profile_address/);
   assert.match(migration, /grant execute on function public\.save_profile_address[\s\S]*?to authenticated/i);
   assert.match(baseline, /user_profile_entries_one_primary_address/);
+  assert.match(functions, /create or replace function private\.sync_legacy_primary_address/);
   assert.match(functions, /create or replace function public\.save_profile_address/);
+  assert.match(functions, /chr\(10\)/);
   assert.match(securityMigration, /create or replace function public\.record_auth_security_attempt/);
   assert.match(securityMigration, /pg_advisory_xact_lock/);
   assert.match(securityMigration, /revoke all on function public\.record_auth_security_attempt[\s\S]*?from public, anon, authenticated/i);
