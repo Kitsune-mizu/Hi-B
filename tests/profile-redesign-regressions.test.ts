@@ -127,7 +127,7 @@ test("address actions scope reads and mutations to the authenticated owner", asy
   assert.match(action, /entry_type", "address"/);
   assert.match(action, /setDefaultAddressAction/);
   assert.match(action, /deleteAddressAction/);
-  assert.match(action, /syncPrimaryAddress/);
+  assert.match(action, /rpc\("save_profile_address"/);
 });
 
 test("primary address synchronization keeps contact phone separate and checkout can select an address", async () => {
@@ -137,6 +137,7 @@ test("primary address synchronization keeps contact phone separate and checkout 
   assert.match(action, /\.from\("users"\)\s*\.update\(/);
   assert.match(action, /postal_code:\s*primary\?\.postalCode/);
   assert.doesNotMatch(action, /recipientPhone\s*\?\s*\{\s*phone:/);
+  assert.doesNotMatch(action, /syncPrimaryAddress/);
   assert.match(action, /rpc\(\s*"save_profile_address"/);
   assert.match(action, /rpc\("set_primary_profile_address"/);
   assert.match(action, /rpc\("delete_profile_address"/);
@@ -267,6 +268,8 @@ test("address primary selection and security attempts are enforced transactional
 
   assert.match(migration, /user_profile_entries_one_primary_address/);
   assert.match(migration, /pg_advisory_xact_lock/);
+  assert.match(migration, /private\.sync_legacy_primary_address/);
+  assert.doesNotMatch(migration, /users\.phone\s*=/i);
   assert.match(migration, /create or replace function public\.save_profile_address/);
   assert.match(migration, /create or replace function public\.set_primary_profile_address/);
   assert.match(migration, /create or replace function public\.delete_profile_address/);
