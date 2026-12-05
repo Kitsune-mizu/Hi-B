@@ -274,16 +274,16 @@ test("address primary selection and security attempts are enforced transactional
   assert.match(migration, /user_profile_entries_one_primary_address/);
   assert.match(migration, /pg_advisory_xact_lock/);
   assert.match(mirrorMigration, /private\.sync_legacy_primary_address/);
-  assert.match(mirrorMigration, /chr\(10\)/);
+  assert.match(mirrorMigration, /create or replace function private\.sync_legacy_primary_address/i);
   assert.match(mirrorCompatibilityMigration, /chr\(10\)/);
   assert.doesNotMatch(mirrorMigration, /users\.phone\s*=/i);
-  assert.match(migration, /create or replace function public\.save_profile_address/);
-  assert.match(migration, /create or replace function public\.set_primary_profile_address/);
-  assert.match(migration, /create or replace function public\.delete_profile_address/);
+  assert.match(migration, /create or replace function public\.save_profile_address/i);
+  assert.match(migration, /create or replace function public\.set_primary_profile_address/i);
+  assert.match(migration, /create or replace function public\.delete_profile_address/i);
   assert.match(migration, /grant execute on function public\.save_profile_address[\s\S]*?to authenticated/i);
   assert.match(baseline, /user_profile_entries_one_primary_address/);
   assert.match(functions, /create or replace function private\.sync_legacy_primary_address/);
-  assert.match(functions, /create or replace function public\.save_profile_address/);
+  assert.match(functions, /create or replace function public\.save_profile_address/i);
   assert.match(functions, /chr\(10\)/);
   assert.match(securityMigration, /create or replace function public\.record_auth_security_attempt/);
   assert.match(securityMigration, /pg_advisory_xact_lock/);
@@ -314,10 +314,13 @@ test("notification preferences use one upsert and account deletion lockout fails
   assert.match(action, /\.upsert\([\s\S]*?onConflict:\s*"user_id"/);
   assert.match(action, /record_auth_security_attempt/);
   assert.match(action, /if \(!admin\) \{[\s\S]*?Account security service is temporarily unavailable/);
-  const lockCheck = action.match(
-    /async function checkDeleteRateLock\([\s\S]*?(?=\n\nasync function findAccountDeletionBlockers)/,
-  )?.[0];
-  assert.ok(lockCheck);
+  const lockCheckStart = action.indexOf("async function checkDeleteRateLock(");
+  const lockCheckEnd = action.indexOf(
+    "async function findAccountDeletionBlockers(",
+    lockCheckStart,
+  );
+  assert.ok(lockCheckStart >= 0 && lockCheckEnd > lockCheckStart);
+  const lockCheck = action.slice(lockCheckStart, lockCheckEnd);
   assert.match(lockCheck, /recordDeleteVerificationAttempt/);
   assert.doesNotMatch(lockCheck, /from\("auth_logs"\)|\.insert\(/);
 });
