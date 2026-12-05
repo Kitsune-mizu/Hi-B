@@ -37,6 +37,7 @@ function ResetPasswordForm() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [successLoginHref, setSuccessLoginHref] = useState("/auth/login");
   const shouldReturnToSettings = sessionStatus === "ready" && !isSuccess;
 
   const backHref = shouldReturnToSettings
@@ -141,6 +142,12 @@ function ResetPasswordForm() {
 
       setNewPassword("");
       setConfirmPassword("");
+      const returnTo = result.returnTo || "/auth/login";
+      setSuccessLoginHref(
+        returnTo === "/auth/login"
+          ? "/auth/login"
+          : `/auth/login?redirect=${encodeURIComponent(returnTo)}`,
+      );
       setIsSuccess(true);
 
       toast.success("Password updated successfully!");
@@ -232,7 +239,7 @@ function ResetPasswordForm() {
               your Hikaru Bouken account using your new password.
             </p>
 
-            <Link href="/auth/login" className="block">
+            <Link href={successLoginHref} className="block">
               <Button
                 type="button"
                 className="group relative w-full h-11 rounded-none bg-black text-white font-semibold hover:bg-neutral-800"
