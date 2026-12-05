@@ -3,6 +3,10 @@
 import { NextResponse } from "next/server";
 import { requireAdminApiSession } from "@/lib/supabase/admin-auth";
 import {
+  isAdminAssignableOrderStatus,
+  isCancellationRestoreStatus,
+} from "@/lib/constants/order-status";
+import {
   createOrderConfirmedNotification,
   createOrderPreparingNotification,
   createOrderShippedNotification,
@@ -26,15 +30,29 @@ export async function PATCH(
     const { supabase } = auth;
 
     const { id } = await params;
-    const body = await request.json();
-    const { status, cancel_reason, reject_reason, restore_status } = body;
+    const body: unknown = await request.json().catch(() => null);
 
-    // Prevent admins from manually setting the user-only status
-    if (status === "canceled_request") {
-      return NextResponse.json(
-        { error: "Invalid status: canceled_request is user-initiated only." },
-        { status: 400 },
-      );
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Invalid order update payload." }, { status: 400 });
+    }
+
+    const {
+      status,
+      cancel_reason,
+      reject_reason,
+      restore_status,
+    } = body as Record<string, unknown>;
+
+    if (status !== undefined && !isAdminAssignableOrderStatus(status)) {
+      return NextResponse.json({ error: "Invalid order status." }, { status: 400 });
+    }
+
+    if (restore_status !== undefined && !isCancellationRestoreStatus(restore_status)) {
+      return NextResponse.json({ error: "Invalid cancellation restore status." }, { status: 400 });
+    }
+
+    if (restore_status !== undefined && status !== undefined) {
+      return NextResponse.json({ error: "Provide either status or restore_status, not both." }, { status: 400 });
     }
 
     const { data: existingOrder, error: existingError } = await supabase
@@ -50,7 +68,15 @@ export async function PATCH(
       );
     }
 
-    const targetStatus = status || existingOrder.status;
+    if (restore_status !== undefined && existingOrder.status !== "canceled_request") {
+      return NextResponse.json(
+        { error: "Only cancellation requests can restore an earlier order status." },
+        { status: 400 },
+      );
+    }
+
+    const targetStatus =
+      typeof status === "string" ? status : existingOrder.status;
     const notificationReason =
       typeof cancel_reason === "string" && cancel_reason.trim().length > 0
         ? cancel_reason.trim()
