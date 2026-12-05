@@ -44,7 +44,7 @@ function recoveryRedirect(origin: string, userId: string, returnTo: string) {
   });
   response.cookies.set(RECOVERY_RETURN_TO_COOKIE, returnTo, {
     ...cookieOptions,
-    path: "/auth",
+    path: "/",
   });
   return response;
 }
