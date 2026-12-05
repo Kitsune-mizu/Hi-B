@@ -162,7 +162,7 @@ export function ProductCard({
 
           {/* Quick Actions Panel */}
           {showActions && (
-            <div className="absolute inset-x-3 bottom-3 flex gap-2 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 ease-out z-20">
+            <div className="absolute inset-x-3 bottom-3 flex gap-2 opacity-100 translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:translate-y-2 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:translate-y-0 transition-all duration-300 ease-out z-20">
               {onAddToCart && (
                 <Button
                   variant="secondary"
