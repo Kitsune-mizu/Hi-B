@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { audiowide } from "@/lib/fonts";
 import { m, AnimatePresence } from "motion/react";
 import { createClient } from "@/lib/supabase/client";
@@ -60,13 +60,9 @@ export function NotificationCenter({
   }, [headerUnreadCount, onUnreadCountChange]);
 
   const { emitDelete, emitMarkAllRead, subscribe } = useNotificationsSync();
-  const supabaseRef = useRef<ReturnType<typeof createClient> | null>(null);
-  if (!supabaseRef.current) {
-    supabaseRef.current = createClient();
-  }
-  const supabase = supabaseRef.current ?? createClient();
 
   useEffect(() => {
+    const supabase = createClient();
     let mounted = true;
 
     const getUser = async () => {
