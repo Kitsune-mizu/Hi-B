@@ -15,6 +15,13 @@ const MAX_PASSWORD_ATTEMPTS = 3;
 
 type SensitiveField = "email" | "phone";
 
+type SensitiveProfileUpdateResult = {
+  success?: boolean;
+  error?: string;
+  pendingVerification?: boolean;
+  phone?: string;
+};
+
 type GateEvent = {
   activity_type: string;
   metadata: Record<string, unknown> | null;
@@ -340,7 +347,7 @@ export async function updateProfileNames(input: {
 export async function updateSensitiveProfileField(
   field: SensitiveField,
   value: string,
-) {
+): Promise<SensitiveProfileUpdateResult> {
   if (
     (field !== "email" && field !== "phone") ||
     typeof value !== "string" ||
