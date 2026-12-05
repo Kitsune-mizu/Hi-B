@@ -76,7 +76,8 @@ export async function updateSession(
         url.pathname = isNoCookieAdminPath || isNoCookiePanelPath
           ? "/panel/login"
           : "/auth/login";
-        url.searchParams.set("redirectTo", routePath);
+        const requestedPath = `${request.nextUrl.pathname}${request.nextUrl.search}`;
+        url.searchParams.set("redirectTo", requestedPath);
         return NextResponse.redirect(url);
       }
 
@@ -230,10 +231,13 @@ export async function updateSession(
       if (user && !isVerified) {
         url.pathname = "/auth/login";
         url.searchParams.set("error", "unverified");
+        const requestedPath = `${request.nextUrl.pathname}${request.nextUrl.search}`;
+        url.searchParams.set("redirectTo", requestedPath);
       } else {
         url.pathname =
           isAdminPath || isPanelPath ? "/panel/login" : "/auth/login";
-        url.searchParams.set("redirectTo", pathname);
+        const requestedPath = `${request.nextUrl.pathname}${request.nextUrl.search}`;
+        url.searchParams.set("redirectTo", requestedPath);
       }
 
       return NextResponse.redirect(url);
