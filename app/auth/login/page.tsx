@@ -43,8 +43,15 @@ function LoginForm() {
 
         if (result.redirectTo) {
           const safeTarget = getSafeRedirectPath(result.redirectTo, "/auth/login");
+          const verifyUrl = new URL(safeTarget, window.location.origin);
+          if (
+            verifyUrl.pathname === "/auth/verify-email" &&
+            redirectPath !== "/"
+          ) {
+            verifyUrl.searchParams.set("redirectTo", redirectPath);
+          }
           navigationStarted = true;
-          router.replace(safeTarget);
+          router.replace(verifyUrl.pathname + verifyUrl.search + verifyUrl.hash);
         }
         return;
       }
@@ -155,7 +162,9 @@ function LoginForm() {
               Password
             </Label>
             <Link
-              href="/auth/forgot-password?returnTo=/auth/login"
+              href={`/auth/forgot-password?returnTo=${encodeURIComponent(
+                redirectPath === "/" ? "/auth/login" : redirectPath,
+              )}`}
               className="font-mono text-[11px] text-neutral-500 hover:text-[#E10600] transition-colors"
             >
               Forgot password?
@@ -195,7 +204,7 @@ function LoginForm() {
         <p className="text-sm text-neutral-500">
           Don&apos;t have an account?{" "}
           <Link
-            href="/auth/sign-up"
+            href={`/auth/sign-up?redirectTo=${encodeURIComponent(redirectPath)}`}
             className="text-[#E10600] font-medium hover:underline"
           >
             Create account
