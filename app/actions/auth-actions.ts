@@ -326,9 +326,11 @@ export async function signUpUser(
   email: string,
   password: string,
   name: string,
+  requestedReturnTo?: string | null,
 ): Promise<AuthResult> {
   try {
     const normalizedEmail = email?.toLowerCase().trim() || "";
+    const safeReturnTo = getSafeRedirectPath(requestedReturnTo, "/");
     const trimmedName = name?.trim() || "";
 
     if (!normalizedEmail || !password || !trimmedName) {
@@ -436,11 +438,17 @@ export async function signUpUser(
       const supabase = await createClient();
       const origin = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
+      const callbackUrl = new URL("/auth/callback", origin);
+      callbackUrl.searchParams.set("email", userEmail);
+      if (safeReturnTo !== "/") {
+        callbackUrl.searchParams.set("returnTo", safeReturnTo);
+      }
+
       const { error: resendError } = await supabase.auth.resend({
         type: "signup",
         email: userEmail,
         options: {
-          emailRedirectTo: `${origin}/auth/callback?email=${encodeURIComponent(userEmail)}`,
+          emailRedirectTo: callbackUrl.toString(),
         },
       });
 
@@ -453,7 +461,9 @@ export async function signUpUser(
 
     return {
       success: true,
-      redirectTo: `/auth/verify-email?email=${encodeURIComponent(userEmail)}`,
+      redirectTo: safeReturnTo === "/"
+        ? `/auth/verify-email?email=${encodeURIComponent(userEmail)}`
+        : `/auth/verify-email?email=${encodeURIComponent(userEmail)}&redirectTo=${encodeURIComponent(safeReturnTo)}`,
       details: {
         user: { id: data.user.id, email: userEmail, emailConfirmed: false },
       },
