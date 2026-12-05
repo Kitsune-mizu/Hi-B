@@ -1,9 +1,19 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { logAuthActivity } from "@/app/actions/auth-validation";
 import { createRecoveryCookieValue } from "@/lib/recovery-cookie";
+import { getSafeRedirectPath } from "@/lib/helpers/auth-redirect";
 
 const RECOVERY_COOKIE = "hibi_password_recovery";
+const RECOVERY_RETURN_TO_COOKIE = "hibi_password_recovery_return_to";
+const RECOVERY_TTL_SECONDS = 10 * 60;
+
+function safeRecoveryReturnTo(raw: string | null): string {
+  const safe = getSafeRedirectPath(raw, "/auth/login");
+  if (safe === "/account" || safe.startsWith("/account/")) return safe;
+  return "/auth/login";
+}
 
 function buildVerifyErrorRedirect(
   origin: string,
@@ -11,21 +21,65 @@ function buildVerifyErrorRedirect(
   description: string,
   emailParam: string,
 ) {
-  const errorUrl = new URL(`${origin}/auth/verify-email`);
+  const errorUrl = new URL("/auth/verify-email", origin);
   errorUrl.searchParams.set("error", errorCode);
   errorUrl.searchParams.set("error_description", description);
   if (emailParam && emailParam !== "unknown") {
     errorUrl.searchParams.set("email", emailParam);
   }
-  return NextResponse.redirect(errorUrl.toString());
+  return NextResponse.redirect(errorUrl);
+}
+
+function recoveryRedirect(origin: string, userId: string, returnTo: string) {
+  const response = NextResponse.redirect(new URL("/auth/reset-password", origin));
+  const cookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/auth",
+    maxAge: RECOVERY_TTL_SECONDS,
+  };
+
+  response.cookies.set(
+    RECOVERY_COOKIE,
+    createRecoveryCookieValue(userId),
+    cookieOptions,
+  );
+  response.cookies.set(RECOVERY_RETURN_TO_COOKIE, returnTo, cookieOptions);
+  return response;
+}
+
+async function syncVerifiedEmail(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  email: string | null | undefined,
+) {
+  if (!email) return false;
+
+  const { error } = await supabase
+    .from("users")
+    .update({ email: email.toLowerCase() })
+    .eq("id", userId);
+
+  if (error) {
+    console.error("[CALLBACK] Failed to synchronize verified email:", error.message);
+    return false;
+  }
+
+  revalidatePath("/account");
+  revalidatePath("/account/profile");
+  revalidatePath("/account/settings");
+  return true;
 }
 
 export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url);
+  const requestUrl = new URL(request.url);
+  const { searchParams, origin } = requestUrl;
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type");
-  const next = searchParams.get("next") ?? "/";
+  const next = getSafeRedirectPath(searchParams.get("next"), "/");
+  const returnTo = safeRecoveryReturnTo(searchParams.get("returnTo"));
   const emailParam = searchParams.get("email") || "unknown";
 
   const supabase = await createClient();
@@ -38,22 +92,40 @@ export async function GET(request: Request) {
 
     if (error || !data.user || !data.session) {
       console.error("[CALLBACK] Recovery verification failed:", error?.message);
-      const response = NextResponse.redirect(
-        new URL("/auth/forgot-password?error=invalid_recovery_link", origin),
-      );
+      const errorUrl = new URL("/auth/forgot-password", origin);
+      errorUrl.searchParams.set("error", "invalid_recovery_link");
+      errorUrl.searchParams.set("returnTo", returnTo);
+      const response = NextResponse.redirect(errorUrl);
       response.cookies.delete(RECOVERY_COOKIE);
+      response.cookies.delete(RECOVERY_RETURN_TO_COOKIE);
       return response;
     }
 
-    const response = NextResponse.redirect(new URL("/auth/reset-password", origin));
-    response.cookies.set(RECOVERY_COOKIE, createRecoveryCookieValue(data.user.id), {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 600,
+    return recoveryRedirect(origin, data.user.id, returnTo);
+  }
+
+  if (tokenHash && type === "email_change") {
+    const { data, error } = await supabase.auth.verifyOtp({
+      token_hash: tokenHash,
+      type: "email_change",
     });
-    return response;
+
+    if (error || !data.user) {
+      console.error("[CALLBACK] Email change verification failed:", error?.message);
+      return NextResponse.redirect(
+        new URL("/account/profile?emailChangeResult=failed", origin),
+      );
+    }
+
+    const synced = await syncVerifiedEmail(supabase, data.user.id, data.user.email);
+    return NextResponse.redirect(
+      new URL(
+        synced
+          ? "/account/profile?emailChangeResult=verified"
+          : "/account/profile?emailChangeResult=sync_failed",
+        origin,
+      ),
+    );
   }
 
   if (tokenHash && type === "email") {
@@ -98,7 +170,7 @@ export async function GET(request: Request) {
         return buildVerifyErrorRedirect(
           origin,
           "expired",
-          "Verification link expired (more than 5 minutes). Please sign up again.",
+          "Verification link expired. Please request a new verification email.",
           emailParam,
         );
       }
@@ -147,7 +219,7 @@ export async function GET(request: Request) {
       verificationMethod: "token_hash",
     });
 
-    return NextResponse.redirect(`${origin}/auth/login?verified=true`);
+    return NextResponse.redirect(new URL("/auth/login?verified=true", origin));
   }
 
   if (code) {
@@ -159,6 +231,13 @@ export async function GET(request: Request) {
         verificationMethod: "code",
       });
 
+      if (next === "/auth/reset-password") {
+        const errorUrl = new URL("/auth/forgot-password", origin);
+        errorUrl.searchParams.set("error", "invalid_recovery_link");
+        errorUrl.searchParams.set("returnTo", returnTo);
+        return NextResponse.redirect(errorUrl);
+      }
+
       return buildVerifyErrorRedirect(
         origin,
         "verification_failed",
@@ -167,10 +246,22 @@ export async function GET(request: Request) {
       );
     }
 
+    // PKCE password-recovery links must retain the recovery session so the
+    // password-reset action can verify the signed recovery cookie and update
+    // the password. Signing out here invalidates the recovery flow.
     if (next === "/auth/reset-password") {
-      await supabase.auth.signOut({ scope: "local" });
+      return recoveryRedirect(origin, data.user.id, returnTo);
+    }
+
+    if (type === "email_change") {
+      const synced = await syncVerifiedEmail(supabase, data.user.id, data.user.email);
       return NextResponse.redirect(
-        new URL("/auth/forgot-password?error=unsupported_recovery_link", origin),
+        new URL(
+          synced
+            ? "/account/profile?emailChangeResult=verified"
+            : "/account/profile?emailChangeResult=sync_failed",
+          origin,
+        ),
       );
     }
 
@@ -179,7 +270,7 @@ export async function GET(request: Request) {
       verificationMethod: "code",
     });
 
-    return NextResponse.redirect(`${origin}/auth/login?verified=true`);
+    return NextResponse.redirect(new URL("/auth/login?verified=true", origin));
   }
 
   return buildVerifyErrorRedirect(
