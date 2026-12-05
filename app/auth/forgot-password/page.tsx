@@ -48,14 +48,17 @@ function ForgotPasswordForm() {
     searchParams.get("returnTo"),
     "/auth/login",
   );
-  const returnTo =
-    requestedReturnTo === "/account" || requestedReturnTo.startsWith("/account/")
-      ? requestedReturnTo
-      : "/auth/login";
+  const returnTo = requestedReturnTo.startsWith("/auth/")
+    ? "/auth/login"
+    : requestedReturnTo;
   const isFromSettings = returnTo.startsWith("/account");
 
   const backHref = returnTo;
-  const backLabel = isFromSettings ? "Back to Account" : "Back to Login";
+  const backLabel = isFromSettings
+    ? "Back to Account"
+    : returnTo === "/auth/login"
+      ? "Back to Login"
+      : "Back to Previous Page";
 
   useEffect(() => {
     if (cooldown <= 0) return;
