@@ -2,13 +2,18 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { logAuthActivity } from "@/app/actions/auth-validation";
+import { getSafeRedirectPath } from "@/lib/helpers/auth-redirect";
 
 const GENERIC_SUCCESS_MESSAGE =
   "If an account exists and requires verification, a verification email has been sent.";
 
 export async function POST(request: NextRequest) {
   try {
-    const { email } = await request.json();
+    const { email, returnTo: rawReturnTo } = await request.json();
+    const safeReturnTo = getSafeRedirectPath(
+      typeof rawReturnTo === "string" ? rawReturnTo : null,
+      "/",
+    );
 
     if (!email || typeof email !== "string") {
       return NextResponse.json(
@@ -74,11 +79,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const callbackUrl = new URL("/auth/callback", origin);
+    if (safeReturnTo !== "/") {
+      callbackUrl.searchParams.set("returnTo", safeReturnTo);
+    }
+
     const { error } = await supabase.auth.resend({
       type: "signup",
       email: normalizedEmail,
       options: {
-        emailRedirectTo: `${origin}/auth/callback`,
+        emailRedirectTo: callbackUrl.toString(),
       },
     });
 
