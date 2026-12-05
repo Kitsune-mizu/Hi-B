@@ -391,7 +391,7 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
           </Card>
 
           <div className="flex items-center justify-end gap-3 pt-2">
-            <Button type="button" variant="outline" onClick={() => router.back()} className="rounded-none border-slate-300 font-mono text-xs uppercase tracking-wider">
+            <Button type="button" variant="outline" onClick={() => router.push("/admin/products")} className="rounded-none border-slate-300 font-mono text-xs uppercase tracking-wider">
               CANCEL
             </Button>
             <Button type="submit" disabled={isSubmitting || uploadingIndex !== null} className="gap-2 min-w-[160px] rounded-none bg-slate-950 hover:bg-red-600 text-white font-mono text-xs font-bold uppercase tracking-wider">
