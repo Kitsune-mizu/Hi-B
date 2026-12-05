@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { logAuthActivity } from "@/app/actions/auth-validation";
 import { getServerSupabaseConfig } from "@/lib/env/server";
+import { getTrustedUserRole } from "@/lib/supabase/user-role";
 import { getSafeRedirectPath } from "@/lib/helpers/auth-redirect";
 import {
   classifyError,
@@ -250,30 +251,14 @@ export async function updateSession(
       isVerified
     ) {
       try {
-        const { data: userData, error } = await supabase
-          .from("users")
-          .select("role")
-          .eq("id", user.id)
-          .single();
+        const userRole = await getTrustedUserRole(supabase, user.id);
 
-        if (error) {
-          logClassifiedError(error, {
-            context: "middleware:admin_role_check",
-            metadata: { pathname },
-          });
-
-          if (isTransientBackendError(error)) {
-            supabaseResponse.headers.set("x-hibi-service-status", "degraded");
-            return supabaseResponse;
-          }
-        }
-
-        if (error || userData?.role !== "admin") {
+        if (userRole !== "admin") {
           await logAuthActivity(user.email || "unknown", "role_mismatch", {
             userAgent: request.headers.get("user-agent") || "unknown",
             page: pathname,
             reason: "unauthorized-admin-access",
-            role: userData?.role,
+            role: userRole,
           }).catch(() => {});
 
           const url = request.nextUrl.clone();
@@ -313,22 +298,7 @@ export async function updateSession(
       let userRole: string | null = null;
 
       try {
-        const { data: userData, error: roleQueryError } = await supabase
-          .from("users")
-          .select("role")
-          .eq("id", user.id)
-          .single();
-
-        if (roleQueryError && isTransientBackendError(roleQueryError)) {
-          logClassifiedError(roleQueryError, {
-            context: "middleware:user_role_check",
-            metadata: { pathname },
-          });
-          supabaseResponse.headers.set("x-hibi-service-status", "degraded");
-          return supabaseResponse;
-        }
-
-        userRole = userData?.role ?? null;
+        userRole = await getTrustedUserRole(supabase, user.id);
 
         if (!userRole) {
           logClassifiedError(new Error("No role found for user"), {
