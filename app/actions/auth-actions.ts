@@ -578,10 +578,9 @@ export async function resetPasswordAfterRecovery(
       cookieStore.get(RECOVERY_RETURN_TO_COOKIE)?.value,
       "/auth/login",
     );
-    const returnTo =
-      requestedReturnTo === "/account" || requestedReturnTo.startsWith("/account/")
-        ? requestedReturnTo
-        : "/auth/login";
+    const returnTo = requestedReturnTo.startsWith("/auth/")
+      ? "/auth/login"
+      : requestedReturnTo;
 
     const { error: updateError } = await supabase.auth.updateUser({
       password: newPassword,
