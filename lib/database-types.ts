@@ -881,6 +881,23 @@ export type Database = {
         }
         Returns: Json
       }
+      save_profile_address: {
+        Args: {
+          p_address_id: string | null
+          p_entry_value: string
+          p_is_primary: boolean
+          p_label: string | null
+        }
+        Returns: string
+      }
+      set_primary_profile_address: {
+        Args: { p_address_id: string }
+        Returns: boolean
+      }
+      delete_profile_address: {
+        Args: { p_address_id: string }
+        Returns: boolean
+      }
       provision_user: {
         Args: { p_name: string; p_role: string; p_user_id: string }
         Returns: string
