@@ -291,6 +291,23 @@ test("address primary selection and security attempts are enforced transactional
   assert.match(securityMigration, /grant execute on function public\.record_auth_security_attempt[\s\S]*?to service_role/i);
 });
 
+test("phone-change reservations are private, unique, and service-role only", async () => {
+  const migration = await source("../supabase/migrations/20261205050700_private_phone_change_reservations.sql");
+  const schema = await source("../script/database/01_schema_indexes.sql");
+  const functions = await source("../script/database/02_functions_triggers.sql");
+  const types = await source("../lib/database-types.ts");
+
+  assert.match(migration, /phone_number text not null unique/i);
+  assert.match(migration, /pg_advisory_xact_lock/);
+  assert.match(migration, /expires_at <= now\(\)/);
+  assert.match(migration, /revoke all on function public\.reserve_auth_phone_change[\s\S]*?from public, anon, authenticated/i);
+  assert.match(migration, /grant execute on function public\.reserve_auth_phone_change[\s\S]*?to service_role/i);
+  assert.match(schema, /create table if not exists private\.phone_change_reservations/i);
+  assert.match(functions, /create or replace function public\.reserve_auth_phone_change/i);
+  assert.match(types, /reserve_auth_phone_change:/);
+  assert.match(types, /release_auth_phone_change:/);
+});
+
 test("notification preferences use one upsert and account deletion lockout fails closed", async () => {
   const action = await source("../app/actions/account-settings.ts");
 
@@ -323,6 +340,8 @@ test("phone changes remain disabled unless SMS confirmation is explicitly enable
 
   assert.match(action, /HIBI_PHONE_CHANGE_ENABLED !== "true"/);
   assert.match(action, /pendingPhone === normalizedPhone/);
+  assert.match(action, /reserve_auth_phone_change/);
+  assert.match(action, /release_auth_phone_change/);
   assert.match(action, /type: "phone_change"/);
   assert.match(editor, /SMS Verification Code/);
   assert.match(editor, /verifySensitivePhoneChange/);
