@@ -4,7 +4,7 @@
  */
 
 // Order Status Types
-const ORDER_STATUSES = {
+export const ORDER_STATUSES = {
   PENDING: "pending",
   PROCESSING: "processing",
   CONFIRMED: "confirmed",
@@ -12,6 +12,7 @@ const ORDER_STATUSES = {
   SHIPPED: "shipped",
   DELIVERED: "delivered",
   CANCELLED: "cancelled",
+  CANCELED_REQUEST: "canceled_request",
 } as const;
 
 export type OrderStatus =
