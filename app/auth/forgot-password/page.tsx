@@ -17,6 +17,7 @@ import { createBrowserClient } from "@supabase/ssr";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, m } from "motion/react";
 import { AuthCyberShell } from "@/components/auth/auth-cyber-shell";
+import { getSafeRedirectPath } from "@/lib/helpers/auth-redirect";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
@@ -43,16 +44,18 @@ function ForgotPasswordForm() {
   const [cooldown, setCooldown] = useState(0);
   const searchParams = useSearchParams();
 
-  const isFromSettings =
-    searchParams.get("returnTo") === "/account/settings";
+  const requestedReturnTo = getSafeRedirectPath(
+    searchParams.get("returnTo"),
+    "/auth/login",
+  );
+  const returnTo =
+    requestedReturnTo === "/account" || requestedReturnTo.startsWith("/account/")
+      ? requestedReturnTo
+      : "/auth/login";
+  const isFromSettings = returnTo.startsWith("/account");
 
-  const backHref = isFromSettings
-    ? "/account/settings"
-    : "/auth/login";
-
-  const backLabel = isFromSettings
-    ? "Back to Settings"
-    : "Back to Login";
+  const backHref = returnTo;
+  const backLabel = isFromSettings ? "Back to Account" : "Back to Login";
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -85,11 +88,13 @@ function ForgotPasswordForm() {
       const supabase = getSupabaseBrowserClient();
       const origin =
         typeof window !== "undefined" ? window.location.origin : "";
-      const redirectTo = `${origin}/auth/callback?next=/auth/reset-password`;
+      const callbackUrl = new URL("/auth/callback", origin);
+      callbackUrl.searchParams.set("next", "/auth/reset-password");
+      callbackUrl.searchParams.set("returnTo", returnTo);
 
       const { error } = await supabase.auth.resetPasswordForEmail(
         normalizedEmail,
-        { redirectTo },
+        { redirectTo: callbackUrl.toString() },
       );
 
       if (error) {
