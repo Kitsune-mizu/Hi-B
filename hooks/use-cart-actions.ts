@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useState, useTransition, useCallback } from "react";
+import { useState, useTransition, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/auth-context";
@@ -37,6 +37,7 @@ export function useCartActions() {
   const [isPending, startTransition] = useTransition();
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [showFloatingItem, setShowFloatingItem] = useState(false);
+  const inFlightAddIdsRef = useRef(new Set<string>());
 
   const handleError = useCallback(
     (error: string, code?: string) => {
@@ -55,7 +56,7 @@ export function useCartActions() {
 
   const addToCart = useCallback(
     (productId: string, quantity: number = 1) => {
-      if (loading) return;
+      if (loading || inFlightAddIdsRef.current.has(productId)) return;
 
       if (!isAuthenticated || !isVerified) {
         toast.error(
@@ -67,11 +68,14 @@ export function useCartActions() {
         return;
       }
 
+      inFlightAddIdsRef.current.add(productId);
       setLoadingId(productId);
       startTransition(async () => {
         try {
-          const result = (await retryAction(() =>
-            addToCartAction(productId, quantity) as Promise<ActionResponse>,
+          // Adding increments quantity; retrying after a lost response could add twice.
+          const result = (await addToCartAction(
+            productId,
+            quantity,
           )) as ActionResponse;
 
           if (!result.success) {
@@ -85,6 +89,7 @@ export function useCartActions() {
         } catch {
           handleError("Failed to add item to cart");
         } finally {
+          inFlightAddIdsRef.current.delete(productId);
           setLoadingId(null);
         }
       });
