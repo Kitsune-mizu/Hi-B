@@ -274,7 +274,12 @@ test("notification preferences use one upsert and account deletion lockout fails
   assert.match(action, /\.upsert\([\s\S]*?onConflict:\s*"user_id"/);
   assert.match(action, /record_auth_security_attempt/);
   assert.match(action, /if \(!admin\) \{[\s\S]*?Account security service is temporarily unavailable/);
-  assert.doesNotMatch(action, /async function checkDeleteRateLock\([\s\S]*?\.from\("auth_logs"\)[\s\S]*?\.insert/);
+  const lockCheck = action.match(
+    /async function checkDeleteRateLock\([\s\S]*?(?=\n\nasync function findAccountDeletionBlockers)/,
+  )?.[0];
+  assert.ok(lockCheck);
+  assert.match(lockCheck, /recordDeleteVerificationAttempt/);
+  assert.doesNotMatch(lockCheck, /from\("auth_logs"\)|\.insert\(/);
 });
 
 test("checkout cancel and email-change UI avoid browser-history assumptions and require confirmation", async () => {
