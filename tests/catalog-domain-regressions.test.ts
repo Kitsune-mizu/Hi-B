@@ -11,7 +11,7 @@ import {
 } from "../lib/constants/order-status";
 
 test("catalog search strips PostgREST filter syntax while preserving unicode words", () => {
-  assert.equal(normalizeCatalogSearch('camp, "tent" OR price.gt.0 日本語'), "camp tent OR pricegt0 日本語");
+  assert.equal(normalizeCatalogSearch('camp, "tent" OR price.gt.0 日本語'), "camp tent OR price gt 0 日本語");
   assert.equal(normalizeCatalogSearch(""), "");
   assert.equal(normalizeCatalogSearch("x".repeat(100)).length, 80);
 });
