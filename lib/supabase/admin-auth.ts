@@ -1,4 +1,5 @@
 import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
+import { getTrustedUserRole } from "@/lib/supabase/user-role";
 import { NextResponse } from "next/server";
 
 async function getAuthenticatedAdminSession() {
@@ -10,14 +11,9 @@ async function getAuthenticatedAdminSession() {
 
   const { supabase, user } = auth;
 
-  const { data: userData, error: userError } =
-    await supabase
-      .from("users")
-      .select("role")
-      .eq("id", user.id)
-      .single();
+  const userRole = await getTrustedUserRole(supabase, user.id).catch(() => null);
 
-  if (userError || userData?.role !== "admin") {
+  if (userRole !== "admin") {
     return {
       ok: false as const,
       reason: "forbidden" as const,
