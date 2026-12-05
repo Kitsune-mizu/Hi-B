@@ -126,3 +126,14 @@ test("public review author access cannot expose private user profiles", async ()
     /grant select on public\.review_authors\s+to anon,\s*authenticated/i,
   );
 });
+test("client auth context does not trust user-editable role metadata", async () => {
+  const authContext = await source("../contexts/auth-context.tsx");
+  assert.doesNotMatch(authContext, /user_metadata\??\.role/);
+  assert.match(authContext, /role: USER_ROLES\.CUSTOMER/);
+});
+
+test("logout routing resolves the admin role from the database profile", async () => {
+  const logoutRoute = await source("../app/auth/logout/route.ts");
+  assert.match(logoutRoute, /\.from\("users"\)[\s\S]*?\.select\("role"\)/);
+  assert.doesNotMatch(logoutRoute, /user_metadata\??\.role/);
+});
