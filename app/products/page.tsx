@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { getTrustedUserRole } from "@/lib/supabase/user-role";
 import { redirect } from "next/navigation";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
@@ -40,17 +41,7 @@ export default async function ProductsPage({
     let trustedRole: string | null = null;
 
     try {
-      const { data: profile, error: profileError } = await supabase
-        .from("users")
-        .select("role")
-        .eq("id", authUser.id)
-        .maybeSingle();
-
-      if (profileError) {
-        console.error("[Products] Failed to resolve user role:", profileError);
-      } else {
-        trustedRole = profile?.role ?? null;
-      }
+      trustedRole = await getTrustedUserRole(supabase, authUser.id);
     } catch (profileError) {
       console.error("[Products] Role lookup unavailable:", profileError);
     }
