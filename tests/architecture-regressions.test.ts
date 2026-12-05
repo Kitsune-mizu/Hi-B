@@ -122,7 +122,11 @@ test("CSP image sources are restricted to verified assets", async () => {
 test("admin order status presentation covers every canonical status", async () => {
   const constants = await source("../lib/constants.ts");
   const adminTable = await source("../components/admin/realtime-orders-table.tsx");
-  const statuses = [...constants.matchAll(/(?:PENDING|PROCESSING|CONFIRMED|PREPARING|SHIPPED|DELIVERED|CANCELLED|CANCELED_REQUEST):\s*"([^"]+)"/g)]
+  const statusBlock = constants.match(
+    /export const ORDER_STATUSES = \{([\s\S]*?)\} as const;/,
+  )?.[1];
+  assert.ok(statusBlock, "Canonical ORDER_STATUSES block must exist");
+  const statuses = [...statusBlock.matchAll(/^\s+[A-Z_]+:\s*"([^"]+)"/gm)]
     .map((match) => match[1]);
   assert.equal(statuses.length, 8);
 
