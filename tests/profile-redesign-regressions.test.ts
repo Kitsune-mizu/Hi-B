@@ -292,7 +292,7 @@ test("address primary selection and security attempts are enforced transactional
 });
 
 test("phone-change reservations are private, unique, and service-role only", async () => {
-  const migration = await source("../supabase/migrations/20261205050700_private_phone_change_reservations.sql");
+  const migration = await source("../supabase/migrations/20261205051130_private_phone_change_reservations.sql");
   const schema = await source("../script/database/01_schema_indexes.sql");
   const functions = await source("../script/database/02_functions_triggers.sql");
   const types = await source("../lib/database-types.ts");
