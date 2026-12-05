@@ -185,7 +185,21 @@ export async function updateCartQuantityAction(
     }
 
     if (quantity === 0) {
-      return removeFromCartAction(cartItemId);
+      const { error: deleteError } = await supabase
+        .from("cart")
+        .delete()
+        .eq("id", cartItemId)
+        .eq("user_id", user.id);
+
+      if (deleteError) {
+        return errorResponse(
+          ERROR_MESSAGES.NETWORK_ERROR,
+          ERROR_CODES.DATABASE_ERROR,
+        );
+      }
+
+      revalidatePath("/", "layout");
+      return successResponse({ message: SUCCESS_MESSAGES.CART_ITEM_REMOVED });
     }
 
     const { data: cartItem, error: selectError } = await supabase
