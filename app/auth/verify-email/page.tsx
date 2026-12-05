@@ -77,7 +77,7 @@ function VerifyEmailContent() {
     }, 2000);
 
     return () => window.clearTimeout(timeout);
-  }, [status, router]);
+  }, [status, router, loginHref]);
 
   useEffect(() => {
     if (status !== "pending" || !email) {
@@ -105,7 +105,7 @@ function VerifyEmailContent() {
     return () => {
       clearInterval(pollInterval);
     };
-  }, [status, email, router]);
+  }, [status, email, router, loginHref]);
 
   useEffect(() => {
     if (status !== "pending") return;
@@ -165,7 +165,11 @@ function VerifyEmailContent() {
 
   const handleSignUpAgain = () => {
     setNavigatingTo("/auth/sign-up");
-    router.push("/auth/sign-up");
+    const signupHref =
+      requestedReturnTo === "/"
+        ? "/auth/sign-up"
+        : `/auth/sign-up?redirectTo=${encodeURIComponent(requestedReturnTo)}`;
+    router.push(signupHref);
   };
 
   const formattedRemaining = `${Math.floor(timeRemaining / 60)}:${String(
