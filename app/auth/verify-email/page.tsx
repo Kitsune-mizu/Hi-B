@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { checkVerificationStatus } from "@/app/actions/auth-actions";
 import { AnimatePresence, m } from "motion/react";
 import { AuthCyberShell } from "@/components/auth/auth-cyber-shell";
+import { getSafeRedirectPath } from "@/lib/helpers/auth-redirect";
 
 function VerifyEmailContent() {
   const router = useRouter();
@@ -25,6 +26,14 @@ function VerifyEmailContent() {
   const error = searchParams.get("error");
   const errorDescription = searchParams.get("error_description");
   const email = searchParams.get("email");
+  const requestedReturnTo = getSafeRedirectPath(
+    searchParams.get("redirectTo"),
+    "/",
+  );
+  const loginHref =
+    requestedReturnTo === "/"
+      ? "/auth/login?verified=true"
+      : `/auth/login?verified=true&redirect=${encodeURIComponent(requestedReturnTo)}`;
 
   type VerificationStatus =
     | "pending"
@@ -64,7 +73,7 @@ function VerifyEmailContent() {
     if (status !== "success") return;
 
     const timeout = window.setTimeout(() => {
-      router.push("/auth/login?verified=true");
+      router.push(loginHref);
     }, 2000);
 
     return () => window.clearTimeout(timeout);
@@ -85,7 +94,7 @@ function VerifyEmailContent() {
           clearInterval(pollInterval);
 
           setTimeout(() => {
-            router.push("/auth/login?verified=true");
+            router.push(loginHref);
           }, 1500);
         }
       } catch (err) {
@@ -128,7 +137,7 @@ function VerifyEmailContent() {
       const response = await fetch("/api/auth/resend-verification", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, returnTo: requestedReturnTo }),
       });
 
       if (response.ok) {
@@ -147,7 +156,11 @@ function VerifyEmailContent() {
 
   const handleBackToLogin = () => {
     setNavigatingTo("/auth/login");
-    router.push("/auth/login");
+    router.push(
+      requestedReturnTo === "/"
+        ? "/auth/login"
+        : `/auth/login?redirect=${encodeURIComponent(requestedReturnTo)}`,
+    );
   };
 
   const handleSignUpAgain = () => {
@@ -294,7 +307,7 @@ function VerifyEmailContent() {
             )}
 
             {status === "success" && (
-              <Link href="/auth/login?verified=true" className="block">
+              <Link href={loginHref} className="block">
                 <Button className="group relative w-full h-11 rounded-none bg-black text-white font-semibold hover:bg-neutral-800">
                   <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
                   Continue to Login
