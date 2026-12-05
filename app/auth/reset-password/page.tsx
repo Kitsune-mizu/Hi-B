@@ -44,7 +44,11 @@ function ResetPasswordForm() {
     (recoveryReturnTo === "/account" || recoveryReturnTo.startsWith("/account/"));
 
   const backHref = recoveryReturnTo;
-  const backLabel = shouldReturnToAccount ? "Back to Account" : "Back to Login";
+  const backLabel = shouldReturnToAccount
+    ? "Back to Account"
+    : recoveryReturnTo === "/auth/login"
+      ? "Back to Login"
+      : "Back to Previous Page";
 
   useEffect(() => {
     let isMounted = true;
