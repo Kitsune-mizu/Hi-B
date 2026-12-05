@@ -37,6 +37,8 @@ Konfigurasi publication Realtime digabung ke `03_rls_grants.sql`; checkout atomi
 
 View `saved_payment_methods` bukan tabel terpisah; view itu memediasi akses ke `payment_methods`.
 
+Schema privat juga memiliki `private.phone_change_reservations` untuk mengunci satu target nomor selama proses OTP. Objek ini bukan tabel API publik; operasi reservasi hanya tersedia bagi `service_role`.
+
 Tabel berikut sudah dikeluarkan dari schema aktif oleh migration `20261128002422_remove_unused_database_tables.sql` dan tidak boleh dibuat kembali di baseline: `categories`, `coupons`, `coupon_usage`, `shipping_methods`, `user_sessions`, `verification_logs`, dan `audit_logs`.
 
 ## 3. File opsional - jangan dijalankan sebagai bootstrap wajib
