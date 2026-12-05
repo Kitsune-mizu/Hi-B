@@ -18,6 +18,15 @@ export function buildCspHeader(nonce: string, host?: string): string {
     ...(isProd ? [] : ["'unsafe-eval'"]),
   ];
 
+  const imageSources = [
+    "'self'",
+    "data:",
+    "blob:",
+    "https://dxuwadqgnajqddmwmoaz.supabase.co",
+    "https://image.made-in-china.com",
+    "https://encrypted-tbn0.gstatic.com",
+  ];
+
   const connectSources = [
     "'self'",
     "https://*.supabase.co",
@@ -31,7 +40,7 @@ export function buildCspHeader(nonce: string, host?: string): string {
     "default-src 'self'",
     `script-src ${scriptSources.join(" ")}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https:",
+    `img-src ${imageSources.join(" ")}`,
     "font-src 'self' data:",
     `connect-src ${connectSources.join(" ")}`,
     "worker-src 'self' blob:",
