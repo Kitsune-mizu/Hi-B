@@ -109,3 +109,23 @@ test("order statuses have one canonical definition", async () => {
   assert.match(statusRules, /import\s*\{[\s\S]*ORDER_STATUSES[\s\S]*from\s*["']@\/lib\/constants["']/);
   assert.doesNotMatch(statusRules, /"pending"|"processing"|"confirmed"|"preparing"|"shipped"|"delivered"|"cancelled"|"canceled_request"/);
 });
+
+test("CSP image sources are restricted to verified assets", async () => {
+  const csp = await source("../lib/security/csp.ts");
+  assert.doesNotMatch(csp, /img-src ["']?[^\n]*https:/);
+  assert.ok(csp.includes("https://dxuwadqgnajqddmwmoaz.supabase.co"));
+  assert.ok(csp.includes("https://image.made-in-china.com"));
+  assert.ok(csp.includes("https://encrypted-tbn0.gstatic.com"));
+});
+
+test("admin order status presentation covers every canonical status", async () => {
+  const constants = await source("../lib/constants.ts");
+  const adminTable = await source("../components/admin/realtime-orders-table.tsx");
+  const statuses = [...constants.matchAll(/(?:PENDING|PROCESSING|CONFIRMED|PREPARING|SHIPPED|DELIVERED|CANCELLED|CANCELED_REQUEST):\s*"([^"]+)"/g)]
+    .map((match) => match[1]);
+  assert.equal(statuses.length, 8);
+
+  for (const status of statuses) {
+    assert.match(adminTable, new RegExp(`^\\s+${status}:`, "m"));
+  }
+});
