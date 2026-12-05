@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 import { createSafeApiErrorPayload } from "@/lib/server-action-response";
 import { retryIdempotentOperation } from "@/lib/errors/error-classifier";
+import { normalizeCatalogSearch } from "@/lib/helpers/catalog-query";
 
 const ALLOWED_SORT_FIELDS = new Set([
   "created_at",
@@ -52,13 +53,11 @@ export async function GET(request: NextRequest) {
 
         if (category) query = query.eq("category", category);
         if (brand) query = query.eq("brand", brand);
-        if (search) {
-          const safeSearch = search.replace(/[,%()]/g, " ").trim();
-          if (safeSearch) {
-            query = query.or(
-              `name.ilike.%${safeSearch}%,description.ilike.%${safeSearch}%`,
-            );
-          }
+        const safeSearch = normalizeCatalogSearch(search);
+        if (safeSearch) {
+          query = query.or(
+            `name.ilike.%${safeSearch}%,description.ilike.%${safeSearch}%`,
+          );
         }
 
         if (stock === "in-stock") query = query.gt("stock", 0);
