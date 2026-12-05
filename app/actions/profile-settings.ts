@@ -431,10 +431,35 @@ export async function updateSensitiveProfileField(
       return { error: "Could not load your current phone number." };
     }
 
+    const admin = getAdminClient();
+    if (!admin) {
+      return { error: "Profile service is temporarily unavailable." };
+    }
+
+    const { data: reservationCreated, error: reservationError } = await admin.rpc(
+      "reserve_auth_phone_change",
+      {
+        p_user_id: auth.user.id,
+        p_phone_number: normalizedPhone,
+        p_ttl_minutes: 65,
+      },
+    );
+
+    if (reservationError) {
+      return { error: "Could not reserve this phone number for verification. Please try again." };
+    }
+    if (reservationCreated !== true) {
+      return { error: "This phone number already has a pending verification request for another account." };
+    }
+
     const { data: phoneUpdateData, error: phoneUpdateError } =
       await auth.supabase.auth.updateUser({ phone: normalizedPhone });
 
     if (phoneUpdateError) {
+      await admin.rpc("release_auth_phone_change", {
+        p_user_id: auth.user.id,
+        p_phone_number: normalizedPhone,
+      });
       return { error: phoneUpdateError.message || "Could not request a phone change." };
     }
 
@@ -453,11 +478,6 @@ export async function updateSensitiveProfileField(
 
     // Require the pending phone value. A direct confirmed phone update means
     // Auth did not enforce phone_change OTP for this project and must be rejected.
-    const admin = getAdminClient();
-    if (!admin) {
-      return { error: "Profile service is temporarily unavailable; the unverified phone change could not be rolled back." };
-    }
-
     const previousPhone = profile?.phone || auth.user.phone || "";
     const { error: rollbackError } = await admin.auth.admin.updateUserById(
       auth.user.id,
@@ -467,9 +487,14 @@ export async function updateSensitiveProfileField(
     if (rollbackError) {
       console.error("[profileSettings] Could not roll back unverified phone change:", rollbackError.message);
       return {
-        error: "Phone verification was not enforced and the previous phone could not be restored. Please contact support before making further profile changes.",
+        error: "Phone verification was not enforced and the previous phone could not be restored. The number reservation will expire automatically; please contact support before making further profile changes.",
       };
     }
+
+    await admin.rpc("release_auth_phone_change", {
+      p_user_id: auth.user.id,
+      p_phone_number: normalizedPhone,
+    });
 
     return {
       error: "Phone verification is not enabled for this project. Enable Supabase Phone confirmations and configure an SMS provider before changing account phone numbers.",
@@ -527,6 +552,18 @@ export async function verifySensitivePhoneChange(
 
   if (profileError) {
     return { success: false, error: "Phone verified, but the profile could not be synchronized. Please retry or contact support." };
+  }
+
+  const admin = getAdminClient();
+  if (admin) {
+    const { error: releaseError } = await admin.rpc("release_auth_phone_change", {
+      p_user_id: auth.user.id,
+      p_phone_number: phone,
+    });
+    if (releaseError) {
+      // The reservation expires automatically; don't report OTP success as failure.
+      console.error("[profileSettings] Could not release phone reservation:", releaseError.message);
+    }
   }
 
   await clearGateCookie();
