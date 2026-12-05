@@ -6,7 +6,6 @@ import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
 import {
   addressToStoredValue,
   getLegacyAddress,
-  parseAddressEntry,
   type AddressRecord,
 } from "@/lib/account/address-utils";
 
