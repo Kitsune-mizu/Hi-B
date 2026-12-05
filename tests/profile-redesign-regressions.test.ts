@@ -285,7 +285,7 @@ test("address primary selection and security attempts are enforced transactional
   assert.match(functions, /create or replace function private\.sync_legacy_primary_address/);
   assert.match(functions, /create or replace function public\.save_profile_address/i);
   assert.match(functions, /chr\(10\)/);
-  assert.match(securityMigration, /create or replace function public\.record_auth_security_attempt/);
+  assert.match(securityMigration, /create or replace function public\.record_auth_security_attempt/i);
   assert.match(securityMigration, /pg_advisory_xact_lock/);
   assert.match(securityMigration, /revoke all on function public\.record_auth_security_attempt[\s\S]*?from public, anon, authenticated/i);
   assert.match(securityMigration, /grant execute on function public\.record_auth_security_attempt[\s\S]*?to service_role/i);
