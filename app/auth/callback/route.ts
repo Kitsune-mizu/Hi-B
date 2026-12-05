@@ -133,10 +133,10 @@ export async function GET(request: Request) {
     );
   }
 
-  if (tokenHash && type === "email") {
+  if (tokenHash && (type === "signup" || type === "email")) {
     const { data, error } = await supabase.auth.verifyOtp({
       token_hash: tokenHash,
-      type: "email",
+      type,
     });
 
     if (error) {
