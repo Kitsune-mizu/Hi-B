@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2, UserPlus } from "lucide-react";
 import { AuthCyberShell } from "@/components/auth/auth-cyber-shell";
+import { getSafeRedirectPath } from "@/lib/helpers/auth-redirect";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -35,7 +36,9 @@ export default function SignUpPage() {
     setIsLoading(true);
 
     try {
-      const result = await signUpUser(email, password, name);
+      const requestedReturnTo = new URLSearchParams(window.location.search).get("redirectTo");
+      const returnTo = getSafeRedirectPath(requestedReturnTo, "/");
+      const result = await signUpUser(email, password, name, returnTo);
 
       if (result.error) {
         toast.error(result.error);
@@ -202,7 +205,9 @@ export default function SignUpPage() {
         <p className="text-sm text-neutral-500">
           Already have an account?{" "}
           <Link
-            href="/auth/login"
+            href={
+              returnToForLogin()
+            }
             className="text-[#E10600] font-medium hover:underline"
           >
             Sign in
