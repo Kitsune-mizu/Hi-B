@@ -19,12 +19,17 @@ function buildVerifyErrorRedirect(
   errorCode: string,
   description: string,
   emailParam: string,
+  rawReturnTo: string | null = null,
 ) {
   const errorUrl = new URL("/auth/verify-email", origin);
   errorUrl.searchParams.set("error", errorCode);
   errorUrl.searchParams.set("error_description", description);
   if (emailParam && emailParam !== "unknown") {
     errorUrl.searchParams.set("email", emailParam);
+  }
+  const returnTo = getSafeRedirectPath(rawReturnTo, "/");
+  if (returnTo !== "/") {
+    errorUrl.searchParams.set("redirectTo", returnTo);
   }
   return NextResponse.redirect(errorUrl);
 }
@@ -163,6 +168,7 @@ export async function GET(request: Request) {
           "cross_device_error",
           "Verification failed: link was opened on a different device. Please open the link in the original browser or request a new verification email.",
           emailParam,
+          searchParams.get("returnTo"),
         );
       }
 
@@ -172,6 +178,7 @@ export async function GET(request: Request) {
           "expired",
           "Verification link expired. Please request a new verification email.",
           emailParam,
+          searchParams.get("returnTo"),
         );
       }
 
@@ -181,6 +188,7 @@ export async function GET(request: Request) {
           "invalid_token",
           "The verification link is invalid or malformed. Please request a new verification email.",
           emailParam,
+          searchParams.get("returnTo"),
         );
       }
 
@@ -190,6 +198,7 @@ export async function GET(request: Request) {
           "token_used",
           "This verification link has already been used. Please log in.",
           emailParam,
+          searchParams.get("returnTo"),
         );
       }
 
@@ -198,6 +207,7 @@ export async function GET(request: Request) {
         "verification_failed",
         "Email verification failed. Please try again.",
         emailParam,
+        searchParams.get("returnTo"),
       );
     }
 
@@ -210,6 +220,7 @@ export async function GET(request: Request) {
         "invalid_request",
         "No user data returned from verification.",
         emailParam,
+        searchParams.get("returnTo"),
       );
     }
 
@@ -252,6 +263,7 @@ export async function GET(request: Request) {
         "verification_failed",
         "Verification link is invalid or expired.",
         emailParam,
+        searchParams.get("returnTo"),
       );
     }
 
