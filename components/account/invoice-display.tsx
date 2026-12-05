@@ -87,7 +87,7 @@ export function InvoiceDisplay({
         onClick={handleViewInvoice}
         disabled={isLoading}
         variant="outline"
-        className="w-full h-10 px-3 rounded-xl border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 text-xs font-bold uppercase tracking-wider transition-colors shadow-2xs whitespace-nowrap"
+        className="w-full h-10 px-4 rounded-full border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-950 text-xs font-bold uppercase tracking-wider transition-colors shadow-2xs whitespace-nowrap"
       >
         {isLoading ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin mr-2 shrink-0" />
@@ -100,7 +100,7 @@ export function InvoiceDisplay({
       <Button
         onClick={handleDownloadInvoice}
         disabled={isLoading}
-        className="w-full h-10 px-3 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold uppercase tracking-wider transition-colors shadow-2xs whitespace-nowrap"
+        className="w-full h-10 px-4 rounded-full bg-slate-950 text-white hover:bg-slate-800 hover:text-white text-xs font-bold uppercase tracking-wider transition-colors shadow-2xs whitespace-nowrap"
       >
         {isLoading ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin mr-2 shrink-0" />

@@ -25,9 +25,9 @@ export default function CustomerNotificationsPage() {
             LIVE
           </span>
         </div>
-        <h1 className="font-heading text-3xl font-bold mb-2 flex items-center uppercase">
+        <h1 className="font-heading text-2xl sm:text-3xl font-bold mb-2 flex flex-wrap items-baseline gap-y-1 uppercase">
           <span className="text-red-600 mr-2 select-none normal-case">|</span>
-          NOTIFICATIONS <span className="text-red-600 mx-2 font-bold normal-case">/</span> <span className="normal-case text-2xl font-bold text-slate-700">通知</span>
+          NOTIFICATIONS <span className="text-red-600 mx-2 font-bold normal-case">/</span> <span className="normal-case text-lg sm:text-2xl font-bold text-slate-700">通知</span>
         </h1>
         <p className="text-xs font-medium text-slate-400 uppercase tracking-wider pl-4">Your order updates and alerts</p>
       </m.div>

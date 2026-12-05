@@ -141,7 +141,7 @@ export function PaymentMethodsList({
         >
         <Card className="border-red-100 bg-red-50/5 rounded-2xl overflow-hidden shadow-none mt-2">
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-black text-slate-900 tracking-tight flex items-center uppercase">
+            <CardTitle className="text-sm font-black text-slate-900 tracking-tight flex flex-wrap items-center uppercase">
               NEW PAYMENT METHOD <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">{"\u65b0\u898f\u767b\u9332"}</span>
             </CardTitle>
           </CardHeader>
@@ -218,11 +218,22 @@ export function PaymentMethodsList({
                 </div>
               </div>
 
-              <div className="flex gap-2.5 pt-1">
+              <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    reset();
+                    setShowForm(false);
+                  }}
+                  className="h-10 w-full rounded-full border-slate-200 bg-white px-5 text-xs font-bold uppercase tracking-wider text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-950 shadow-none sm:h-9 sm:w-auto"
+                >
+                  Cancel
+                </Button>
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="bg-slate-900 text-white hover:bg-slate-800 h-9 px-4 rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm transition-colors"
+                  className="h-10 w-full rounded-full bg-slate-950 px-6 text-xs font-bold uppercase tracking-wider text-white hover:bg-slate-800 hover:text-white shadow-sm sm:h-9 sm:w-auto"
                 >
                   {isSubmitting ? (
                     <div className="flex items-center gap-1.5">
@@ -232,17 +243,6 @@ export function PaymentMethodsList({
                   ) : (
                     "Save Card"
                   )}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    reset();
-                    setShowForm(false);
-                  }}
-                  className="border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-900 h-9 px-4 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shadow-none"
-                >
-                  Cancel
                 </Button>
               </div>
             </form>
@@ -257,46 +257,47 @@ export function PaymentMethodsList({
         <div className="space-y-3">
           {methods.map((method) => (
             <Card key={method.id} className="border-slate-200/60 shadow-sm rounded-2xl bg-white overflow-hidden transition-all duration-300 hover:border-slate-300">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-start gap-3.5">
-                    <div className="h-10 w-10 shrink-0 bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-center text-slate-400">
+              <CardContent className="p-4 sm:p-5">
+                <div className="flex flex-col justify-between gap-3.5 sm:flex-row sm:items-center">
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <div className="h-10 w-10 shrink-0 bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-center text-slate-500">
                       <CreditCard className="h-5 w-5" />
                     </div>
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-2">
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
                         <p className="font-mono font-black text-sm text-slate-800 uppercase tracking-wider">
                           {method.card_brand?.toUpperCase()} {"\u2022\u2022\u2022\u2022"} {method.card_number?.slice(-4) ?? "----"}
                         </p>
                         {method.is_default && (
-                          <Badge className="bg-red-600 text-white rounded-md text-[9px] font-black uppercase px-1.5 py-0.5 tracking-wide shadow-none border-none select-none">
+                          <Badge className="bg-red-600 text-white rounded-full text-[9px] font-black uppercase px-2 py-0.5 tracking-wide shadow-none border-none select-none">
                             Default / {"\u65e2\u5b9a"}
                           </Badge>
                         )}
                       </div>
-                      <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wide">
-                        Holder: {method.card_holder} <span className="mx-1 text-slate-200">|</span> Expires: {method.expiry_date}
+                      <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wide break-words">
+                        Holder: {method.card_holder} <span className="mx-1 text-slate-300">|</span> Expires: {method.expiry_date}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex gap-2 shrink-0">
+                  <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3 sm:shrink-0 sm:border-t-0 sm:pt-0">
                     {!method.is_default && (
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={() => handleSetDefault(method.id)}
-                        className="border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-900 h-8 rounded-lg text-[10px] font-bold uppercase tracking-wider shadow-none"
+                        className="h-8 rounded-full border-slate-200 bg-white px-3.5 text-[10px] font-bold uppercase tracking-wider text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-950 shadow-none"
                       >
-                        <Check className="h-3.5 w-3.5 mr-1 text-slate-400" />
+                        <Check className="h-3.5 w-3.5 mr-1 text-slate-500" />
                         Set Default
                       </Button>
                     )}
                     <Button
                       variant="outline"
-                      size="sm"
+                      size="icon-sm"
+                      aria-label="Delete payment method"
                       onClick={() => handleDeleteMethod(method.id)}
-                      className="border-slate-200 text-slate-400 hover:border-red-200 hover:text-red-600 hover:bg-red-50/30 h-8 w-8 p-0 rounded-lg shadow-none"
+                      className="rounded-full border-slate-200 bg-white text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600 shadow-none"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
@@ -323,10 +324,10 @@ export function PaymentMethodsList({
       {!showForm && (
         <Button
           variant="outline"
-          className="w-full border-slate-200 text-slate-600 bg-white hover:bg-slate-50 hover:text-slate-900 h-10 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shadow-sm flex items-center justify-center gap-1.5"
+          className="h-10 w-full rounded-full border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-950 text-xs font-bold uppercase tracking-wider transition-colors shadow-sm flex items-center justify-center gap-1.5"
           onClick={() => setShowForm(true)}
         >
-          <Plus className="h-3.5 w-3.5 text-slate-400" />
+          <Plus className="h-3.5 w-3.5 text-slate-500" />
           Add Payment Method
         </Button>
       )}

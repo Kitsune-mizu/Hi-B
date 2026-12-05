@@ -21,6 +21,7 @@ import {
   setDefaultAddressAction,
 } from "@/app/actions/addresses";
 import { formatAddress, type AddressRecord } from "@/lib/account/address-utils";
+import { maskPhone } from "@/lib/account/mask-contact";
 import { cn } from "@/lib/utils";
 
 interface AddressesListProps {
@@ -94,12 +95,12 @@ export function AddressesList({ addresses }: AddressesListProps) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 pt-2">
-            <AlertDialogCancel className="h-9 rounded-xl border-slate-200 px-4 text-xs font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-50">
+            <AlertDialogCancel className="h-9 rounded-full border-slate-200 bg-white px-4 text-xs font-bold uppercase tracking-wider text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-950">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => void confirmDelete()}
-              className="h-9 rounded-xl bg-red-600 px-4 text-xs font-bold uppercase tracking-wider text-white hover:bg-red-700"
+              className="h-9 rounded-full bg-red-600 px-4 text-xs font-bold uppercase tracking-wider text-white hover:bg-red-700 hover:text-white"
             >
               Delete
             </AlertDialogAction>
@@ -107,9 +108,9 @@ export function AddressesList({ addresses }: AddressesListProps) {
         </AlertDialogContent>
       </AlertDialog>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+      <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="flex items-center text-xs font-black uppercase tracking-tight text-slate-900">
+          <p className="flex flex-wrap items-center text-xs font-black uppercase tracking-tight text-slate-900">
             <MapPin className="mr-1.5 h-4 w-4 shrink-0 text-slate-400" />
             SAVED ADDRESSES
             <span className="mx-1.5 font-bold normal-case text-red-600">/</span>
@@ -121,7 +122,7 @@ export function AddressesList({ addresses }: AddressesListProps) {
         </div>
         <Button
           asChild
-          className="h-9 rounded-xl bg-slate-950 px-4 text-xs font-bold uppercase tracking-wider text-white hover:bg-slate-800"
+          className="h-10 w-full rounded-full bg-slate-950 px-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-slate-800 hover:text-white sm:h-9 sm:w-auto"
         >
           <Link href="/account/addresses/new">
             <Plus className="mr-1.5 h-3.5 w-3.5" /> Add Address
@@ -151,7 +152,7 @@ export function AddressesList({ addresses }: AddressesListProps) {
                   : "border-slate-200/80 hover:border-slate-300"
               )}
             >
-              <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-xs font-black uppercase tracking-wider text-slate-950">
@@ -172,14 +173,14 @@ export function AddressesList({ addresses }: AddressesListProps) {
                     {address.recipientName || "Recipient not set"}
                   </p>
                   <p className="mt-0.5 font-mono text-xs text-slate-500">
-                    {address.recipientPhone || "Phone not set"}
+                    {address.recipientPhone ? maskPhone(address.recipientPhone) : "Phone not set"}
                   </p>
                   <p className="mt-2.5 whitespace-pre-line text-xs leading-relaxed text-slate-600 sm:text-sm">
                     {formatAddress(address)}
                   </p>
                 </div>
 
-                <div className="flex shrink-0 flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 sm:shrink-0 sm:border-t-0 sm:pt-0">
                   {!address.isDefault && (
                     <Button
                       type="button"
@@ -187,7 +188,7 @@ export function AddressesList({ addresses }: AddressesListProps) {
                       size="sm"
                       disabled={busyId === address.id || address.isLegacy}
                       onClick={() => void handleDefault(address)}
-                      className="h-8 rounded-xl border-slate-200 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-50 hover:text-slate-950"
+                      className="h-8 rounded-full border-slate-200 bg-white px-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-950"
                     >
                       Set Default
                     </Button>
@@ -197,7 +198,7 @@ export function AddressesList({ addresses }: AddressesListProps) {
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-8 rounded-xl border-slate-200 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-50 hover:text-slate-950"
+                    className="h-8 rounded-full border-slate-200 bg-white px-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-950"
                   >
                     <Link href={"/account/addresses/" + address.id + "/edit"}>
                       <Pencil className="mr-1.5 h-3 w-3" /> Edit
@@ -209,7 +210,7 @@ export function AddressesList({ addresses }: AddressesListProps) {
                     size="sm"
                     disabled={busyId === address.id}
                     onClick={() => setAddressToDelete(address)}
-                    className="h-8 rounded-xl border-slate-200 px-3 text-[11px] font-bold uppercase tracking-wider text-red-600 hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                    className="h-8 rounded-full border-slate-200 bg-white px-3.5 text-[11px] font-bold uppercase tracking-wider text-red-600 hover:border-red-200 hover:bg-red-50 hover:text-red-700"
                   >
                     <Trash2 className="mr-1.5 h-3 w-3" /> Delete
                   </Button>

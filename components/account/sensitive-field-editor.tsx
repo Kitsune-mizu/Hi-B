@@ -7,6 +7,7 @@ import { KeyRound, LockKeyhole, Pencil, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { maskEmail, maskPhone } from "@/lib/account/mask-contact";
 import {
   getSensitiveEditLockoutState,
   updateSensitiveProfileField,
@@ -39,7 +40,7 @@ export function SensitiveFieldEditor({
   const router = useRouter();
   const [stage, setStage] = useState<Stage>("view");
   const [currentValue, setCurrentValue] = useState(value);
-  const [nextValue, setNextValue] = useState(value);
+  const [nextValue, setNextValue] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [lockedUntil, setLockedUntil] = useState<string | null>(null);
@@ -95,10 +96,16 @@ export function SensitiveFieldEditor({
   const visibleAttemptsRemaining =
     lockedUntil && !isLocked ? 3 : attemptsRemaining;
 
+  const maskedCurrentValue = currentValue
+    ? field === "email"
+      ? maskEmail(currentValue)
+      : maskPhone(currentValue)
+    : "Not set";
+
   const resetEditor = () => {
     setStage("view");
     setPassword("");
-    setNextValue(currentValue);
+    setNextValue("");
   };
 
   const handleVerify = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -124,7 +131,7 @@ export function SensitiveFieldEditor({
 
       window.dispatchEvent(new Event("profile:sensitive-lockout-updated"));
       setStage("edit");
-      setNextValue(currentValue);
+      setNextValue("");
       toast.success("Password confirmed. You can now edit this field.");
     } catch {
       toast.error("Password verification is temporarily unavailable.");
@@ -161,13 +168,13 @@ export function SensitiveFieldEditor({
         aria-hidden="true"
         className="pointer-events-none absolute left-6 top-0 h-[2px] w-10 select-none bg-red-600"
       />
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
             {label}
           </p>
-          <p className="mt-1 break-all text-sm font-bold text-slate-950">
-            {currentValue || "Not set"}
+          <p className="mt-1 break-all font-mono text-sm font-bold text-slate-950">
+            {maskedCurrentValue}
           </p>
         </div>
 
@@ -177,11 +184,11 @@ export function SensitiveFieldEditor({
             variant="outline"
             size="sm"
             onClick={() => {
-              setNextValue(currentValue);
+              setNextValue("");
               setStage("password");
             }}
             disabled={isLocked || gateUnavailable || gateLoading}
-            className="h-9 shrink-0 rounded-xl border-slate-200 bg-white px-4 text-xs font-bold uppercase tracking-wider text-slate-800 shadow-2xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950"
+            className="h-10 w-full shrink-0 rounded-full border-slate-200 bg-white px-4 text-xs font-bold uppercase tracking-wider text-slate-800 shadow-2xs hover:border-slate-300 hover:bg-slate-100 hover:text-slate-950 sm:h-9 sm:w-auto"
           >
             <Pencil className="mr-1.5 h-3.5 w-3.5 text-slate-500" />
             Edit {field === "phone" ? "Phone Number" : "Email"}
@@ -189,7 +196,7 @@ export function SensitiveFieldEditor({
         )}
 
         {isLocked && (
-          <div className="flex w-full items-center gap-2 rounded-xl border border-red-200/80 bg-red-50 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-red-700 sm:w-auto">
+          <div className="flex w-full items-center gap-2 rounded-full border border-red-200/80 bg-red-50 px-3.5 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-red-700 sm:w-auto">
             <LockKeyhole className="h-3.5 w-3.5 shrink-0" />
             Locked for {countdown}
           </div>
@@ -234,20 +241,20 @@ export function SensitiveFieldEditor({
           <p className="text-xs text-slate-500">
             {visibleAttemptsRemaining} password attempt{visibleAttemptsRemaining === 1 ? "" : "s"} remaining before a 30-minute lock.
           </p>
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button
               type="button"
               variant="outline"
               onClick={resetEditor}
               disabled={busy}
-              className="h-9 rounded-xl border-slate-200 px-4 text-xs font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-50"
+              className="h-10 w-full rounded-full border-slate-200 bg-white px-4 text-xs font-bold uppercase tracking-wider text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-950 sm:h-9 sm:w-auto"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={busy || !password}
-              className="h-9 rounded-xl bg-slate-950 px-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-slate-800"
+              className="h-10 w-full rounded-full bg-slate-950 px-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-slate-800 hover:text-white sm:h-9 sm:w-auto"
             >
               {busy ? "Checking..." : "Confirm Password"}
             </Button>
@@ -257,9 +264,16 @@ export function SensitiveFieldEditor({
 
       {stage === "edit" && (
         <form onSubmit={handleSave} className="mt-4 space-y-3 border-t border-slate-100 pt-4">
-          <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-900">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-            Password confirmed
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-900">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+              Password confirmed
+            </div>
+            {currentValue && (
+              <span className="font-mono text-[11px] text-slate-500">
+                Current: {maskedCurrentValue}
+              </span>
+            )}
           </div>
           <div className="space-y-2">
             <Label
@@ -274,26 +288,33 @@ export function SensitiveFieldEditor({
               inputMode={field === "phone" ? "tel" : undefined}
               autoComplete={field === "email" ? "email" : "tel"}
               value={nextValue}
+              placeholder={
+                currentValue
+                  ? maskedCurrentValue
+                  : field === "phone"
+                    ? "+628*******890"
+                    : "u***r@example.com"
+              }
               onChange={(event) => setNextValue(event.target.value)}
               maxLength={field === "email" ? 254 : 25}
               required
-              className="h-11 rounded-xl border-slate-200 focus-visible:ring-slate-950"
+              className="h-11 rounded-xl border-slate-200 font-mono focus-visible:ring-slate-950"
             />
           </div>
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button
               type="button"
               variant="outline"
               onClick={resetEditor}
               disabled={busy}
-              className="h-9 rounded-xl border-slate-200 px-4 text-xs font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-50"
+              className="h-10 w-full rounded-full border-slate-200 bg-white px-4 text-xs font-bold uppercase tracking-wider text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-950 sm:h-9 sm:w-auto"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={busy || !nextValue.trim() || nextValue.trim() === currentValue}
-              className="h-9 rounded-xl bg-slate-950 px-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-slate-800"
+              className="h-10 w-full rounded-full bg-slate-950 px-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-slate-800 hover:text-white sm:h-9 sm:w-auto"
             >
               {busy ? "Saving..." : "Save Changes"}
             </Button>

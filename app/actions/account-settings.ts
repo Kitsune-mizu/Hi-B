@@ -1,0 +1,574 @@
+"use server";
+
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
+import { createAdminClient } from "@/lib/supabase/server";
+import { getServerSupabaseConfig } from "@/lib/env/server";
+import { USER_ROLES } from "@/lib/constants";
+import {
+  DELETE_CONFIRMATION_PHRASE,
+  DELETE_FINAL_KEYWORD,
+} from "@/lib/account/deletion-constants";
+
+const DELETE_GATE_COOKIE = "hibi_delete_account_gate";
+const DELETE_GATE_TTL_SECONDS = 10 * 60;
+const LOCKOUT_MINUTES = 30;
+const MAX_DELETE_VERIFY_ATTEMPTS = 5;
+
+const ACTIVE_ORDER_STATUSES = [
+  "pending",
+  "processing",
+  "confirmed",
+  "preparing",
+  "shipped",
+  "canceled_request",
+] as const;
+
+export interface CustomerNotificationPreferences {
+  orderUpdates: boolean;
+  restockAlerts: boolean;
+  productDrops: boolean;
+}
+
+export type NotificationPreferenceKey = keyof CustomerNotificationPreferences;
+
+export interface DeletionBlocker {
+  type: "active_orders" | "saved_payments";
+  count: number;
+  title: string;
+  description: string;
+  actionHref: string;
+  actionLabel: string;
+}
+
+export interface VerifyDeletionResult {
+  success: boolean;
+  error?: string;
+  blockers?: DeletionBlocker[];
+  lockedUntil?: string | null;
+}
+
+export interface ExecuteDeletionResult {
+  success: boolean;
+  error?: string;
+}
+
+function getSafeAdminClient() {
+  try {
+    return createAdminClient();
+  } catch {
+    return null;
+  }
+}
+
+async function ensureCustomerSession() {
+  const auth = await getAuthenticatedUserSession();
+  if (!auth.ok || !auth.user.email) {
+    return { ok: false as const, error: "Your session has expired. Please sign in again." };
+  }
+
+  const { data: profile, error } = await auth.supabase
+    .from("users")
+    .select("role")
+    .eq("id", auth.user.id)
+    .maybeSingle();
+
+  if (error || !profile || profile.role !== USER_ROLES.CUSTOMER) {
+    return {
+      ok: false as const,
+      error: "This setting is only available for customer accounts.",
+    };
+  }
+
+  return {
+    ok: true as const,
+    supabase: auth.supabase,
+    user: auth.user,
+    email: auth.user.email,
+  };
+}
+
+export async function updateCustomerNotificationPreference(
+  key: NotificationPreferenceKey,
+  enabled: boolean,
+): Promise<{ success: boolean; error?: string }> {
+  const validKeys: NotificationPreferenceKey[] = [
+    "orderUpdates",
+    "restockAlerts",
+    "productDrops",
+  ];
+
+  if (!validKeys.includes(key) || typeof enabled !== "boolean") {
+    return { success: false, error: "Invalid notification preference." };
+  }
+
+  const session = await ensureCustomerSession();
+  if (!session.ok) {
+    return { success: false, error: session.error };
+  }
+
+  const { supabase, user } = session;
+
+  const { data: existing, error: fetchError } = await supabase
+    .from("notification_settings")
+    .select("id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (fetchError) {
+    return { success: false, error: "Unable to load notification preferences." };
+  }
+
+  if (!existing) {
+    const { error: insertError } = await supabase
+      .from("notification_settings")
+      .insert({ user_id: user.id });
+
+    if (insertError) {
+      return { success: false, error: "Unable to initialize notification preferences." };
+    }
+  }
+
+  const columnPatchMap: Record<NotificationPreferenceKey, Record<string, boolean>> = {
+    orderUpdates: {
+      app_new_order: enabled,
+      app_order_confirmed: enabled,
+      app_order_preparing: enabled,
+      app_order_shipped: enabled,
+      app_order_delivered: enabled,
+      push_orders: enabled,
+    },
+    restockAlerts: {
+      app_low_stock: enabled,
+      email_low_stock: enabled,
+    },
+    productDrops: {
+      app_product_update: enabled,
+      email_product_update: enabled,
+    },
+  };
+
+  const { error: updateError } = await supabase
+    .from("notification_settings")
+    .update(columnPatchMap[key])
+    .eq("user_id", user.id);
+
+  if (updateError) {
+    return { success: false, error: "Failed to save notification preference." };
+  }
+
+  revalidatePath("/account/settings");
+  return { success: true };
+}
+
+export async function signOutCurrentCustomerSession(): Promise<{
+  success: boolean;
+  error?: string;
+}> {
+  const session = await ensureCustomerSession();
+  if (!session.ok) {
+    return { success: false, error: session.error };
+  }
+
+  const { error } = await session.supabase.auth.signOut();
+  if (error) {
+    return { success: false, error: "Could not sign out. Please try again." };
+  }
+
+  return { success: true };
+}
+
+export async function signOutOtherCustomerSessions(): Promise<{
+  success: boolean;
+  error?: string;
+}> {
+  const session = await ensureCustomerSession();
+  if (!session.ok) {
+    return { success: false, error: session.error };
+  }
+
+  const { error } = await session.supabase.auth.signOut({ scope: "others" });
+  if (error) {
+    return { success: false, error: "Could not revoke other sessions. Please try again." };
+  }
+
+  const admin = getSafeAdminClient();
+  if (admin) {
+    await admin.from("auth_logs").insert({
+      user_id: session.user.id,
+      email: session.email,
+      activity_type: "session_revoke_others",
+      metadata: { scope: "others" },
+    });
+  }
+
+  revalidatePath("/account/settings");
+  return { success: true };
+}
+
+function makeDeleteGateSignature(userId: string, expiresAt: number): string {
+  const secret = getServerSupabaseConfig().serviceRoleKey;
+  return createHmac("sha256", secret)
+    .update(`delete-account:${userId}:${expiresAt}`)
+    .digest("hex");
+}
+
+async function setDeleteGateCookie(userId: string): Promise<void> {
+  const expiresAt = Date.now() + DELETE_GATE_TTL_SECONDS * 1000;
+  const signature = makeDeleteGateSignature(userId, expiresAt);
+  const cookieStore = await cookies();
+
+  cookieStore.set(
+    DELETE_GATE_COOKIE,
+    [userId, String(expiresAt), signature].join("."),
+    {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+      path: "/auth/delete-account",
+      maxAge: DELETE_GATE_TTL_SECONDS,
+    },
+  );
+}
+
+async function hasValidDeleteGateCookie(userId: string): Promise<boolean> {
+  const cookieStore = await cookies();
+  const raw = cookieStore.get(DELETE_GATE_COOKIE)?.value;
+  if (!raw) return false;
+
+  const [cookieUserId, expiresRaw, signature] = raw.split(".");
+  const expiresAt = Number(expiresRaw);
+
+  if (
+    cookieUserId !== userId ||
+    !Number.isFinite(expiresAt) ||
+    expiresAt <= Date.now() ||
+    !signature
+  ) {
+    return false;
+  }
+
+  try {
+    const expected = makeDeleteGateSignature(userId, expiresAt);
+    const receivedBuf = Buffer.from(signature, "hex");
+    const expectedBuf = Buffer.from(expected, "hex");
+    return (
+      receivedBuf.length === expectedBuf.length &&
+      timingSafeEqual(receivedBuf, expectedBuf)
+    );
+  } catch {
+    return false;
+  }
+}
+
+async function clearDeleteGateCookie(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.set(DELETE_GATE_COOKIE, "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/auth/delete-account",
+    maxAge: 0,
+  });
+}
+
+async function checkDeleteRateLock(userId: string): Promise<string | null> {
+  const admin = getSafeAdminClient();
+  if (!admin) return null;
+
+  const { data } = await admin
+    .from("auth_logs")
+    .select("activity_type, metadata, created_at")
+    .eq("user_id", userId)
+    .in("activity_type", [
+      "account_delete_verify_failed",
+      "account_delete_verify_success",
+      "account_delete_verify_lockout",
+    ])
+    .order("created_at", { ascending: false })
+    .limit(15);
+
+  const now = Date.now();
+  let failures = 0;
+
+  for (const row of data || []) {
+    if (row.activity_type === "account_delete_verify_lockout") {
+      const expiresAt = String(
+        (row.metadata as Record<string, unknown> | null)?.expiresAt || "",
+      );
+      const parsed = Date.parse(expiresAt);
+      if (Number.isFinite(parsed) && parsed > now) {
+        return new Date(parsed).toISOString();
+      }
+      break;
+    }
+
+    if (row.activity_type === "account_delete_verify_success") {
+      break;
+    }
+
+    if (row.activity_type === "account_delete_verify_failed") {
+      failures += 1;
+    }
+  }
+
+  if (failures >= MAX_DELETE_VERIFY_ATTEMPTS) {
+    const lockedUntil = new Date(now + LOCKOUT_MINUTES * 60_000).toISOString();
+    await admin.from("auth_logs").insert({
+      user_id: userId,
+      activity_type: "account_delete_verify_lockout",
+      metadata: { expiresAt: lockedUntil, durationMinutes: LOCKOUT_MINUTES },
+    });
+    return lockedUntil;
+  }
+
+  return null;
+}
+
+async function findAccountDeletionBlockers(userId: string): Promise<{
+  ok: boolean;
+  blockers: DeletionBlocker[];
+}> {
+  const admin = getSafeAdminClient();
+  if (!admin) {
+    return { ok: false, blockers: [] };
+  }
+
+  const [ordersRes, paymentsRes] = await Promise.all([
+    admin
+      .from("orders")
+      .select("id, order_number, status", { count: "exact" })
+      .eq("user_id", userId)
+      .in("status", [...ACTIVE_ORDER_STATUSES])
+      .order("created_at", { ascending: false })
+      .limit(3),
+    admin
+      .from("payment_methods")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("is_active", true),
+  ]);
+
+  if (ordersRes.error || paymentsRes.error) {
+    return { ok: false, blockers: [] };
+  }
+
+  const blockers: DeletionBlocker[] = [];
+  const activeOrdersCount = ordersRes.count ?? (ordersRes.data?.length || 0);
+
+  if (activeOrdersCount > 0) {
+    const sampleNumbers = (ordersRes.data || [])
+      .map((order) => `#${order.order_number}`)
+      .join(", ");
+
+    blockers.push({
+      type: "active_orders",
+      count: activeOrdersCount,
+      title: `${activeOrdersCount} Active or Unpaid Order${activeOrdersCount > 1 ? "s" : ""}`,
+      description: sampleNumbers
+        ? `Orders (${sampleNumbers}) are still pending payment, in transit, or under cancellation review. Complete or cancel them before deleting your account.`
+        : "You still have orders awaiting payment, processing, or delivery.",
+      actionHref: "/account/orders",
+      actionLabel: "View Orders",
+    });
+  }
+
+  const activePaymentsCount = paymentsRes.count ?? 0;
+  if (activePaymentsCount > 0) {
+    blockers.push({
+      type: "saved_payments",
+      count: activePaymentsCount,
+      title: `${activePaymentsCount} Saved Payment Method${activePaymentsCount > 1 ? "s" : ""}`,
+      description:
+        "Remove all saved cards or payment methods linked to your account before requesting permanent deletion.",
+      actionHref: "/account/payment-methods",
+      actionLabel: "Manage Payments",
+    });
+  }
+
+  return { ok: true, blockers };
+}
+
+export async function verifyAccountDeletionEligibility(
+  email: string,
+  password: string,
+): Promise<VerifyDeletionResult> {
+  const normalizedInputEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+  if (!normalizedInputEmail || typeof password !== "string" || !password) {
+    return {
+      success: false,
+      error: "Please enter both your email address and password.",
+    };
+  }
+
+  const session = await ensureCustomerSession();
+  if (!session.ok) {
+    return { success: false, error: session.error };
+  }
+
+  const lockedUntil = await checkDeleteRateLock(session.user.id);
+  if (lockedUntil) {
+    return {
+      success: false,
+      lockedUntil,
+      error: "Too many failed verification attempts. Please try again later.",
+    };
+  }
+
+  const admin = getSafeAdminClient();
+
+  if (normalizedInputEmail !== session.email.trim().toLowerCase()) {
+    if (admin) {
+      await admin.from("auth_logs").insert({
+        user_id: session.user.id,
+        email: session.email,
+        activity_type: "account_delete_verify_failed",
+        metadata: { reason: "email_mismatch" },
+      });
+    }
+    return {
+      success: false,
+      error: "The email address does not match your signed-in account.",
+    };
+  }
+
+  const config = getServerSupabaseConfig();
+  const ephemeralClient = createSupabaseClient(config.url, config.anonKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  });
+
+  const { data: verifyData, error: verifyError } =
+    await ephemeralClient.auth.signInWithPassword({
+      email: session.email,
+      password,
+    });
+
+  if (verifyError || !verifyData.user || verifyData.user.id !== session.user.id) {
+    if (admin) {
+      await admin.from("auth_logs").insert({
+        user_id: session.user.id,
+        email: session.email,
+        activity_type: "account_delete_verify_failed",
+        metadata: { reason: "invalid_password" },
+      });
+    }
+    return {
+      success: false,
+      error: "Invalid password. Please check your credentials and try again.",
+    };
+  }
+
+  if (admin) {
+    await admin.from("auth_logs").insert({
+      user_id: session.user.id,
+      email: session.email,
+      activity_type: "account_delete_verify_success",
+    });
+  }
+
+  const eligibility = await findAccountDeletionBlockers(session.user.id);
+  if (!eligibility.ok) {
+    return {
+      success: false,
+      error: "Unable to verify active orders and payment records right now. Please try again.",
+    };
+  }
+
+  if (eligibility.blockers.length > 0) {
+    await clearDeleteGateCookie();
+    return {
+      success: false,
+      error: "Account deletion is blocked due to active orders or linked payment records.",
+      blockers: eligibility.blockers,
+    };
+  }
+
+  await setDeleteGateCookie(session.user.id);
+  return { success: true };
+}
+
+export async function executeCustomerAccountDeletion(
+  phraseInput: string,
+  finalConfirmInput: string,
+): Promise<ExecuteDeletionResult> {
+  if (
+    typeof phraseInput !== "string" ||
+    phraseInput.trim() !== DELETE_CONFIRMATION_PHRASE
+  ) {
+    return {
+      success: false,
+      error: "Confirmation phrase does not match.",
+    };
+  }
+
+  if (
+    typeof finalConfirmInput !== "string" ||
+    finalConfirmInput.trim().toUpperCase() !== DELETE_FINAL_KEYWORD
+  ) {
+    return {
+      success: false,
+      error: `Type ${DELETE_FINAL_KEYWORD} to finalize account deletion.`,
+    };
+  }
+
+  const session = await ensureCustomerSession();
+  if (!session.ok) {
+    return { success: false, error: session.error };
+  }
+
+  const gateValid = await hasValidDeleteGateCookie(session.user.id);
+  if (!gateValid) {
+    return {
+      success: false,
+      error: "Verification session expired. Please verify your email and password again.",
+    };
+  }
+
+  const eligibility = await findAccountDeletionBlockers(session.user.id);
+  if (!eligibility.ok || eligibility.blockers.length > 0) {
+    await clearDeleteGateCookie();
+    return {
+      success: false,
+      error:
+        "Cannot delete account while you still have active orders or saved payment methods.",
+    };
+  }
+
+  const admin = getSafeAdminClient();
+  if (!admin) {
+    return {
+      success: false,
+      error: "Account deletion service is temporarily unavailable.",
+    };
+  }
+
+  await admin.from("auth_logs").insert({
+    user_id: session.user.id,
+    email: session.email,
+    activity_type: "customer_account_deleted",
+    metadata: { initiatedBy: "customer_self_service" },
+  });
+
+  const { error: deleteError } = await admin.auth.admin.deleteUser(
+    session.user.id,
+  );
+
+  if (deleteError) {
+    console.error("[deleteAccount] Failed to delete customer user:", deleteError);
+    return {
+      success: false,
+      error: "Failed to delete your account. Please contact support if this persists.",
+    };
+  }
+
+  await clearDeleteGateCookie();
+  await session.supabase.auth.signOut();
+
+  return { success: true };
+}

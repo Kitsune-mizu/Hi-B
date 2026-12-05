@@ -1,4 +1,3 @@
-// components/account/cancel-order-button.tsx
 "use client";
 
 import { useState } from "react";
@@ -91,7 +90,7 @@ export function CancelOrderButton({
       <AlertDialogTrigger asChild>
         <Button
           variant="outline"
-          className="w-full group border-slate-200 text-slate-500 hover:bg-red-50 hover:text-red-600 hover:border-red-200 h-10 rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-sm"
+          className="w-full group border-slate-200 bg-white text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 h-10 rounded-full text-xs font-bold uppercase tracking-wider transition-all shadow-sm"
           disabled={!canCancel}
           title={!canCancel ? `Cannot cancel ${orderStatus} orders` : ""}
         >
@@ -102,10 +101,9 @@ export function CancelOrderButton({
           </span>
         </Button>
       </AlertDialogTrigger>
-      
+
       <AlertDialogContent className="max-w-xl w-full bg-white rounded-2xl border border-slate-200/60 shadow-lg p-6">
         <AlertDialogHeader className="pb-2">
-          {/* Mengubah format judul menjadi TEXT UPPERCASE / text jepang tanpa simbol vertical */}
           <AlertDialogTitle className="text-base font-black text-slate-900 tracking-tight flex items-center uppercase">
             CANCEL ORDER <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">注文取消</span>
           </AlertDialogTitle>
@@ -113,17 +111,17 @@ export function CancelOrderButton({
             Please select a reason for canceling and confirm your request.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        
+
         <div className="space-y-4 py-2">
-          <div className="grid gap-2 grid-cols-2 sm:grid-cols-3">
+          <div className="grid gap-2 grid-cols-1 sm:grid-cols-3">
             {presetReasons.map((option) => (
               <Button
                 key={option}
                 variant="outline"
-                className={`text-xs h-auto py-2.5 px-3 rounded-xl font-bold border break-words whitespace-normal tracking-wide shadow-none transition-all ${
+                className={`text-xs h-auto min-h-9 py-2 px-3.5 rounded-full font-bold border break-words whitespace-normal tracking-wide shadow-none transition-all ${
                   selectedReason === option
-                    ? "border-red-400 bg-red-50/40 text-red-600 hover:bg-red-50 hover:text-red-600"
-                    : "border-slate-200 text-slate-600 bg-white hover:bg-slate-50 hover:text-slate-900"
+                    ? "border-red-400 bg-red-50/60 text-red-600 hover:bg-red-50 hover:text-red-700"
+                    : "border-slate-200 text-slate-700 bg-white hover:border-slate-300 hover:bg-slate-100 hover:text-slate-950"
                 }`}
                 type="button"
                 onClick={() => {
@@ -135,7 +133,7 @@ export function CancelOrderButton({
               </Button>
             ))}
           </div>
-          
+
           <div className="space-y-1.5">
             <Textarea
               value={reason}
@@ -148,18 +146,18 @@ export function CancelOrderButton({
             </p>
           </div>
         </div>
-        
-        <AlertDialogFooter className="gap-2 sm:gap-0 pt-2">
-          <AlertDialogCancel 
-            disabled={isLoading} 
-            className="border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-900 h-10 rounded-xl text-xs font-bold uppercase tracking-wider shadow-none transition-colors"
+
+        <AlertDialogFooter className="gap-2 pt-2">
+          <AlertDialogCancel
+            disabled={isLoading}
+            className="border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-950 h-10 rounded-full px-5 text-xs font-bold uppercase tracking-wider shadow-none transition-colors"
           >
             Keep Order
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={handleCancel}
             disabled={isLoading}
-            className="bg-red-600 text-white hover:bg-red-700 h-10 rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm transition-colors"
+            className="bg-red-600 text-white hover:bg-red-700 hover:text-white h-10 rounded-full px-5 text-xs font-bold uppercase tracking-wider shadow-sm transition-colors"
           >
             {isLoading ? (
               <div className="flex items-center justify-center gap-2">

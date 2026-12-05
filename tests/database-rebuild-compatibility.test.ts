@@ -147,7 +147,7 @@ test("invoices use persisted product names and recorded totals", async () => {
 });
 
 test("payment settings and API use the canonical compatibility view", async () => {
-  const settings = await source("app/account/settings/page.tsx");
+  const settings = await source("app/account/payment-methods/page.tsx");
   const paymentApi = await source("app/api/payment-methods/route.ts");
   const trustedFunctions = await source(
     "supabase/migrations/20261119090300_trusted_functions_and_triggers.sql",

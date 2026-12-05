@@ -185,3 +185,35 @@ test("payment methods moved from settings to profile", async () => {
   assert.doesNotMatch(settingsPage, /saved_payment_methods/);
   assert.doesNotMatch(settingsContent, /PaymentMethodsList/);
 });
+
+test("masks email and phone numbers preserving start and end initials in previews and forms", async () => {
+  const { maskEmail, maskPhone } = await import("../lib/account/mask-contact");
+
+  assert.equal(maskEmail("priyafawaz@gmail.com"), "p********z@gmail.com");
+  assert.equal(maskEmail("ab@example.com"), "a*@example.com");
+  assert.equal(maskPhone("+6281234567890"), "+628*******890");
+  assert.equal(maskPhone("0812-3456-7890"), "0812-****-*890");
+
+  const identityHeader = await source("../components/account/profile-identity-header.tsx");
+  const accountPage = await source("../app/account/page.tsx");
+  const sensitiveEditor = await source("../components/account/sensitive-field-editor.tsx");
+  const addressForm = await source("../components/account/address-form.tsx");
+
+  assert.match(identityHeader, /maskEmail/);
+  assert.match(accountPage, /maskPhone/);
+  assert.match(sensitiveEditor, /maskEmail/);
+  assert.match(sensitiveEditor, /maskPhone/);
+  assert.match(addressForm, /maskPhone/);
+});
+
+test("buttons use rounded-full and high-contrast hover states with single Lenis CSS import", async () => {
+  const buttonUi = await source("../components/ui/button.tsx");
+  const globalsCss = await source("../app/globals.css");
+  const rootProvider = await source("../components/providers/root-provider.tsx");
+
+  assert.match(buttonUi, /rounded-full/);
+  assert.doesNotMatch(buttonUi, /hover:text-accent-foreground/);
+  assert.match(buttonUi, /hover:text-slate-950/);
+  assert.equal((globalsCss.match(/lenis\/dist\/lenis\.css/g) || []).length, 1);
+  assert.match(rootProvider, /SmoothScrollProvider/);
+});

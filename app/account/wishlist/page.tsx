@@ -66,9 +66,9 @@ export default async function WishlistPage() {
             WISHLIST
           </span>
         </div>
-        <h1 className="font-heading text-3xl font-bold mb-2 flex items-center uppercase">
+        <h1 className="font-heading text-2xl sm:text-3xl font-bold mb-2 flex flex-wrap items-baseline gap-y-1 uppercase">
           <span className="text-red-600 mr-2 select-none normal-case">|</span>
-          MY WISHLIST <span className="text-red-600 mx-2 font-bold normal-case">/</span> <span className="normal-case text-2xl font-bold text-slate-700">お気に入り</span>
+          MY WISHLIST <span className="text-red-600 mx-2 font-bold normal-case">/</span> <span className="normal-case text-lg sm:text-2xl font-bold text-slate-700">お気に入り</span>
         </h1>
         <p className="text-xs font-medium text-slate-400 uppercase tracking-wider pl-4">Items you&apos;ve saved for later</p>
       </div>
@@ -107,7 +107,7 @@ export default async function WishlistPage() {
             <Button
               asChild
               variant="outline"
-              className="relative z-10 shrink-0 h-9 px-5 rounded-xl border-slate-200 bg-white text-slate-800 hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 text-xs font-bold uppercase tracking-wider transition-colors shadow-2xs"
+              className="relative z-10 shrink-0 h-9 px-5 rounded-full border-slate-200 bg-white text-slate-800 hover:bg-slate-100 hover:text-slate-950 hover:border-slate-300 text-xs font-bold uppercase tracking-wider transition-colors shadow-2xs"
             >
               <Link href="/products">Continue Shopping</Link>
             </Button>
@@ -132,7 +132,7 @@ export default async function WishlistPage() {
             <Button
               asChild
               variant="outline"
-              className="h-9 px-5 rounded-xl border-slate-200 bg-white text-slate-800 hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 text-xs font-bold uppercase tracking-wider shadow-2xs"
+              className="h-9 px-5 rounded-full border-slate-200 bg-white text-slate-800 hover:bg-slate-100 hover:text-slate-950 hover:border-slate-300 text-xs font-bold uppercase tracking-wider shadow-2xs"
             >
               <Link href="/products">Explore Products</Link>
             </Button>

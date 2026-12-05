@@ -55,9 +55,9 @@ export default async function EditAddressPage({
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="mb-2 flex items-center gap-2">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
             <span className="h-0.5 w-6 rounded-full bg-red-600" />
             <span className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400">
               USR-DELIVERY // UPDATE
@@ -66,11 +66,13 @@ export default async function EditAddressPage({
               EDIT
             </span>
           </div>
-          <h1 className="mb-2 flex items-center font-heading text-3xl font-bold uppercase">
+          <h1 className="mb-2 flex flex-wrap items-baseline gap-y-1 font-heading text-2xl font-bold uppercase sm:text-3xl">
             <span className="mr-2 select-none normal-case text-red-600">|</span>
-            EDIT SHIPPING ADDRESS
+            <span>EDIT SHIPPING ADDRESS</span>
             <span className="mx-2 font-bold normal-case text-red-600">/</span>
-            <span className="text-2xl font-bold normal-case text-slate-700">配送先編集</span>
+            <span className="text-lg font-bold normal-case text-slate-700 sm:text-2xl">
+              配送先編集
+            </span>
           </h1>
           <p className="pl-4 text-xs font-medium uppercase tracking-wider text-slate-400">
             Update the recipient and delivery details
@@ -79,7 +81,7 @@ export default async function EditAddressPage({
         <Button
           asChild
           variant="outline"
-          className="h-9 rounded-xl border-slate-200 bg-white px-4 text-xs font-bold uppercase tracking-wider text-slate-800 shadow-2xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950"
+          className="h-10 w-full rounded-full border-slate-200 bg-white px-5 text-xs font-bold uppercase tracking-wider text-slate-800 shadow-2xs hover:border-slate-300 hover:bg-slate-100 hover:text-slate-950 sm:h-9 sm:w-auto"
         >
           <Link href="/account/addresses">
             <ArrowLeft className="mr-1.5 h-3.5 w-3.5" /> Addresses

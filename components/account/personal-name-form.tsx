@@ -105,20 +105,20 @@ export function PersonalNameForm({
         </div>
       </div>
 
-      <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
+      <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
         <Button
           type="button"
           variant="outline"
           onClick={handleCancel}
           disabled={!isDirty || isSaving}
-          className="h-9 rounded-xl border-slate-200 px-4 text-xs font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-50 hover:text-slate-950"
+          className="h-10 w-full rounded-full border-slate-200 bg-white px-5 text-xs font-bold uppercase tracking-wider text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-950 sm:h-9 sm:w-auto"
         >
           Cancel
         </Button>
         <Button
           type="submit"
           disabled={!isDirty || isSaving}
-          className="h-9 rounded-xl bg-slate-950 px-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-slate-800"
+          className="h-10 w-full rounded-full bg-slate-950 px-6 text-xs font-bold uppercase tracking-wider text-white hover:bg-slate-800 hover:text-white sm:h-9 sm:w-auto"
         >
           {isSaving ? "Saving..." : "Submit"}
         </Button>
