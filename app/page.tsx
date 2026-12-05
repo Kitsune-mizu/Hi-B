@@ -37,11 +37,6 @@ export default async function HomePage() {
   let cartCount = 0;
   let products: any[] = [];
   let catalogNotice: string | null = null;
-  let featuredProductsPromise: Promise<
-    | { data: any[]; error: null }
-    | { data: null; error: unknown }
-  > | null = null;
-
   try {
     const supabase = await createClient();
 
@@ -104,27 +99,6 @@ export default async function HomePage() {
     }
 
     if (authUser) {
-      featuredProductsPromise = retryIdempotentOperation(
-        async () => {
-          const { data, error } = await supabase
-            .from("products")
-            .select("*")
-            .order("created_at", { ascending: false })
-            .limit(8);
-
-          if (error) throw error;
-          return data || [];
-        },
-        {
-          idempotent: true,
-          maxAttempts: 2,
-          baseDelayMs: 200,
-        },
-      ).then(
-        (data) => ({ data, error: null as null }),
-        (error: unknown) => ({ data: null, error }),
-      );
-
       // Get cart count safely
       try {
         const { count, error: cartError } = await supabase
@@ -146,28 +120,43 @@ export default async function HomePage() {
       }
     }
 
-    if (!featuredProductsPromise) {
-      featuredProductsPromise = retryIdempotentOperation(
-        async () => {
-          const { data, error } = await supabase
-            .from("products")
-            .select("*")
-            .order("created_at", { ascending: false })
-            .limit(8);
+    const featuredProductsPromise = retryIdempotentOperation(
+      async () => {
+        const { data, error } = await supabase
+          .from("products")
+          .select(`
+            id,
+            name,
+            slug,
+            description,
+            brand,
+            category,
+            price,
+            discount_price,
+            stock,
+            image_url,
+            image_urls,
+            tags,
+            tax_rate,
+            payment_methods,
+            created_at,
+            updated_at
+          `)
+          .order("created_at", { ascending: false })
+          .limit(8);
 
-          if (error) throw error;
-          return data || [];
-        },
-        {
-          idempotent: true,
-          maxAttempts: 2,
-          baseDelayMs: 200,
-        },
-      ).then(
-        (data) => ({ data, error: null as null }),
-        (error: unknown) => ({ data: null, error }),
-      );
-    }
+        if (error) throw error;
+        return data || [];
+      },
+      {
+        idempotent: true,
+        maxAttempts: 2,
+        baseDelayMs: 200,
+      },
+    ).then(
+      (data) => ({ data, error: null as null }),
+      (error: unknown) => ({ data: null, error }),
+    );
 
     const featuredResult = await featuredProductsPromise;
     if (featuredResult.error) {
