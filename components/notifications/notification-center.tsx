@@ -4,6 +4,7 @@ import { useEffect, useState, useRef, useMemo } from "react";
 import { audiowide } from "@/lib/fonts";
 import { m, AnimatePresence } from "motion/react";
 import { createClient } from "@/lib/supabase/client";
+import { getTrustedUserRole } from "@/lib/supabase/user-role";
 import { useRealtimeNotifications } from "@/lib/hooks/use-realtime";
 import { useNotificationsSync } from "@/lib/hooks/use-notifications-sync";
 import { NotificationItem } from "./notification-item";
@@ -79,14 +80,9 @@ export function NotificationCenter({
         setUserId(user?.id ?? null);
 
         if (user?.id) {
-          const { data: profile, error: profileError } = await supabase
-            .from("users")
-            .select("role")
-            .eq("id", user.id)
-            .maybeSingle();
-
-          if (!profileError && mounted) {
-            setUserRole(profile?.role ?? "customer");
+          const profileRole = await getTrustedUserRole(supabase, user.id);
+          if (mounted) {
+            setUserRole(profileRole ?? "customer");
           }
           const stored = localStorage.getItem(
             `cleared-notifications-${user.id}`
