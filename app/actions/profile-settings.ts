@@ -417,6 +417,12 @@ export async function updateSensitiveProfileField(
       return { error: "Enter a valid international phone number." };
     }
 
+    if (process.env.HIBI_PHONE_CHANGE_ENABLED !== "true") {
+      return {
+        error: "Phone changes are disabled until Supabase Phone confirmations and an SMS provider are configured. Set HIBI_PHONE_CHANGE_ENABLED=true only after verifying that configuration.",
+      };
+    }
+
     const { data: profile, error: profileReadError } = await auth.supabase
       .from("users")
       .select("phone")
@@ -468,9 +474,12 @@ export async function updateSensitiveProfileField(
     }
 
     // Do not accept an unverified phone when SMS confirmation is disabled.
-    await admin.auth.admin.updateUserById(auth.user.id, {
-      phone: auth.user.phone || undefined,
-    });
+    const previousPhone = profile?.phone || auth.user.phone;
+    if (previousPhone) {
+      await admin.auth.admin.updateUserById(auth.user.id, {
+        phone: previousPhone,
+      });
+    }
     return {
       error: "Phone verification is not enabled for this project. Enable Supabase Phone confirmations and configure an SMS provider before changing account phone numbers.",
     };
