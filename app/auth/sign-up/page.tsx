@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { signUpUser } from "@/app/actions/auth-actions";
 import { Button } from "@/components/ui/button";
@@ -12,24 +12,20 @@ import { Loader2, UserPlus } from "lucide-react";
 import { AuthCyberShell } from "@/components/auth/auth-cyber-shell";
 import { getSafeRedirectPath } from "@/lib/helpers/auth-redirect";
 
-export default function SignUpPage() {
+function SignUpContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedReturnTo = searchParams.get("redirectTo");
+  const returnTo = getSafeRedirectPath(requestedReturnTo, "/");
+  const loginHref =
+    returnTo === "/"
+      ? "/auth/login"
+      : `/auth/login?redirect=${encodeURIComponent(returnTo)}`;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [loginHref, setLoginHref] = useState("/auth/login");
-
-  useEffect(() => {
-    const requestedReturnTo = new URLSearchParams(window.location.search).get("redirectTo");
-    const safeReturnTo = getSafeRedirectPath(requestedReturnTo, "/");
-    setLoginHref(
-      safeReturnTo === "/"
-        ? "/auth/login"
-        : `/auth/login?redirect=${encodeURIComponent(safeReturnTo)}`,
-    );
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,8 +43,6 @@ export default function SignUpPage() {
     setIsLoading(true);
 
     try {
-      const requestedReturnTo = new URLSearchParams(window.location.search).get("redirectTo");
-      const returnTo = getSafeRedirectPath(requestedReturnTo, "/");
       const result = await signUpUser(email, password, name, returnTo);
 
       if (result.error) {
@@ -227,5 +221,13 @@ export default function SignUpPage() {
         </p>
       </div>
     </AuthCyberShell>
+  );
+}
+
+export default function SignUpPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen" />}>
+      <SignUpContent />
+    </Suspense>
   );
 }
