@@ -20,6 +20,8 @@ type SensitiveProfileUpdateResult = {
   error?: string;
   pendingVerification?: boolean;
   phone?: string;
+  lockedUntil?: string | null;
+  attemptsRemaining?: number;
 };
 
 type GateState = {
