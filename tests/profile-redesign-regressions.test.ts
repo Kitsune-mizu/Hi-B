@@ -284,6 +284,6 @@ test("checkout cancel and email-change UI avoid browser-history assumptions and 
 
   assert.doesNotMatch(productEditor, /router\.back\(\)/);
   assert.match(productEditor, /router\.push\("\/admin\/products"\)/);
-  assert.match(profileAction, /email_confirm:\s*true/);
+  assert.doesNotMatch(profileAction, /email_confirm:\s*true/);
   assert.match(profileEditor, /confirmation link was sent/i);
 });
