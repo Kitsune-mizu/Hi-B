@@ -26,6 +26,7 @@ import {
   Search,
 } from "lucide-react";
 import { useRealtimeOrders } from "@/lib/hooks/use-realtime";
+import type { OrderStatus } from "@/lib/constants/order-status";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -62,7 +63,7 @@ import { toast } from "sonner";
 
 const CYBER_EASE = [0.22, 1, 0.36, 1] as const;
 
-const statusColors: Record<string, string> = {
+const statusColors: Record<OrderStatus, string> = {
   pending: "bg-[#FFE600]/25 text-amber-800 border-amber-400/60",
   processing: "bg-orange-50 text-orange-700 border-orange-300",
   confirmed: "bg-blue-50 text-blue-700 border-blue-300",
@@ -73,7 +74,7 @@ const statusColors: Record<string, string> = {
   canceled_request: "bg-slate-100 text-slate-800 border-slate-400",
 };
 
-const statusJapanese: Record<string, string> = {
+const statusJapanese: Record<OrderStatus, string> = {
   pending: "\u4fdd\u7559\u4e2d",
   processing: "\u51e6\u7406\u4e2d",
   confirmed: "\u78ba\u8a8d\u6e08",
