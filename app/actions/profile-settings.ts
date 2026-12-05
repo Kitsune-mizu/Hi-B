@@ -499,3 +499,61 @@ export async function updateSensitiveProfileField(
   revalidatePath("/checkout");
   return { success: true };
 }
+
+
+export async function verifySensitivePhoneChange(
+  phoneInput: string,
+  tokenInput: string,
+): Promise<{ success: boolean; error?: string }> {
+  const phone = typeof phoneInput === "string"
+    ? phoneInput.replace(/[^\d+]/g, "")
+    : "";
+  const token = typeof tokenInput === "string" ? tokenInput.trim() : "";
+
+  if (!/^\+?[1-9]\d{6,14}$/.test(phone) || !/^\d{6}$/.test(token)) {
+    return { success: false, error: "Enter the six-digit SMS code sent to your new phone number." };
+  }
+
+  const auth = await getAuthenticatedUserSession();
+  if (!auth.ok) return { success: false, error: "Not authenticated." };
+
+  const state = await readGateState(auth.user.id, auth.user.email || "");
+  if (state.unavailable) {
+    return { success: false, error: "Security verification is temporarily unavailable." };
+  }
+  if (state.lockedUntil) {
+    return { success: false, error: "Phone editing is locked for 30 minutes." };
+  }
+  if (!(await hasValidGateCookie(auth.user.id, "phone"))) {
+    return { success: false, error: "Confirm your password again before verifying this phone number." };
+  }
+
+  const { data, error } = await auth.supabase.auth.verifyOtp({
+    phone,
+    token,
+    type: "phone_change",
+  });
+
+  if (error || !data.user || data.user.id !== auth.user.id) {
+    return { success: false, error: error?.message || "Phone verification failed." };
+  }
+
+  if (data.user.phone !== phone || !data.user.phone_confirmed_at) {
+    return { success: false, error: "Supabase has not confirmed this phone number yet." };
+  }
+
+  const { error: profileError } = await auth.supabase
+    .from("users")
+    .update({ phone })
+    .eq("id", auth.user.id);
+
+  if (profileError) {
+    return { success: false, error: "Phone verified, but the profile could not be synchronized. Please retry or contact support." };
+  }
+
+  await clearGateCookie();
+  revalidatePath("/account");
+  revalidatePath("/account/profile");
+  revalidatePath("/account/settings");
+  return { success: true };
+}
