@@ -400,119 +400,96 @@ export async function updateSensitiveProfileField(
       return { error: "This is already your current email address." };
     }
 
-    const { error: authUpdateError } = await admin.auth.admin.updateUserById(
-      auth.user.id,
-      {
-        email: normalizedEmail,
-        email_confirm: true,
-      },
+    const siteOrigin =
+      process.env.NEXT_PUBLIC_SITE_URL ||
+      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+    let emailRedirectTo: string;
+
+    try {
+      const callbackUrl = new URL("/auth/callback", siteOrigin);
+      callbackUrl.searchParams.set("type", "email_change");
+      callbackUrl.searchParams.set("next", "/account/profile");
+      emailRedirectTo = callbackUrl.toString();
+    } catch {
+      return { error: "Email verification is temporarily unavailable." };
+    }
+
+    const { error: authUpdateError } = await auth.supabase.auth.updateUser(
+      { email: normalizedEmail },
+      { emailRedirectTo },
     );
 
     if (authUpdateError) {
-      return { error: authUpdateError.message || "Could not update your email." };
+      return { error: authUpdateError.message || "Could not request an email change." };
     }
 
-    const { error: profileUpdateError } = await admin
-      .from("users")
-      .update({ email: normalizedEmail })
-      .eq("id", auth.user.id);
-
-    if (profileUpdateError) {
-      await admin.auth.admin.updateUserById(auth.user.id, {
-        email: auth.user.email,
-        email_confirm: true,
-      });
-      return { error: "Email update was rolled back because the profile record could not be saved." };
-    }
-
-    await auth.supabase.auth.refreshSession();
+    // Keep users.email unchanged until Supabase Auth confirms the new address.
+    await clearGateCookie();
+    revalidatePath("/account/profile");
+    return { success: true, pendingVerification: true };
   } else {
     const normalizedPhone = nextValue.replace(/[^\d+]/g, "");
     if (!/^\+?[1-9]\d{6,14}$/.test(normalizedPhone)) {
       return { error: "Enter a valid international phone number." };
     }
 
-    const { data: oldProfile, error: oldProfileError } = await auth.supabase
+    const { data: profile, error: profileReadError } = await auth.supabase
       .from("users")
       .select("phone")
       .eq("id", auth.user.id)
       .maybeSingle();
-    if (oldProfileError) return { error: "Could not load your current phone number." };
+    if (profileReadError) {
+      return { error: "Could not load your current phone number." };
+    }
 
-    const previousMetadata = auth.user.user_metadata || {};
-    const { error: metadataError } = await auth.supabase.auth.updateUser({
-      data: {
-        ...previousMetadata,
+    const { data: phoneUpdateData, error: phoneUpdateError } =
+      await auth.supabase.auth.updateUser({ phone: normalizedPhone });
+
+    if (phoneUpdateError) {
+      return { error: phoneUpdateError.message || "Could not request a phone change." };
+    }
+
+    const pendingPhone = (
+      phoneUpdateData.user as typeof phoneUpdateData.user & { new_phone?: string | null }
+    )?.new_phone;
+
+    if (pendingPhone === normalizedPhone) {
+      // Supabase will only commit the new phone after the phone_change OTP is verified.
+      return {
+        success: true,
+        pendingVerification: true,
         phone: normalizedPhone,
-      },
+      };
+    }
+
+    const confirmedPhone = phoneUpdateData.user?.phone;
+    const phoneConfirmedAt = phoneUpdateData.user?.phone_confirmed_at;
+
+    if (confirmedPhone === normalizedPhone && phoneConfirmedAt) {
+      const { error: profileUpdateError } = await auth.supabase
+        .from("users")
+        .update({ phone: normalizedPhone })
+        .eq("id", auth.user.id);
+
+      if (profileUpdateError) {
+        return { error: "Your verified phone could not be synchronized to the profile." };
+      }
+
+      await clearGateCookie();
+      revalidatePath("/account");
+      revalidatePath("/account/profile");
+      revalidatePath("/account/checkout");
+      revalidatePath("/checkout");
+      return { success: true };
+    }
+
+    // Do not accept an unverified phone when SMS confirmation is disabled.
+    await admin.auth.admin.updateUserById(auth.user.id, {
+      phone: auth.user.phone || undefined,
     });
-    if (metadataError) return { error: "Could not synchronize your phone number." };
-
-    const { error: profileUpdateError } = await auth.supabase
-      .from("users")
-      .update({ phone: normalizedPhone })
-      .eq("id", auth.user.id);
-
-    if (profileUpdateError) {
-      await auth.supabase.auth.updateUser({
-        data: {
-          ...previousMetadata,
-          phone: previousMetadata.phone ?? null,
-        },
-      });
-      return { error: "Could not save your phone number." };
-    }
-
-    const { data: primaryAddress, error: addressReadError } = await auth.supabase
-      .from("user_profile_entries")
-      .select("id, entry_value, label, is_primary")
-      .eq("user_id", auth.user.id)
-      .eq("entry_type", "address")
-      .eq("is_primary", true)
-      .limit(1)
-      .maybeSingle();
-
-    if (addressReadError) {
-      await auth.supabase.from("users").update({ phone: oldProfile?.phone ?? null }).eq("id", auth.user.id);
-      await auth.supabase.auth.updateUser({
-        data: { ...previousMetadata, phone: previousMetadata.phone ?? null },
-      });
-      return { error: "Could not synchronize your default shipping phone number." };
-    }
-
-    if (primaryAddress) {
-      let storedAddress: Record<string, unknown> = {};
-      try {
-        const parsed: unknown = JSON.parse(primaryAddress.entry_value);
-        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-          storedAddress = parsed as Record<string, unknown>;
-        } else {
-          storedAddress = { street: primaryAddress.entry_value };
-        }
-      } catch {
-        storedAddress = { street: primaryAddress.entry_value };
-      }
-
-      const { error: addressUpdateError } = await auth.supabase
-        .from("user_profile_entries")
-        .update({
-          entry_value: JSON.stringify({
-            ...storedAddress,
-            recipientPhone: normalizedPhone,
-          }),
-        })
-        .eq("id", primaryAddress.id)
-        .eq("user_id", auth.user.id)
-        .eq("entry_type", "address");
-
-      if (addressUpdateError) {
-        await auth.supabase.from("users").update({ phone: oldProfile?.phone ?? null }).eq("id", auth.user.id);
-        await auth.supabase.auth.updateUser({
-          data: { ...previousMetadata, phone: previousMetadata.phone ?? null },
-        });
-        return { error: "Could not synchronize your default shipping phone number." };
-      }
-    }
+    return {
+      error: "Phone verification is not enabled for this project. Enable Supabase Phone confirmations and configure an SMS provider before changing account phone numbers.",
+    };
   }
 
   await clearGateCookie();
