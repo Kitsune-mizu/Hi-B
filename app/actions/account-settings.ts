@@ -176,28 +176,6 @@ export async function updateCustomerNotificationPreference(
     return { success: false, error: session.error };
   }
 
-  const { supabase, user } = session;
-
-  const { data: existing, error: fetchError } = await supabase
-    .from("notification_settings")
-    .select("id")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (fetchError) {
-    return { success: false, error: "Unable to load notification preferences." };
-  }
-
-  if (!existing) {
-    const { error: insertError } = await supabase
-      .from("notification_settings")
-      .insert({ user_id: user.id });
-
-    if (insertError) {
-      return { success: false, error: "Unable to initialize notification preferences." };
-    }
-  }
-
   const columnPatchMap: Record<NotificationPreferenceKey, Record<string, boolean>> = {
     orderUpdates: {
       app_new_order: enabled,
@@ -217,12 +195,14 @@ export async function updateCustomerNotificationPreference(
     },
   };
 
-  const { error: updateError } = await supabase
+  const { error } = await session.supabase
     .from("notification_settings")
-    .update(columnPatchMap[key])
-    .eq("user_id", user.id);
+    .upsert(
+      { user_id: session.user.id, ...columnPatchMap[key] },
+      { onConflict: "user_id" },
+    );
 
-  if (updateError) {
+  if (error) {
     return { success: false, error: "Failed to save notification preference." };
   }
 
@@ -376,57 +356,50 @@ async function clearDeleteGateCookie(): Promise<void> {
   });
 }
 
-async function checkDeleteRateLock(userId: string): Promise<string | null> {
+type DeleteRateState = {
+  ok: boolean;
+  lockedUntil: string | null;
+};
+
+async function recordDeleteVerificationAttempt(
+  userId: string,
+  email: string,
+  outcome: "check" | "failed" | "success",
+): Promise<{
+  ok: boolean;
+  status?: string;
+  lockedUntil?: string | null;
+}> {
   const admin = getSafeAdminClient();
-  if (!admin) return null;
+  if (!admin) return { ok: false };
 
-  const { data } = await admin
-    .from("auth_logs")
-    .select("activity_type, metadata, created_at")
-    .eq("user_id", userId)
-    .in("activity_type", [
-      "account_delete_verify_failed",
-      "account_delete_verify_success",
-      "account_delete_verify_lockout",
-    ])
-    .order("created_at", { ascending: false })
-    .limit(15);
+  const { data, error } = await admin.rpc("record_auth_security_attempt", {
+    p_user_id: userId,
+    p_email: email,
+    p_scope: "account_delete_verify",
+    p_outcome: outcome,
+    p_max_attempts: MAX_DELETE_VERIFY_ATTEMPTS,
+    p_lockout_minutes: LOCKOUT_MINUTES,
+  });
 
-  const now = Date.now();
-  let failures = 0;
+  if (error || !data || typeof data !== "object") return { ok: false };
+  const result = data as { status?: string; lockedUntil?: string | null };
+  if (!result.status) return { ok: false };
 
-  for (const row of data || []) {
-    if (row.activity_type === "account_delete_verify_lockout") {
-      const expiresAt = String(
-        (row.metadata as Record<string, unknown> | null)?.expiresAt || "",
-      );
-      const parsed = Date.parse(expiresAt);
-      if (Number.isFinite(parsed) && parsed > now) {
-        return new Date(parsed).toISOString();
-      }
-      break;
-    }
+  return {
+    ok: true,
+    status: result.status,
+    lockedUntil: result.lockedUntil ?? null,
+  };
+}
 
-    if (row.activity_type === "account_delete_verify_success") {
-      break;
-    }
-
-    if (row.activity_type === "account_delete_verify_failed") {
-      failures += 1;
-    }
-  }
-
-  if (failures >= MAX_DELETE_VERIFY_ATTEMPTS) {
-    const lockedUntil = new Date(now + LOCKOUT_MINUTES * 60_000).toISOString();
-    await admin.from("auth_logs").insert({
-      user_id: userId,
-      activity_type: "account_delete_verify_lockout",
-      metadata: { expiresAt: lockedUntil, durationMinutes: LOCKOUT_MINUTES },
-    });
-    return lockedUntil;
-  }
-
-  return null;
+async function checkDeleteRateLock(
+  userId: string,
+  email: string,
+): Promise<DeleteRateState> {
+  const result = await recordDeleteVerificationAttempt(userId, email, "check");
+  if (!result.ok) return { ok: false, lockedUntil: null };
+  return { ok: true, lockedUntil: result.status === "locked" ? result.lockedUntil ?? null : null };
 }
 
 async function findAccountDeletionBlockers(userId: string): Promise<{
@@ -510,25 +483,44 @@ export async function verifyAccountDeletionEligibility(
     return { success: false, error: session.error };
   }
 
-  const lockedUntil = await checkDeleteRateLock(session.user.id);
-  if (lockedUntil) {
+  const admin = getSafeAdminClient();
+  if (!admin) {
     return {
       success: false,
-      lockedUntil,
+      error: "Account security service is temporarily unavailable. Please try again.",
+    };
+  }
+
+  const rateState = await checkDeleteRateLock(session.user.id, session.email);
+  if (!rateState.ok) {
+    return {
+      success: false,
+      error: "Unable to check the account deletion security lock. Please try again.",
+    };
+  }
+  if (rateState.lockedUntil) {
+    return {
+      success: false,
+      lockedUntil: rateState.lockedUntil,
       error: "Too many failed verification attempts. Please try again later.",
     };
   }
 
-  const admin = getSafeAdminClient();
-
   if (normalizedInputEmail !== session.email.trim().toLowerCase()) {
-    if (admin) {
-      await admin.from("auth_logs").insert({
-        user_id: session.user.id,
-        email: session.email,
-        activity_type: "account_delete_verify_failed",
-        metadata: { reason: "email_mismatch" },
-      });
+    const attempt = await recordDeleteVerificationAttempt(
+      session.user.id,
+      session.email,
+      "failed",
+    );
+    if (!attempt.ok) {
+      return { success: false, error: "Unable to record the security attempt. Please try again." };
+    }
+    if (attempt.status === "locked") {
+      return {
+        success: false,
+        lockedUntil: attempt.lockedUntil,
+        error: "Too many failed verification attempts. Please try again later.",
+      };
     }
     return {
       success: false,
@@ -551,13 +543,20 @@ export async function verifyAccountDeletionEligibility(
     });
 
   if (verifyError || !verifyData.user || verifyData.user.id !== session.user.id) {
-    if (admin) {
-      await admin.from("auth_logs").insert({
-        user_id: session.user.id,
-        email: session.email,
-        activity_type: "account_delete_verify_failed",
-        metadata: { reason: "invalid_password" },
-      });
+    const attempt = await recordDeleteVerificationAttempt(
+      session.user.id,
+      session.email,
+      "failed",
+    );
+    if (!attempt.ok) {
+      return { success: false, error: "Unable to record the security attempt. Please try again." };
+    }
+    if (attempt.status === "locked") {
+      return {
+        success: false,
+        lockedUntil: attempt.lockedUntil,
+        error: "Too many failed verification attempts. Please try again later.",
+      };
     }
     return {
       success: false,
@@ -565,12 +564,19 @@ export async function verifyAccountDeletionEligibility(
     };
   }
 
-  if (admin) {
-    await admin.from("auth_logs").insert({
-      user_id: session.user.id,
-      email: session.email,
-      activity_type: "account_delete_verify_success",
-    });
+  const successAttempt = await recordDeleteVerificationAttempt(
+    session.user.id,
+    session.email,
+    "success",
+  );
+  if (!successAttempt.ok || successAttempt.status !== "success") {
+    return {
+      success: false,
+      lockedUntil: successAttempt.lockedUntil,
+      error: successAttempt.status === "locked"
+        ? "Too many failed verification attempts. Please try again later."
+        : "Account security service is temporarily unavailable. Please try again.",
+    };
   }
 
   const eligibility = await findAccountDeletionBlockers(session.user.id);
