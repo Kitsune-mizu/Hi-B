@@ -625,10 +625,9 @@ export async function checkPasswordRecoverySession(): Promise<{
       recoverySession.cookieStore.get(RECOVERY_RETURN_TO_COOKIE)?.value,
       "/auth/login",
     );
-    const returnTo =
-      requestedReturnTo === "/account" || requestedReturnTo.startsWith("/account/")
-        ? requestedReturnTo
-        : "/auth/login";
+    const returnTo = requestedReturnTo.startsWith("/auth/")
+      ? "/auth/login"
+      : requestedReturnTo;
     return { valid: recoverySession.valid, returnTo };
   } catch (error) {
     console.error("[checkPasswordRecoverySession]", error);
