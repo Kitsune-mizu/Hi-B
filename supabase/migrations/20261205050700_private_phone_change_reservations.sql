@@ -19,7 +19,7 @@ GRANT ALL ON TABLE private.phone_change_reservations TO service_role;
 CREATE OR REPLACE FUNCTION public.reserve_auth_phone_change(
   p_user_id uuid,
   p_phone_number text,
-  p_ttl_minutes integer DEFAULT 15
+  p_ttl_minutes integer DEFAULT 65
 )
 RETURNS boolean
 LANGUAGE plpgsql
@@ -27,7 +27,7 @@ SECURITY DEFINER
 SET search_path = pg_catalog, private
 AS $function$
 DECLARE
-  v_ttl_minutes integer := greatest(1, least(coalesce(p_ttl_minutes, 15), 60));
+  v_ttl_minutes integer := greatest(1, least(coalesce(p_ttl_minutes, 65), 120));
 BEGIN
   IF p_user_id IS NULL
     OR p_phone_number IS NULL
