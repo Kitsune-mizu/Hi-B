@@ -28,7 +28,8 @@ export function CyberCursor({ variant }: CyberCursorProps) {
 
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (reducedMotion.matches) return;
+    const supportsFineHover = window.matchMedia("(hover: hover) and (pointer: fine)");
+    if (reducedMotion.matches || !supportsFineHover.matches) return;
 
     const handlePointerMove = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
