@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import { access, readFile } from "node:fs/promises";
+import test from "node:test";
+
+const source = (relativePath: string) =>
+  readFile(new URL(relativePath, import.meta.url), "utf8");
+
+test("global providers do not mount duplicate cart and notification stores", async () => {
+  const rootProvider = await source("../components/providers/root-provider.tsx");
+  assert.doesNotMatch(rootProvider, /CartProvider|NotificationProvider/);
+  await assert.rejects(access(new URL("../contexts/cart-context.tsx", import.meta.url)));
+  await assert.rejects(access(new URL("../contexts/notification-context.tsx", import.meta.url)));
+});
+
+test("public product API is read-only and legacy admin product route is removed", async () => {
+  const publicProducts = await source("../app/api/products/route.ts");
+  assert.match(publicProducts, /export async function GET/);
+  assert.doesNotMatch(publicProducts, /export async function (POST|PATCH|DELETE)/);
+  assert.doesNotMatch(publicProducts, /requireAdminApiSession|buildProductInsertPayload/);
+  await assert.rejects(access(new URL("../app/api/products/[id]/route.ts", import.meta.url)));
+  const adminForm = await source("../components/admin/product-edit-form.tsx");
+  assert.match(adminForm, /\/api\/admin\/products/);
+});
+
+test("service-role Supabase client is guarded as server-only", async () => {
+  const serverClient = await source("../lib/supabase/server.ts");
+  assert.match(serverClient, /^import ["']server-only["'];/);
+});
+
+test("product quick actions remain accessible without hover on touch devices", async () => {
+  const productCard = await source("../components/products/product-card.tsx");
+  assert.match(productCard, /opacity-100 translate-y-0 group-focus-within:opacity-100/);
+  assert.match(productCard, /\[@media\(hover:hover\)\]:opacity-0/);
+});
