@@ -1,7 +1,7 @@
 "use server";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
@@ -12,6 +12,11 @@ import {
   DELETE_CONFIRMATION_PHRASE,
   DELETE_FINAL_KEYWORD,
 } from "@/lib/account/deletion-constants";
+import {
+  extractClientIpFromHeaders,
+  extractSessionIdFromAccessToken,
+  parseSessionDevice,
+} from "@/lib/account/session-device";
 
 const DELETE_GATE_COOKIE = "hibi_delete_account_gate";
 const DELETE_GATE_TTL_SECONDS = 10 * 60;
@@ -89,6 +94,67 @@ async function ensureCustomerSession() {
     user: auth.user,
     email: auth.user.email,
   };
+}
+
+export async function recordCustomerSessionHeartbeat(): Promise<void> {
+  try {
+    const session = await ensureCustomerSession();
+    if (!session.ok) return;
+
+    const admin = getSafeAdminClient();
+    if (!admin) return;
+
+    const [{ data: sessionData }, headerStore] = await Promise.all([
+      session.supabase.auth.getSession(),
+      headers(),
+    ]);
+
+    const sessionId = extractSessionIdFromAccessToken(
+      sessionData.session?.access_token,
+    );
+    const userAgent = headerStore.get("user-agent") || "";
+    const ipAddress = extractClientIpFromHeaders(headerStore);
+    const parsed = parseSessionDevice(userAgent);
+
+    const { data: recentLogs } = await admin
+      .from("auth_logs")
+      .select("id, metadata, created_at")
+      .eq("user_id", session.user.id)
+      .eq("activity_type", "session_heartbeat")
+      .order("created_at", { ascending: false })
+      .limit(10);
+
+    const fifteenMinutesAgo = Date.now() - 15 * 60_000;
+    const alreadyFresh = (recentLogs || []).some((row) => {
+      const meta = (row.metadata as Record<string, unknown> | null) || {};
+      const rowSessionId =
+        typeof meta.sessionId === "string" ? meta.sessionId : null;
+      const rowLabel =
+        typeof meta.deviceLabel === "string" ? meta.deviceLabel : null;
+      const sameDevice = sessionId
+        ? rowSessionId === sessionId
+        : rowLabel === parsed.label;
+      return sameDevice && Date.parse(row.created_at) > fifteenMinutesAgo;
+    });
+
+    if (alreadyFresh) return;
+
+    await admin.from("auth_logs").insert({
+      user_id: session.user.id,
+      email: session.email,
+      activity_type: "session_heartbeat",
+      metadata: {
+        sessionId,
+        deviceLabel: parsed.label,
+        deviceType: parsed.deviceType,
+        os: parsed.os,
+        userAgent,
+        ipAddress,
+      },
+    });
+  } catch {
+    // Non-blocking session tracking
+  }
 }
 
 export async function updateCustomerNotificationPreference(
@@ -173,6 +239,28 @@ export async function signOutCurrentCustomerSession(): Promise<{
     return { success: false, error: session.error };
   }
 
+  const [{ data: sessionData }, headerStore] = await Promise.all([
+    session.supabase.auth.getSession(),
+    headers(),
+  ]);
+  const sessionId = extractSessionIdFromAccessToken(
+    sessionData.session?.access_token,
+  );
+  const parsed = parseSessionDevice(headerStore.get("user-agent") || "");
+
+  const admin = getSafeAdminClient();
+  if (admin) {
+    await admin.from("auth_logs").insert({
+      user_id: session.user.id,
+      email: session.email,
+      activity_type: "session_signed_out",
+      metadata: {
+        sessionId,
+        deviceLabel: parsed.label,
+      },
+    });
+  }
+
   const { error } = await session.supabase.auth.signOut();
   if (error) {
     return { success: false, error: "Could not sign out. Please try again." };
@@ -190,6 +278,15 @@ export async function signOutOtherCustomerSessions(): Promise<{
     return { success: false, error: session.error };
   }
 
+  const [{ data: sessionData }, headerStore] = await Promise.all([
+    session.supabase.auth.getSession(),
+    headers(),
+  ]);
+  const keepSessionId = extractSessionIdFromAccessToken(
+    sessionData.session?.access_token,
+  );
+  const parsed = parseSessionDevice(headerStore.get("user-agent") || "");
+
   const { error } = await session.supabase.auth.signOut({ scope: "others" });
   if (error) {
     return { success: false, error: "Could not revoke other sessions. Please try again." };
@@ -201,7 +298,11 @@ export async function signOutOtherCustomerSessions(): Promise<{
       user_id: session.user.id,
       email: session.email,
       activity_type: "session_revoke_others",
-      metadata: { scope: "others" },
+      metadata: {
+        scope: "others",
+        keepSessionId,
+        keepDeviceLabel: parsed.label,
+      },
     });
   }
 

@@ -301,7 +301,7 @@ export async function updateSession(
       user &&
       isVerified &&
       !pathname.includes("/logout") &&
-      pathname !== "/auth/change-password" &&
+      pathname !== "/auth/change-password" && pathname !== "/auth/delete-account" &&
       !isAuthCallbackPath &&
       !isPasswordResetPath &&
       !isForgotPasswordPath
