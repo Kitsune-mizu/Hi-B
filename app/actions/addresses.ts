@@ -44,37 +44,7 @@ async function getAddressRows(supabase: SupabaseClient, userId: string) {
     .order("created_at", { ascending: true });
 }
 
-async function syncPrimaryAddress(supabase: SupabaseClient, userId: string) {
-  const { data: primaryRows, error: readError } = await supabase
-    .from("user_profile_entries")
-    .select("id, entry_value, label, is_primary")
-    .eq("user_id", userId)
-    .eq("entry_type", "address")
-    .eq("is_primary", true)
-    .limit(1);
 
-  if (readError) return readError;
-
-  const primary = primaryRows?.[0]
-    ? parseAddressEntry(primaryRows[0])
-    : null;
-
-  const { error } = await supabase
-    .from("users")
-    .update({
-      address: primary ? formatAddress(primary) || null : null,
-      country: primary?.country || null,
-      province: primary?.province || null,
-      city: primary?.city || null,
-      district: primary?.district || null,
-      subdistrict: primary?.subdistrict || null,
-      street: primary?.street || null,
-      postal_code: primary?.postalCode || null,
-    })
-    .eq("id", userId);
-
-  return error;
-}
 
 async function preserveLegacyAddress(supabase: SupabaseClient, userId: string) {
   const { data: rows, error: rowsError } = await getAddressRows(supabase, userId);
@@ -159,8 +129,6 @@ export async function saveAddressAction(input: AddressInput) {
     return { error: "Could not save this address." };
   }
 
-  const syncError = await syncPrimaryAddress(supabase, user.id);
-  if (syncError) return { error: "Address saved, but the checkout address could not be synchronized." };
 
   revalidatePath("/account");
   revalidatePath("/account/addresses");
@@ -185,8 +153,6 @@ export async function setDefaultAddressAction(addressId: string) {
 
   if (error) return { error: "Could not set the default address." };
 
-  const syncError = await syncPrimaryAddress(supabase, user.id);
-  if (syncError) return { error: "Default changed, but checkout synchronization failed." };
 
   revalidatePath("/account");
   revalidatePath("/account/addresses");
@@ -235,8 +201,6 @@ export async function deleteAddressAction(addressId: string) {
     if (error) return { error: "Could not delete this address." };
   }
 
-  const syncError = await syncPrimaryAddress(supabase, user.id);
-  if (syncError) return { error: "Address deleted, but checkout synchronization failed." };
 
   revalidatePath("/account");
   revalidatePath("/account/addresses");
