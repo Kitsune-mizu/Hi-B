@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { m, useMotionTemplate, useMotionValue } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { Heart, ShoppingCart, Eye, ChevronDown, Loader2, CreditCard, Banknote } from "lucide-react";
@@ -35,8 +34,7 @@ export function ProductCard({
   onToggleWishlist,
   isInWishlist = false,
   showActions = true,
-  }: ProductCardProps) {
-
+}: ProductCardProps) {
   const outOfStock = isOutOfStock(product);
 
   const [showFloatingItem, setShowFloatingItem] = useState(false);
@@ -44,16 +42,6 @@ export function ProductCard({
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isAdding, setIsAdding] = useState(false);
   const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
-
-  const mouseX = useMotionValue(-240);
-  const mouseY = useMotionValue(-240);
-  const spotlightBackground = useMotionTemplate`radial-gradient(240px circle at ${mouseX}px ${mouseY}px, rgba(255, 230, 0, 0.14), rgba(220, 38, 38, 0.04) 48%, transparent 80%)`;
-
-  const handleCardMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    mouseX.set(e.clientX - rect.left);
-    mouseY.set(e.clientY - rect.top);
-  };
 
   const allImages = useMemo(
     () =>
@@ -88,7 +76,7 @@ export function ProductCard({
   }, [isHovering, allImages]);
 
   const hasDiscount = product.discount_price && product.discount_price < product.price;
-  const discountPercentage = hasDiscount 
+  const discountPercentage = hasDiscount
     ? Math.round(((product.price - product.discount_price!) / product.price) * 100)
     : 0;
 
@@ -97,14 +85,12 @@ export function ProductCard({
     if (onAddToCart) {
       setIsAdding(true);
       onAddToCart(product.id);
-      
-      // Memicu ulang floating item secara bersih
+
       setShowFloatingItem(false);
       requestAnimationFrame(() => {
         setShowFloatingItem(true);
       });
 
-      // Reset loading state after a short delay
       setTimeout(() => {
         setIsAdding(false);
       }, 500);
@@ -113,15 +99,14 @@ export function ProductCard({
 
   return (
     <>
-      {/* Floating animation portal - Sinkron dengan onComplete callback */}
-      {showFloatingItem && typeof document !== 'undefined' && (
+      {showFloatingItem && typeof document !== "undefined" && (
         createPortal(
           <FloatingCartItem onComplete={() => setShowFloatingItem(false)} />,
           document.body
         )
       )}
 
-      <div 
+      <div
         className="group relative bg-white border border-slate-200/60 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-md hover:border-slate-200 flex flex-col h-full"
         onMouseEnter={() => setIsHovering(true)}
         onMouseLeave={() => {
@@ -129,10 +114,8 @@ export function ProductCard({
           setCurrentImageIndex(0);
         }}
       >
-        
         {/* Image Media Container */}
         <div className="relative aspect-[4/5] overflow-hidden bg-slate-50 shrink-0">
-          {/* Subtle Top-Right Corner Tech Lines */}
           <div aria-hidden="true" className="pointer-events-none select-none absolute top-2.5 right-2.5 z-10 flex flex-col items-end gap-0.5">
             <span className="h-[1.5px] w-3.5 bg-red-600/75 transition-all duration-300 group-hover:w-5" />
             <span className="h-2.5 w-[1.5px] bg-slate-900/25 group-hover:bg-red-600/50 transition-colors" />
@@ -201,7 +184,7 @@ export function ProductCard({
                   )}
                 </Button>
               )}
-              
+
               <Link href={`/products/${product.slug}`} className="shrink-0">
                 <Button
                   variant="secondary"
@@ -242,7 +225,6 @@ export function ProductCard({
 
         {/* Product Details Area */}
         <div className="relative p-4 flex flex-col justify-between flex-1">
-          {/* Subtle Bottom-Right Corner Bracket */}
           <span aria-hidden="true" className="pointer-events-none select-none absolute bottom-2 right-2 h-2.5 w-2.5 border-b-[1.5px] border-r-[1.5px] border-slate-300/80 transition-colors duration-300 group-hover:border-red-500/70" />
           <div>
             {product.brand && (

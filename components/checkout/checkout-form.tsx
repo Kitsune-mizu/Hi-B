@@ -32,8 +32,9 @@ import { createOrderAction } from "@/app/actions/orders";
 import { checkoutFormSchema, type CheckoutFormValues } from "@/lib/validations";
 import { validateStock } from "@/lib/helpers/stock-helpers";
 import { checkRateLimit } from "@/lib/helpers/security-helpers";
-import { validateEmail, validatePhone } from "@/lib/helpers/address-helpers";
-import { CreditCard, Truck, Banknote, Loader2, ExternalLink } from "lucide-react";
+import { validatePhone } from "@/lib/helpers/address-helpers";
+import { formatAddress, type AddressRecord } from "@/lib/account/address-utils";
+import { CreditCard, Truck, Banknote, Loader2, ExternalLink, AlertCircle } from "lucide-react";
 import type { User, SavedPaymentMethod } from "@/lib/types";
 import {
   SHIPPING_METHODS,
@@ -61,12 +62,14 @@ export interface CheckoutCartItem {
 
 interface CheckoutFormProps {
   user: User | null;
+  addresses?: AddressRecord[];
   cartItems: CheckoutCartItem[];
   onShippingMethodChange: (method: ShippingMethod) => void;
 }
 
 export function CheckoutForm({
   user,
+  addresses = [],
   cartItems,
   onShippingMethodChange,
 }: CheckoutFormProps) {
@@ -124,7 +127,17 @@ export function CheckoutForm({
     };
   }, []);
 
+  const defaultAddress = useMemo(
+    () => addresses.find((addr) => addr.isDefault) ?? addresses[0] ?? null,
+    [addresses],
+  );
+
   const getMultiLineAddress = () => {
+    if (defaultAddress) {
+      const formatted = formatAddress(defaultAddress);
+      if (formatted) return formatted;
+    }
+
     if (!user?.address) return "";
 
     const parts = user.address.split(/,|\n/).map((p) => p.trim()).filter(Boolean);
@@ -150,9 +163,10 @@ export function CheckoutForm({
     return finalAddress ? finalAddress + "." : "";
   };
 
-  const profileName = user?.name || "";
-  const profileEmail = user?.email || "";
-  const profilePhone = user?.phone || "";
+  const profileName = user?.name?.trim() || defaultAddress?.recipientName?.trim() || "";
+  const profilePhone = user?.phone
+    ? (defaultAddress?.recipientPhone?.trim() || user.phone.trim())
+    : (defaultAddress?.recipientPhone?.trim() || "");
   const profileAddress = getMultiLineAddress();
 
   const allowedPaymentMethods = useMemo<Array<"card" | "cod">>(() => {
@@ -178,34 +192,53 @@ export function CheckoutForm({
       ? paymentMethod
       : (allowedPaymentMethods[0] ?? "card");
 
-  const isFormValid = () => {
-    return !!(
-      profileName &&
-      profileEmail &&
-      profileAddress &&
-      profilePhone &&
-      validateEmail(profileEmail) &&
-      validatePhone(profilePhone) &&
-      shippingMethod &&
-      carrier &&
-      effectivePaymentMethod &&
-      !hasPaymentConflict
-    );
-  };
+  const missingFields = useMemo(() => {
+    const missing: string[] = [];
+
+    if (!profileName) {
+      missing.push("Full Name (Contact Information)");
+    }
+
+    if (!profilePhone) {
+      missing.push("Phone Number (Addresses or Profile)");
+    } else if (!validatePhone(profilePhone)) {
+      missing.push("Valid Phone Number (10–15 digits in Addresses or Profile)");
+    }
+
+    if (!profileAddress) {
+      missing.push("Shipping Address");
+    }
+
+    if (!shippingMethod) {
+      missing.push("Shipping Service");
+    }
+
+    if (!carrier) {
+      missing.push("Courier");
+    }
+
+    if (hasPaymentConflict) {
+      missing.push("Compatible Payment Method (remove conflicting Card-only / COD-only items)");
+    } else if (!effectivePaymentMethod) {
+      missing.push("Payment Method");
+    }
+
+    return missing;
+  }, [
+    profileName,
+    profilePhone,
+    profileAddress,
+    shippingMethod,
+    carrier,
+    hasPaymentConflict,
+    effectivePaymentMethod,
+  ]);
+
+  const isFormValid = missingFields.length === 0;
 
   const onValidSubmit = async (values: CheckoutFormValues) => {
-    if (!profileName || !profileEmail || !profileAddress) {
-      toast.error("Required profile information is incomplete. Please update your profile.");
-      return;
-    }
-
-    if (!validateEmail(profileEmail)) {
-      toast.error("Please enter a valid email address.");
-      return;
-    }
-
-    if (profilePhone && !validatePhone(profilePhone)) {
-      toast.error("Please enter a valid phone number.");
+    if (!isFormValid) {
+      toast.error(`Missing required checkout information: ${missingFields.join(", ")}`);
       return;
     }
 
@@ -327,7 +360,7 @@ export function CheckoutForm({
           </CardTitle>
         </CardHeader>
 
-        <CardContent className="p-6 space-y-4">
+        <CardContent className="p-6">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="name" className="text-xs font-bold text-slate-400 uppercase tracking-wider">
@@ -337,38 +370,26 @@ export function CheckoutForm({
                 id="name"
                 name="name"
                 value={profileName}
+                placeholder="Not set"
                 disabled
-                className="h-10 rounded-xl border-slate-200 bg-slate-50 text-slate-400 text-sm shadow-none cursor-not-allowed select-none"
+                className="h-10 rounded-xl border-slate-200 bg-slate-50 text-slate-700 text-sm shadow-none cursor-not-allowed select-none"
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="email" className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                Email Address
+              <Label htmlFor="phone" className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                Phone Number
               </Label>
               <Input
-                id="email"
-                name="email"
-                type="email"
-                value={profileEmail}
+                id="phone"
+                name="phone"
+                type="tel"
+                value={profilePhone}
+                placeholder="Not set"
                 disabled
-                className="h-10 rounded-xl border-slate-200 bg-slate-50 text-slate-400 text-sm shadow-none cursor-not-allowed select-none"
+                className="h-10 rounded-xl border-slate-200 bg-slate-50 text-slate-700 text-sm shadow-none cursor-not-allowed select-none"
               />
             </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="phone" className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-              Phone Number
-            </Label>
-            <Input
-              id="phone"
-              name="phone"
-              type="tel"
-              value={profilePhone}
-              disabled
-              className="h-10 rounded-xl border-slate-200 bg-slate-50 text-slate-400 text-sm shadow-none cursor-not-allowed select-none"
-            />
           </div>
         </CardContent>
       </Card>
@@ -392,12 +413,21 @@ export function CheckoutForm({
               id="fullAddress"
               name="fullAddress"
               value={profileAddress}
+              placeholder="No shipping address saved yet."
               disabled
               className="bg-slate-50 border-slate-200 text-slate-800 text-sm rounded-xl p-4 resize-none shadow-none cursor-not-allowed select-none font-sans leading-relaxed min-h-[140px]"
               rows={4}
             />
             <p className="text-[11px] font-medium text-slate-400 pl-1 mt-2">
-              To change delivery destination or contact details, please modify them inside your account profile settings page.
+              To change delivery destination or contact details, please update your{" "}
+              <Link href="/account/addresses" className="font-bold text-red-600 hover:underline">
+                saved addresses
+              </Link>{" "}
+              or{" "}
+              <Link href="/account/profile" className="font-bold text-red-600 hover:underline">
+                account profile
+              </Link>
+              .
             </p>
           </div>
         </CardContent>
@@ -677,8 +707,8 @@ export function CheckoutForm({
       <Button
         type="submit"
         size="lg"
-        className="bg-slate-900 text-white hover:bg-slate-800 h-12 w-full text-xs font-bold uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-[0.99]"
-        disabled={isSubmitting || !isFormValid()}
+        className="bg-slate-900 text-white hover:bg-slate-800 h-12 w-full text-xs font-bold uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
+        disabled={isSubmitting || !isFormValid}
       >
         {isSubmitting ? (
           <div className="flex items-center justify-center gap-2">
@@ -690,10 +720,24 @@ export function CheckoutForm({
         )}
       </Button>
 
-      {!isFormValid() && (
-        <p className="text-[11px] font-medium text-red-500 text-center bg-red-50 border border-red-100 rounded-lg px-3 py-2">
-          Please complete all required information to place your order.
-        </p>
+      {!isFormValid && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50/90 px-4 py-3 text-xs text-red-700 space-y-1.5"
+        >
+          <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-red-800">
+            <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
+            <span>Incomplete Checkout Information</span>
+          </div>
+          <p className="text-[11px] font-medium text-red-700">
+            Please complete the following required details before placing your order:
+          </p>
+          <ul className="list-disc pl-5 space-y-0.5 text-[11px] font-semibold text-red-800">
+            {missingFields.map((field) => (
+              <li key={field}>{field}</li>
+            ))}
+          </ul>
+        </div>
       )}
     </form>
   );

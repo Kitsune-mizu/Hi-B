@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { m, useMotionTemplate, useMotionValue } from "motion/react";
+import { m } from "motion/react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -31,36 +31,14 @@ export function CartSummary({
   const amountToFreeShipping = freeShippingThreshold - subtotal;
   const shippingProgress = Math.min((subtotal / freeShippingThreshold) * 100, 100);
 
-  const mouseX = useMotionValue(-260);
-  const mouseY = useMotionValue(-260);
-  const spotlightBg = useMotionTemplate`radial-gradient(260px circle at ${mouseX}px ${mouseY}px, rgba(255, 230, 0, 0.11), rgba(220, 38, 38, 0.03) 50%, transparent 80%)`;
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    mouseX.set(e.clientX - rect.left);
-    mouseY.set(e.clientY - rect.top);
-  };
-
   return (
     <m.div
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={() => {
-        mouseX.set(-260);
-        mouseY.set(-260);
-      }}
       className="group sticky top-24"
     >
       <Card className="relative border-slate-200/75 shadow-sm rounded-2xl bg-white/95 overflow-hidden">
-        {/* Cursor-Tracking Radial Spotlight */}
-        <m.div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-          style={{ background: spotlightBg }}
-        />
-
         {/* Top Red Accent Line & Bottom-Right Corner Bracket */}
         <span
           aria-hidden="true"

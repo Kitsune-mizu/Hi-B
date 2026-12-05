@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { m, AnimatePresence, useMotionTemplate, useMotionValue } from "motion/react";
+import { m, AnimatePresence } from "motion/react";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { CartItem, Product } from "@/lib/types";
@@ -32,19 +32,9 @@ function CartItemRow({
   onUpdateQuantity,
   onRemove,
 }: CartItemRowProps) {
-  const mouseX = useMotionValue(-240);
-  const mouseY = useMotionValue(-240);
-  const spotlightBg = useMotionTemplate`radial-gradient(240px circle at ${mouseX}px ${mouseY}px, rgba(255, 230, 0, 0.12), rgba(220, 38, 38, 0.03) 50%, transparent 80%)`;
-
   if (!item.product) return null;
   const product = item.product;
   const hasDiscount = product.discount_price && product.discount_price < product.price;
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    mouseX.set(e.clientX - rect.left);
-    mouseY.set(e.clientY - rect.top);
-  };
 
   return (
     <m.div
@@ -57,20 +47,8 @@ function CartItemRow({
         delay: Math.min(index * 0.04, 0.24),
         ease: [0.22, 1, 0.36, 1],
       }}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={() => {
-        mouseX.set(-240);
-        mouseY.set(-240);
-      }}
       className="group relative overflow-hidden flex gap-4 p-4 bg-white/95 rounded-2xl border border-slate-200/75 shadow-sm transition-all duration-300 hover:border-slate-300 hover:shadow-md"
     >
-      {/* Cursor-Tracking Radial Spotlight */}
-      <m.div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-        style={{ background: spotlightBg }}
-      />
-
       {/* Subtle Left Red Accent Bar */}
       <span
         aria-hidden="true"

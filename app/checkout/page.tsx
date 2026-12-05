@@ -8,6 +8,11 @@ import {
   DEFAULT_CHECKOUT_TAX_RATE,
   getCheckoutUnitPrice,
 } from "@/lib/helpers/checkout-pricing";
+import {
+  getLegacyAddress,
+  parseAddressEntry,
+  type AddressEntryRow,
+} from "@/lib/account/address-utils";
 import { CyberGridBackdrop, CyberHudLines, HankoStamp } from "@/components/ui/neo-tokyo-accents";
 
 export const metadata = {
@@ -26,46 +31,56 @@ export default async function CheckoutPage() {
     redirect("/auth/login?redirect=/checkout");
   }
 
-  // Get user profile
-  const { data: user } = await supabase
-    .from("users")
-    .select("*")
-    .eq("id", authUser.id)
-    .single();
-
-  // Get cart items
-  const { data: cartItems } = await supabase
-    .from("cart")
-    .select(
-      `
-      id,
-      quantity,
-      product_id,
-      products (
-        id,
-        name,
-        slug,
-        brand,
-        category,
-        price,
-        discount_price,
-        stock,
-        image_url,
-        image_urls,
-        description,
-        tags,
-        tax_rate,
-        payment_methods,
-        created_at,
-        updated_at
-      )
-    `
-    )
-    .eq("user_id", authUser.id);
+  const [{ data: user }, { data: addressRows }, { data: cartItems }] =
+    await Promise.all([
+      supabase
+        .from("users")
+        .select("*")
+        .eq("id", authUser.id)
+        .single(),
+      supabase
+        .from("user_profile_entries")
+        .select("id, entry_value, label, is_primary, created_at")
+        .eq("user_id", authUser.id)
+        .eq("entry_type", "address")
+        .order("created_at", { ascending: true }),
+      supabase
+        .from("cart")
+        .select(
+          `
+          id,
+          quantity,
+          product_id,
+          products (
+            id,
+            name,
+            slug,
+            brand,
+            category,
+            price,
+            discount_price,
+            stock,
+            image_url,
+            image_urls,
+            description,
+            tags,
+            tax_rate,
+            payment_methods,
+            created_at,
+            updated_at
+          )
+        `
+        )
+        .eq("user_id", authUser.id),
+    ]);
 
   if (!cartItems || cartItems.length === 0) {
     redirect("/cart");
   }
+
+  const addresses = addressRows?.length
+    ? addressRows.map((row) => parseAddressEntry(row as AddressEntryRow))
+    : [getLegacyAddress(user)].filter((address) => address !== null);
 
   const checkoutCartItems: CheckoutCartItem[] = cartItems.map((item) => {
     const productData = Array.isArray(item.products)
@@ -141,6 +156,7 @@ export default async function CheckoutPage() {
 
           <CheckoutContent
             user={user}
+            addresses={addresses}
             cartItems={checkoutCartItems}
             subtotal={subtotal}
             taxAmount={taxAmount}
