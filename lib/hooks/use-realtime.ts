@@ -16,16 +16,12 @@ export function useRealtimeOrders(options?: UseRealtimeOptions) {
   const [error, setError] = useState<string | null>(null);
 
   const channelRef = useRef<RealtimeChannel | null>(null);
-  const supabaseRef = useRef<ReturnType<typeof createClient> | null>(null);
-  if (!supabaseRef.current) {
-    supabaseRef.current = createClient();
-  }
   const isSubscribedRef = useRef(false);
 
   useEffect(() => {
     if (!enabled || isSubscribedRef.current) return;
 
-    const supabase = supabaseRef.current ?? createClient();
+    const supabase = createClient();
     let mounted = true;
 
     const subscribeToOrders = async () => {
@@ -137,10 +133,6 @@ export function useRealtimeNotifications(
   const [unreadCount, setUnreadCount] = useState(0);
 
   const channelRef = useRef<RealtimeChannel | null>(null);
-  const supabaseRef = useRef<ReturnType<typeof createClient> | null>(null);
-  if (!supabaseRef.current) {
-    supabaseRef.current = createClient();
-  }
   const isSubscribedRef = useRef(false);
 
   useEffect(() => {
@@ -148,7 +140,7 @@ export function useRealtimeNotifications(
       return;
     }
 
-    const supabase = supabaseRef.current ?? createClient();
+    const supabase = createClient();
     let mounted = true;
 
     const subscribeToNotifications = async () => {
