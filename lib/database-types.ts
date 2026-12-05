@@ -917,6 +917,21 @@ export type Database = {
         }
         Returns: Json
       }
+      reserve_auth_phone_change: {
+        Args: {
+          p_phone_number: string
+          p_ttl_minutes?: number
+          p_user_id: string
+        }
+        Returns: boolean
+      }
+      release_auth_phone_change: {
+        Args: {
+          p_phone_number?: string | null
+          p_user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
