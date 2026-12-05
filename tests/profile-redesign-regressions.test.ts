@@ -124,11 +124,13 @@ test("address actions scope reads and mutations to the authenticated owner", asy
   const action = await source("../app/actions/addresses.ts");
 
   assert.match(action, /\.eq\("user_id", userId\)/);
-  assert.match(action, /\.eq\("user_id", user\.id\)/);
+  assert.match(action, /getAddressRows\(supabase, user\.id\)/);
   assert.match(action, /entry_type", "address"/);
   assert.match(action, /setDefaultAddressAction/);
   assert.match(action, /deleteAddressAction/);
   assert.match(action, /rpc\("save_profile_address"/);
+  assert.match(action, /rpc\("set_primary_profile_address"/);
+  assert.match(action, /rpc\("delete_profile_address"/);
 });
 
 test("primary address synchronization keeps contact phone separate and checkout can select an address", async () => {
