@@ -237,6 +237,8 @@ test("auth redirects preserve the protected URL and password recovery supports P
   const forgot = await source("../app/auth/forgot-password/page.tsx");
   const reset = await source("../app/auth/reset-password/page.tsx");
   const actions = await source("../app/actions/auth-actions.ts");
+  const signup = await source("../app/auth/sign-up/page.tsx");
+  const verify = await source("../app/auth/verify-email/page.tsx");
 
   assert.match(middleware, /request\.nextUrl\.pathname\}\$\{request\.nextUrl\.search\}/);
   assert.match(callback, /exchangeCodeForSession\(code\)/);
@@ -246,6 +248,12 @@ test("auth redirects preserve the protected URL and password recovery supports P
   assert.match(forgot, /callbackUrl\.searchParams\.set\("returnTo", returnTo\)/);
   assert.match(reset, /result\.returnTo/);
   assert.match(actions, /RECOVERY_RETURN_TO_COOKIE/);
+  assert.match(actions, /requestedReturnTo\.startsWith\("\/auth\/"\)/);
+  assert.match(actions, /safeReturnTo/);
+  assert.match(signup, /signUpUser\(email, password, name, returnTo\)/);
+  assert.match(signup, /getSafeRedirectPath/);
+  assert.match(verify, /returnTo: requestedReturnTo/);
+  assert.match(verify, /router\.push\(loginHref\)/);
 });
 
 test("address primary selection and security attempts are enforced transactionally in the database", async () => {
