@@ -79,3 +79,24 @@ test("remote product image hosts are allowlisted and optimized", async () => {
   assert.match(nextConfig, /encrypted-tbn0\\.gstatic\\.com/);
   assert.doesNotMatch(productCard, /\\bunoptimized\\b/);
 });
+
+test("trusted profile role helper is the single shared database lookup", async () => {
+  const helper = await source("../lib/supabase/user-role.ts");
+  assert.match(helper, /\.from\("users"\)[\s\S]*?\.select\("role"\)/);
+  assert.match(helper, /\.maybeSingle\(\)/);
+  assert.doesNotMatch(helper, /service_role|user_metadata/);
+
+  const consumers = [
+    "../app/page.tsx",
+    "../app/products/page.tsx",
+    "../app/account/layout.tsx",
+    "../app/admin/layout.tsx",
+    "../app/auth/logout/route.ts",
+    "../lib/supabase/admin-auth.ts",
+    "../lib/supabase/middleware.ts",
+    "../components/notifications/notification-center.tsx",
+  ];
+  for (const path of consumers) {
+    assert.match(await source(path), /getTrustedUserRole/);
+  }
+});
