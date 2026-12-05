@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getTrustedUserRole } from "@/lib/supabase/user-role";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { CyberGridBackdrop, CyberHudLines, HankoStamp } from "@/components/ui/neo-tokyo-accents";
@@ -19,15 +20,13 @@ export default async function AccountLayout({
     redirect("/auth/login?redirect=/account");
   }
 
-  // Get user profile
-  const { data: user } = await supabase
-    .from("users")
-    .select("*")
-    .eq("id", authUser.id)
-    .single();
+  // Redirect admins using the canonical profile role.
+  const userRole = await getTrustedUserRole(supabase, authUser.id).catch((error) => {
+    console.error("[AccountLayout] Role lookup unavailable:", error);
+    return null;
+  });
 
-  // Redirect admin ke dashboard
-  if (user?.role === "admin") {
+  if (userRole === "admin") {
     redirect("/admin/dashboard");
   }
 
