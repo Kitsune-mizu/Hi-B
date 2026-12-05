@@ -46,3 +46,36 @@ test("Stripe webhook signatures reject stale timestamps", async () => {
   assert.match(webhook, /Math\.abs\(currentTimestampSeconds - timestampSeconds\)/);
   assert.match(webhook, /timingSafeEqual/);
 });
+
+test("customer and admin authorization decisions do not read user-editable roles", async () => {
+  const paths = [
+    "../app/page.tsx",
+    "../app/products/page.tsx",
+    "../app/auth/logout/route.ts",
+    "../components/notifications/notification-center.tsx",
+  ];
+  for (const path of paths) {
+    const content = await source(path);
+    assert.doesNotMatch(content, /user_metadata\\??\\.role/);
+  }
+});
+
+test("cart increment is not automatically retried after an ambiguous network result", async () => {
+  const hook = await source("../hooks/use-cart-actions.ts");
+  const start = hook.indexOf("const addToCart = useCallback(");
+  const end = hook.indexOf("const updateQuantity = useCallback(", start);
+  assert.ok(start >= 0 && end > start);
+  const addBlock = hook.slice(start, end);
+  assert.match(addBlock, /inFlightAddIdsRef/);
+  assert.doesNotMatch(addBlock, /retryAction/);
+});
+
+test("remote product image hosts are allowlisted and optimized", async () => {
+  const nextConfig = await source("../next.config.mjs");
+  const productCard = await source("../components/products/product-card.tsx");
+  assert.doesNotMatch(nextConfig, /hostname:\\s*["']\\*\\*["']/);
+  assert.match(nextConfig, /dxuwadqgnajqddmwmoaz\\.supabase\\.co/);
+  assert.match(nextConfig, /image\\.made-in-china\\.com/);
+  assert.match(nextConfig, /encrypted-tbn0\\.gstatic\\.com/);
+  assert.doesNotMatch(productCard, /\\bunoptimized\\b/);
+});
