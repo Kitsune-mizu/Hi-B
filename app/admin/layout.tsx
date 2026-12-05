@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getTrustedUserRole } from "@/lib/supabase/user-role";
 import { AdminHeader } from "@/components/admin/admin-header";
 import { redirect } from "next/navigation";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
@@ -15,13 +16,12 @@ export default async function AdminLayout({
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/auth/login");
 
-  const { data: dbProfile, error: profileError } = await supabase
-    .from("users")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle();
+  const userRole = await getTrustedUserRole(supabase, user.id).catch((error) => {
+    console.error("[AdminLayout] Role lookup failed:", error);
+    return null;
+  });
 
-  if (profileError || dbProfile?.role !== "admin") redirect("/");
+  if (userRole !== "admin") redirect("/");
 
   const userProfile = {
     id: user.id,
