@@ -1233,7 +1233,7 @@ begin
   end;
 
   v_address := nullif(concat_ws(
-    E'\\n',
+    chr(10),
     nullif(trim(coalesce(v_payload ->> 'street', '')), ''),
     nullif(concat_ws(', ',
       nullif(trim(coalesce(v_payload ->> 'subdistrict', '')), ''),
