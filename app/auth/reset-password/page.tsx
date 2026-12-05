@@ -38,15 +38,13 @@ function ResetPasswordForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [successLoginHref, setSuccessLoginHref] = useState("/auth/login");
-  const shouldReturnToSettings = sessionStatus === "ready" && !isSuccess;
+  const [recoveryReturnTo, setRecoveryReturnTo] = useState("/auth/login");
+  const shouldReturnToAccount =
+    sessionStatus === "ready" &&
+    (recoveryReturnTo === "/account" || recoveryReturnTo.startsWith("/account/"));
 
-  const backHref = shouldReturnToSettings
-    ? "/account/settings"
-    : "/auth/login";
-
-  const backLabel = shouldReturnToSettings
-    ? "Back to Settings"
-    : "Back to Login";
+  const backHref = recoveryReturnTo;
+  const backLabel = shouldReturnToAccount ? "Back to Account" : "Back to Login";
 
   useEffect(() => {
     let isMounted = true;
@@ -56,6 +54,7 @@ function ResetPasswordForm() {
         const result = await checkPasswordRecoverySession();
 
         if (isMounted) {
+          setRecoveryReturnTo(result.returnTo || "/auth/login");
           setSessionStatus(result.valid ? "ready" : "invalid");
         }
       } catch (error) {
@@ -281,7 +280,10 @@ function ResetPasswordForm() {
             </p>
 
             <div className="space-y-2.5">
-              <Link href="/auth/forgot-password" className="block">
+              <Link
+                href={`/auth/forgot-password?returnTo=${encodeURIComponent(recoveryReturnTo)}`}
+                className="block"
+              >
                 <Button
                   type="button"
                   className="group relative w-full h-11 rounded-none bg-black text-white font-semibold hover:bg-neutral-800"
@@ -290,7 +292,14 @@ function ResetPasswordForm() {
                   Request New Reset Link
                 </Button>
               </Link>
-              <Link href="/auth/login" className="block">
+              <Link
+                href={
+                  recoveryReturnTo === "/auth/login"
+                    ? "/auth/login"
+                    : `/auth/login?redirect=${encodeURIComponent(recoveryReturnTo)}`
+                }
+                className="block"
+              >
                 <Button
                   type="button"
                   variant="outline"
