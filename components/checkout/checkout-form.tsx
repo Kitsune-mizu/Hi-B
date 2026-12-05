@@ -131,10 +131,25 @@ export function CheckoutForm({
     () => addresses.find((addr) => addr.isDefault) ?? addresses[0] ?? null,
     [addresses],
   );
+  const [selectedAddressId, setSelectedAddressId] = useState(
+    () => defaultAddress?.id ?? "",
+  );
+  const selectedAddress = useMemo(
+    () =>
+      addresses.find((address) => address.id === selectedAddressId) ??
+      defaultAddress,
+    [addresses, defaultAddress, selectedAddressId],
+  );
+
+  useEffect(() => {
+    if (!addresses.some((address) => address.id === selectedAddressId)) {
+      setSelectedAddressId(defaultAddress?.id ?? "");
+    }
+  }, [addresses, defaultAddress, selectedAddressId]);
 
   const getMultiLineAddress = () => {
-    if (defaultAddress) {
-      const formatted = formatAddress(defaultAddress);
+    if (selectedAddress) {
+      const formatted = formatAddress(selectedAddress);
       if (formatted) return formatted;
     }
 
@@ -163,10 +178,10 @@ export function CheckoutForm({
     return finalAddress ? finalAddress + "." : "";
   };
 
-  const profileName = user?.name?.trim() || defaultAddress?.recipientName?.trim() || "";
-  const profilePhone = user?.phone
-    ? (defaultAddress?.recipientPhone?.trim() || user.phone.trim())
-    : (defaultAddress?.recipientPhone?.trim() || "");
+  const profileName =
+    selectedAddress?.recipientName?.trim() || user?.name?.trim() || "";
+  const profilePhone =
+    selectedAddress?.recipientPhone?.trim() || user?.phone?.trim() || "";
   const profileAddress = getMultiLineAddress();
 
   const allowedPaymentMethods = useMemo<Array<"card" | "cod">>(() => {
@@ -405,11 +420,35 @@ export function CheckoutForm({
         </CardHeader>
 
         <CardContent className="p-6">
-          <div className="space-y-1.5">
-            <Label htmlFor="fullAddress" className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-              Delivery Destination
-            </Label>
-            <Textarea
+          <div className="space-y-3">
+            {addresses.length > 1 && (
+              <div className="space-y-1.5">
+                <Label htmlFor="checkout-address" className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                  Choose Saved Address
+                </Label>
+                <Select
+                  value={selectedAddress?.id ?? ""}
+                  onValueChange={setSelectedAddressId}
+                >
+                  <SelectTrigger id="checkout-address" className="h-11 rounded-xl border-slate-200 bg-white">
+                    <SelectValue placeholder="Select a delivery address" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {addresses.map((address) => (
+                      <SelectItem key={address.id} value={address.id}>
+                        {address.label} — {address.city}
+                        {address.isDefault ? " (Default)" : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label htmlFor="fullAddress" className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                Delivery Destination
+              </Label>
+              <Textarea
               id="fullAddress"
               name="fullAddress"
               value={profileAddress}
@@ -429,6 +468,7 @@ export function CheckoutForm({
               </Link>
               .
             </p>
+            </div>
           </div>
         </CardContent>
       </Card>
