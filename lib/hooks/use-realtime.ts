@@ -25,7 +25,7 @@ export function useRealtimeOrders(options?: UseRealtimeOptions) {
   useEffect(() => {
     if (!enabled || isSubscribedRef.current) return;
 
-    const supabase = supabaseRef.current;
+    const supabase = supabaseRef.current ?? createClient();
     let mounted = true;
 
     const subscribeToOrders = async () => {
@@ -148,7 +148,7 @@ export function useRealtimeNotifications(
       return;
     }
 
-    const supabase = supabaseRef.current;
+    const supabase = supabaseRef.current ?? createClient();
     let mounted = true;
 
     const subscribeToNotifications = async () => {
