@@ -32,3 +32,17 @@ test("product quick actions remain accessible without hover on touch devices", a
   assert.match(productCard, /opacity-100 translate-y-0 group-focus-within:opacity-100/);
   assert.match(productCard, /\[@media\(hover:hover\)\]:opacity-0/);
 });
+
+test("admin order status route validates status and cancellation restoration", async () => {
+  const route = await source("../app/api/admin/orders/[id]/status/route.ts");
+  assert.match(route, /isAdminAssignableOrderStatus\(status\)/);
+  assert.match(route, /isCancellationRestoreStatus\(restore_status\)/);
+  assert.match(route, /existingOrder\.status !== "canceled_request"/);
+});
+
+test("Stripe webhook signatures reject stale timestamps", async () => {
+  const webhook = await source("../app/api/webhooks/stripe/route.ts");
+  assert.match(webhook, /signatureToleranceSeconds = 300/);
+  assert.match(webhook, /Math\.abs\(currentTimestampSeconds - timestampSeconds\)/);
+  assert.match(webhook, /timingSafeEqual/);
+});
