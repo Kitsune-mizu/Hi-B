@@ -1190,3 +1190,138 @@ drop trigger if exists on_auth_user_created on auth.users;
 -- The application creates public.users and notification_settings
 -- directly in app/actions/auth-actions.ts after signup.
 -- private.handle_new_user() is retained for future reference.
+
+-- =====================================================
+-- ATOMIC CUSTOMER PROFILE ADDRESS OPERATIONS
+-- =====================================================
+
+create or replace function public.save_profile_address(
+  p_address_id uuid,
+  p_entry_value text,
+  p_label text,
+  p_is_primary boolean
+)
+returns uuid
+language plpgsql
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_address_id uuid;
+  v_make_primary boolean;
+begin
+  if v_user_id is null then raise exception 'AUTH_REQUIRED'; end if;
+  if p_entry_value is null or length(p_entry_value) = 0 or length(p_entry_value) > 4000 then
+    raise exception 'INVALID_ADDRESS_VALUE';
+  end if;
+  if p_label is not null and length(p_label) > 40 then raise exception 'INVALID_ADDRESS_LABEL'; end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(v_user_id::text || ':profile-address', 0));
+
+  if p_address_id is null then
+    insert into public.user_profile_entries (user_id, entry_type, entry_value, label, is_primary)
+    values (v_user_id, 'address', p_entry_value, nullif(trim(p_label), ''), false)
+    returning id into v_address_id;
+  else
+    update public.user_profile_entries
+    set entry_value = p_entry_value, label = nullif(trim(p_label), ''),
+        is_primary = false, updated_at = now()
+    where id = p_address_id and user_id = v_user_id and entry_type = 'address'
+    returning id into v_address_id;
+    if v_address_id is null then raise exception 'ADDRESS_NOT_FOUND'; end if;
+  end if;
+
+  v_make_primary := coalesce(p_is_primary, false) or not exists (
+    select 1 from public.user_profile_entries
+    where user_id = v_user_id and entry_type = 'address'
+      and is_primary = true and id <> v_address_id
+  );
+
+  if v_make_primary then
+    update public.user_profile_entries
+    set is_primary = false, updated_at = now()
+    where user_id = v_user_id and entry_type = 'address'
+      and is_primary = true and id <> v_address_id;
+
+    update public.user_profile_entries
+    set is_primary = true, updated_at = now()
+    where id = v_address_id and user_id = v_user_id and entry_type = 'address';
+  end if;
+
+  return v_address_id;
+end;
+$function$;
+
+create or replace function public.set_primary_profile_address(p_address_id uuid)
+returns boolean
+language plpgsql
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+begin
+  if v_user_id is null then raise exception 'AUTH_REQUIRED'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_user_id::text || ':profile-address', 0));
+
+  if not exists (
+    select 1 from public.user_profile_entries
+    where id = p_address_id and user_id = v_user_id and entry_type = 'address'
+  ) then raise exception 'ADDRESS_NOT_FOUND'; end if;
+
+  update public.user_profile_entries
+  set is_primary = false, updated_at = now()
+  where user_id = v_user_id and entry_type = 'address'
+    and is_primary = true and id <> p_address_id;
+
+  update public.user_profile_entries
+  set is_primary = true, updated_at = now()
+  where id = p_address_id and user_id = v_user_id and entry_type = 'address';
+  return true;
+end;
+$function$;
+
+create or replace function public.delete_profile_address(p_address_id uuid)
+returns boolean
+language plpgsql
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_was_primary boolean;
+  v_next_address_id uuid;
+begin
+  if v_user_id is null then raise exception 'AUTH_REQUIRED'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_user_id::text || ':profile-address', 0));
+
+  delete from public.user_profile_entries
+  where id = p_address_id and user_id = v_user_id and entry_type = 'address'
+  returning is_primary into v_was_primary;
+  if not found then raise exception 'ADDRESS_NOT_FOUND'; end if;
+
+  if coalesce(v_was_primary, false) then
+    select id into v_next_address_id
+    from public.user_profile_entries
+    where user_id = v_user_id and entry_type = 'address'
+    order by created_at asc, id asc
+    limit 1;
+
+    if v_next_address_id is not null then
+      update public.user_profile_entries
+      set is_primary = true, updated_at = now()
+      where id = v_next_address_id and user_id = v_user_id and entry_type = 'address';
+    end if;
+  end if;
+  return true;
+end;
+$function$;
+
+revoke all on function public.save_profile_address(uuid, text, text, boolean)
+  from public, anon, authenticated;
+revoke all on function public.set_primary_profile_address(uuid)
+  from public, anon, authenticated;
+revoke all on function public.delete_profile_address(uuid)
+  from public, anon, authenticated;
+grant execute on function public.save_profile_address(uuid, text, text, boolean)
+  to authenticated;
+grant execute on function public.set_primary_profile_address(uuid) to authenticated;
+grant execute on function public.delete_profile_address(uuid) to authenticated;
