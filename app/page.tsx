@@ -101,39 +101,9 @@ export default async function HomePage() {
       }
 
 
+    }
+
     if (authUser) {
-      const metadataRole =
-        authUser.app_metadata?.role || authUser.user_metadata?.role;
-
-      if (metadataRole === "admin") {
-        redirect("/admin/dashboard");
-      }
-
-      if (!metadataRole) {
-        try {
-          const { data: userProfile, error: profileError } = await supabase
-            .from("users")
-            .select("role")
-            .eq("id", authUser.id)
-            .single();
-
-          if (profileError) {
-            logClassifiedError(profileError, {
-              context: "home-page:profile_role",
-            });
-          } else if (userProfile?.role === "admin") {
-            redirect("/admin/dashboard");
-          }
-        } catch (profileException) {
-          if (isNextControlFlowError(profileException)) {
-            throw profileException;
-          }
-          logClassifiedError(profileException, {
-            context: "home-page:profile_role_exception",
-          });
-        }
-      }
-
       featuredProductsPromise = retryIdempotentOperation(
         async () => {
           const { data, error } = await supabase
