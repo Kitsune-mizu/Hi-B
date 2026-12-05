@@ -452,45 +452,26 @@ export async function updateSensitiveProfileField(
       };
     }
 
-    const confirmedPhone = phoneUpdateData.user?.phone;
-    const phoneConfirmedAt = phoneUpdateData.user?.phone_confirmed_at;
+    // Require the pending phone value. A direct confirmed phone update means
+    // Auth did not enforce phone_change OTP for this project and must be rejected.
+    const previousPhone = profile?.phone || auth.user.phone || "";
+    const { error: rollbackError } = await admin.auth.admin.updateUserById(
+      auth.user.id,
+      { phone: previousPhone },
+    );
 
-    if (confirmedPhone === normalizedPhone && phoneConfirmedAt) {
-      const { error: profileUpdateError } = await auth.supabase
-        .from("users")
-        .update({ phone: normalizedPhone })
-        .eq("id", auth.user.id);
-
-      if (profileUpdateError) {
-        return { error: "Your verified phone could not be synchronized to the profile." };
-      }
-
-      await clearGateCookie();
-      revalidatePath("/account");
-      revalidatePath("/account/profile");
-      revalidatePath("/account/checkout");
-      revalidatePath("/checkout");
-      return { success: true };
+    if (rollbackError) {
+      console.error("[profileSettings] Could not roll back unverified phone change:", rollbackError.message);
+      return {
+        error: "Phone verification was not enforced and the previous phone could not be restored. Please contact support before making further profile changes.",
+      };
     }
 
-    // Do not accept an unverified phone when SMS confirmation is disabled.
-    const previousPhone = profile?.phone || auth.user.phone;
-    if (previousPhone) {
-      await admin.auth.admin.updateUserById(auth.user.id, {
-        phone: previousPhone,
-      });
-    }
     return {
       error: "Phone verification is not enabled for this project. Enable Supabase Phone confirmations and configure an SMS provider before changing account phone numbers.",
     };
   }
 
-  await clearGateCookie();
-  revalidatePath("/account");
-  revalidatePath("/account/profile");
-  revalidatePath("/account/addresses");
-  revalidatePath("/checkout");
-  return { success: true };
 }
 
 
