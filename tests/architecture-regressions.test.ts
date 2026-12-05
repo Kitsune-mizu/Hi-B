@@ -56,7 +56,7 @@ test("customer and admin authorization decisions do not read user-editable roles
   ];
   for (const path of paths) {
     const content = await source(path);
-    assert.doesNotMatch(content, /user_metadata\\??\\.role/);
+    assert.equal(content.includes("user_metadata?.role"), false);
   }
 });
 
@@ -73,11 +73,11 @@ test("cart increment is not automatically retried after an ambiguous network res
 test("remote product image hosts are allowlisted and optimized", async () => {
   const nextConfig = await source("../next.config.mjs");
   const productCard = await source("../components/products/product-card.tsx");
-  assert.doesNotMatch(nextConfig, /hostname:\\s*["']\\*\\*["']/);
-  assert.match(nextConfig, /dxuwadqgnajqddmwmoaz\\.supabase\\.co/);
-  assert.match(nextConfig, /image\\.made-in-china\\.com/);
-  assert.match(nextConfig, /encrypted-tbn0\\.gstatic\\.com/);
-  assert.doesNotMatch(productCard, /\\bunoptimized\\b/);
+  assert.equal(nextConfig.includes('hostname: "**"'), false);
+  assert.ok(nextConfig.includes("dxuwadqgnajqddmwmoaz.supabase.co"));
+  assert.ok(nextConfig.includes("image.made-in-china.com"));
+  assert.ok(nextConfig.includes("encrypted-tbn0.gstatic.com"));
+  assert.equal(productCard.includes("unoptimized"), false);
 });
 
 test("trusted profile role helper is the single shared database lookup", async () => {
@@ -99,4 +99,13 @@ test("trusted profile role helper is the single shared database lookup", async (
   for (const path of consumers) {
     assert.match(await source(path), /getTrustedUserRole/);
   }
+});
+
+test("order statuses have one canonical definition", async () => {
+  const constants = await source("../lib/constants.ts");
+  const statusRules = await source("../lib/constants/order-status.ts");
+  assert.match(constants, /export const ORDER_STATUSES =/);
+  assert.match(constants, /CANCELED_REQUEST:\s*"canceled_request"/);
+  assert.match(statusRules, /import\s*\{[\s\S]*ORDER_STATUSES[\s\S]*from\s*["']@\/lib\/constants["']/);
+  assert.doesNotMatch(statusRules, /"pending"|"processing"|"confirmed"|"preparing"|"shipped"|"delivered"|"cancelled"|"canceled_request"/);
 });
