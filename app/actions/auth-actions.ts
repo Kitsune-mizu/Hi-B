@@ -7,8 +7,10 @@ import { createLoggedSupabaseClient } from "@/lib/supabase/logger";
 import { logAuthActivity } from "@/app/actions/auth-validation";
 import { cookies } from "next/headers";
 import { verifyRecoveryCookieValue } from "@/lib/recovery-cookie";
+import { getSafeRedirectPath } from "@/lib/helpers/auth-redirect";
 
 const RECOVERY_COOKIE = "hibi_password_recovery";
+const RECOVERY_RETURN_TO_COOKIE = "hibi_password_recovery_return_to";
 
 export type AuthResult = {
   success: boolean;
@@ -20,6 +22,7 @@ export type AuthResult = {
 export type PasswordChangeResult = {
   success: boolean;
   error?: string;
+  returnTo?: string;
 };
 
 function logAuthError(context: string, error: unknown, additionalData?: Record<string, unknown>) {
@@ -561,6 +564,14 @@ export async function resetPasswordAfterRecovery(
     }
 
     const { user, supabase, cookieStore } = recoverySession;
+    const requestedReturnTo = getSafeRedirectPath(
+      cookieStore.get(RECOVERY_RETURN_TO_COOKIE)?.value,
+      "/auth/login",
+    );
+    const returnTo =
+      requestedReturnTo === "/account" || requestedReturnTo.startsWith("/account/")
+        ? requestedReturnTo
+        : "/auth/login";
 
     const { error: updateError } = await supabase.auth.updateUser({
       password: newPassword,
@@ -575,6 +586,7 @@ export async function resetPasswordAfterRecovery(
 
     await recordPasswordChangeHistory(user.id);
     cookieStore.delete(RECOVERY_COOKIE);
+    cookieStore.delete(RECOVERY_RETURN_TO_COOKIE);
 
     const { error: signOutError } = await supabase.auth.signOut({
       scope: "local",
@@ -584,7 +596,7 @@ export async function resetPasswordAfterRecovery(
       console.error("[RESET_PASSWORD_SIGNOUT_ERROR]", signOutError);
     }
 
-    return { success: true };
+    return { success: true, returnTo };
   } catch (error) {
     console.error("[resetPasswordAfterRecovery] Unexpected error:", error);
     return {
