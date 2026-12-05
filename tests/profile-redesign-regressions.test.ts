@@ -115,6 +115,7 @@ test("sensitive profile edits require Auth confirmation and atomic shared lockou
   assert.match(editor, /verifySensitivePhoneChange/);
   assert.match(editor, /stage === "verify-phone"/);
   assert.match(callback, /type === "email_change"/);
+  assert.match(callback, /type === "signup" \|\| type === "email"/);
   assert.match(databaseTypes, /record_auth_security_attempt/);
   assert.doesNotMatch(action, /console\.(?:log|error)\([^)]*password/i);
 });
