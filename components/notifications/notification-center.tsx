@@ -59,7 +59,10 @@ export function NotificationCenter({
   }, [headerUnreadCount, onUnreadCountChange]);
 
   const { emitDelete, emitMarkAllRead, subscribe } = useNotificationsSync();
-  const supabaseRef = useRef(createClient());
+  const supabaseRef = useRef<ReturnType<typeof createClient> | null>(null);
+  if (!supabaseRef.current) {
+    supabaseRef.current = createClient();
+  }
 
   useEffect(() => {
     let mounted = true;
