@@ -431,6 +431,9 @@ create index if not exists idx_wishlist_product_id   on public.wishlist(product_
 
 create index if not exists idx_user_profile_entries_user_id               on public.user_profile_entries(user_id);
 create index if not exists user_profile_entries_user_type_primary_idx     on public.user_profile_entries(user_id, entry_type, is_primary desc);
+create unique index if not exists user_profile_entries_one_primary_address
+  on public.user_profile_entries(user_id)
+  where entry_type = 'address' and is_primary = true;
 
 -- =====================================================
 -- REVIEWS
