@@ -1192,6 +1192,85 @@ drop trigger if exists on_auth_user_created on auth.users;
 -- private.handle_new_user() is retained for future reference.
 
 -- =====================================================
+-- LEGACY ADDRESS MIRROR (TRANSACTIONAL COMPATIBILITY)
+-- =====================================================
+create or replace function private.sync_legacy_primary_address()
+returns boolean
+language plpgsql
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_entry_value text;
+  v_payload jsonb;
+  v_address text;
+begin
+  if v_user_id is null then raise exception 'AUTH_REQUIRED'; end if;
+
+  select entry_value into v_entry_value
+  from public.user_profile_entries
+  where user_id = v_user_id
+    and entry_type = 'address'
+    and is_primary = true
+  order by created_at asc, id asc
+  limit 1;
+
+  if v_entry_value is null then
+    update public.users
+    set address = null, country = null, province = null, city = null,
+        district = null, subdistrict = null, street = null, postal_code = null
+    where id = v_user_id;
+    return found;
+  end if;
+
+  begin
+    v_payload := v_entry_value::jsonb;
+    if jsonb_typeof(v_payload) <> 'object' then
+      v_payload := jsonb_build_object('street', v_entry_value);
+    end if;
+  exception when others then
+    v_payload := jsonb_build_object('street', v_entry_value);
+  end;
+
+  v_address := nullif(concat_ws(
+    E'\\n',
+    nullif(trim(coalesce(v_payload ->> 'street', '')), ''),
+    nullif(concat_ws(', ',
+      nullif(trim(coalesce(v_payload ->> 'subdistrict', '')), ''),
+      nullif(trim(coalesce(v_payload ->> 'district', '')), '')
+    ), ''),
+    nullif(concat_ws(', ',
+      nullif(trim(coalesce(v_payload ->> 'city', '')), ''),
+      nullif(trim(coalesce(v_payload ->> 'province', '')), '')
+    ), ''),
+    nullif(concat_ws(' ',
+      nullif(trim(coalesce(v_payload ->> 'postalCode', '')), ''),
+      nullif(trim(coalesce(v_payload ->> 'country', '')), '')
+    ), '')
+  ), '');
+
+  update public.users
+  set
+    address = v_address,
+    country = nullif(trim(coalesce(v_payload ->> 'country', '')), ''),
+    province = nullif(trim(coalesce(v_payload ->> 'province', '')), ''),
+    city = nullif(trim(coalesce(v_payload ->> 'city', '')), ''),
+    district = nullif(trim(coalesce(v_payload ->> 'district', '')), ''),
+    subdistrict = nullif(trim(coalesce(v_payload ->> 'subdistrict', '')), ''),
+    street = nullif(trim(coalesce(v_payload ->> 'street', '')), ''),
+    postal_code = nullif(trim(coalesce(v_payload ->> 'postalCode', '')), '')
+  where id = v_user_id;
+
+  return found;
+end;
+$function$;
+
+revoke all on function private.sync_legacy_primary_address()
+  from public, anon, authenticated;
+grant execute on function private.sync_legacy_primary_address()
+  to authenticated;
+
+-- =====================================================
 -- ATOMIC CUSTOMER PROFILE ADDRESS OPERATIONS
 -- =====================================================
 
@@ -1248,6 +1327,7 @@ begin
     where id = v_address_id and user_id = v_user_id and entry_type = 'address';
   end if;
 
+  perform private.sync_legacy_primary_address();
   return v_address_id;
 end;
 $function$;
@@ -1276,6 +1356,7 @@ begin
   update public.user_profile_entries
   set is_primary = true, updated_at = now()
   where id = p_address_id and user_id = v_user_id and entry_type = 'address';
+  perform private.sync_legacy_primary_address();
   return true;
 end;
 $function$;
@@ -1311,6 +1392,7 @@ begin
       where id = v_next_address_id and user_id = v_user_id and entry_type = 'address';
     end if;
   end if;
+  perform private.sync_legacy_primary_address();
   return true;
 end;
 $function$;
