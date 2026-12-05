@@ -1515,3 +1515,86 @@ revoke all on function public.record_auth_security_attempt(uuid, text, text, tex
   from public, anon, authenticated;
 grant execute on function public.record_auth_security_attempt(uuid, text, text, text, integer, integer)
   to service_role;
+
+
+-- =====================================================
+-- PRIVATE PHONE-CHANGE OTP RESERVATIONS
+-- =====================================================
+
+create or replace function public.reserve_auth_phone_change(
+  p_user_id uuid,
+  p_phone_number text,
+  p_ttl_minutes integer default 65
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = pg_catalog, private
+as $function$
+declare
+  v_ttl_minutes integer := greatest(1, least(coalesce(p_ttl_minutes, 65), 120));
+begin
+  if p_user_id is null or p_phone_number is null
+    or p_phone_number !~ '^\\+?[1-9][0-9]{6,14}$'
+  then
+    raise exception 'INVALID_PHONE_RESERVATION';
+  end if;
+
+  perform pg_advisory_xact_lock(
+    hashtextextended('auth-phone-change:' || p_phone_number, 0)
+  );
+
+  delete from private.phone_change_reservations
+  where expires_at <= now();
+
+  delete from private.phone_change_reservations
+  where user_id = p_user_id;
+
+  begin
+    insert into private.phone_change_reservations (
+      user_id, phone_number, expires_at
+    )
+    values (
+      p_user_id,
+      p_phone_number,
+      now() + make_interval(mins => v_ttl_minutes)
+    );
+  exception when unique_violation then
+    return false;
+  end;
+
+  return true;
+end;
+$function$;
+
+create or replace function public.release_auth_phone_change(
+  p_user_id uuid,
+  p_phone_number text default null
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = pg_catalog, private
+as $function$
+begin
+  if p_user_id is null then raise exception 'INVALID_PHONE_RESERVATION_USER'; end if;
+
+  delete from private.phone_change_reservations
+  where user_id = p_user_id
+    and (p_phone_number is null or phone_number = p_phone_number);
+
+  return found;
+end;
+$function$;
+
+alter function public.reserve_auth_phone_change(uuid, text, integer) owner to postgres;
+alter function public.release_auth_phone_change(uuid, text) owner to postgres;
+
+revoke all on function public.reserve_auth_phone_change(uuid, text, integer)
+  from public, anon, authenticated;
+revoke all on function public.release_auth_phone_change(uuid, text)
+  from public, anon, authenticated;
+grant execute on function public.reserve_auth_phone_change(uuid, text, integer)
+  to service_role;
+grant execute on function public.release_auth_phone_change(uuid, text)
+  to service_role;
