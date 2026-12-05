@@ -1,5 +1,6 @@
 ﻿import { NextResponse } from "next/server";
 import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
+import { getTrustedUserRole } from "@/lib/supabase/user-role";
 import { USER_ROLES } from "@/lib/constants";
 
 async function handleLogout(request: Request) {
@@ -12,17 +13,10 @@ async function handleLogout(request: Request) {
     if (session.ok) {
       const { supabase, user } = session;
       // Role comes only from the protected profile table, never user_metadata.
-      const { data: dbProfile, error: profileError } = await supabase
-        .from("users")
-        .select("role")
-        .eq("id", user.id)
-        .maybeSingle();
-
-      if (profileError) {
-        console.error("[Logout] Failed to resolve trusted user role:", profileError);
-      }
-
-      const userRole = dbProfile?.role || USER_ROLES.CUSTOMER;
+      const userRole = await getTrustedUserRole(supabase, user.id).catch((error) => {
+        console.error("[Logout] Failed to resolve trusted user role:", error);
+        return null;
+      }) || USER_ROLES.CUSTOMER;
 
       if (userRole === USER_ROLES.ADMIN) {
         redirectUrl = `${origin}/panel/login`;
