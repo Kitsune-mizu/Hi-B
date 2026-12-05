@@ -22,12 +22,6 @@ type SensitiveProfileUpdateResult = {
   phone?: string;
 };
 
-type GateEvent = {
-  activity_type: string;
-  metadata: Record<string, unknown> | null;
-  created_at: string;
-};
-
 type GateState = {
   lockedUntil: string | null;
   failedAttempts: number;
@@ -373,9 +367,6 @@ export async function updateSensitiveProfileField(
     return { error: "Confirm your password again before saving this change." };
   }
 
-  const admin = getAdminClient();
-  if (!admin) return { error: "Profile service is temporarily unavailable." };
-
   const nextValue = value.trim();
 
   if (field === "email") {
@@ -461,6 +452,11 @@ export async function updateSensitiveProfileField(
 
     // Require the pending phone value. A direct confirmed phone update means
     // Auth did not enforce phone_change OTP for this project and must be rejected.
+    const admin = getAdminClient();
+    if (!admin) {
+      return { error: "Profile service is temporarily unavailable; the unverified phone change could not be rolled back." };
+    }
+
     const previousPhone = profile?.phone || auth.user.phone || "";
     const { error: rollbackError } = await admin.auth.admin.updateUserById(
       auth.user.id,
