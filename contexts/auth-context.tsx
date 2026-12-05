@@ -44,7 +44,8 @@ function mapSupabaseUser(authUser: SupabaseUser): User {
       authUser.user_metadata?.display_name ??
       authUser.user_metadata?.name ??
       null,
-    role: authUser.user_metadata?.role ?? USER_ROLES.CUSTOMER,
+    // Keep client role display conservative; authorization uses the database profile.
+    role: USER_ROLES.CUSTOMER,
     phone: authUser.user_metadata?.phone ?? null,
     address: authUser.user_metadata?.address ?? null,
     created_at: authUser.created_at ?? new Date().toISOString(),
