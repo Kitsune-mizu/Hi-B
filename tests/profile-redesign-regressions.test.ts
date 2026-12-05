@@ -135,7 +135,7 @@ test("primary address synchronization keeps contact phone separate and checkout 
   const checkout = await source("../components/checkout/checkout-form.tsx");
 
   assert.match(action, /\.from\("users"\)\s*\.update\(/);
-  assert.match(action, /postal_code:\s*primary\?\.postalCode/);
+  assert.match(action, /postal_code:\s*null/);
   assert.doesNotMatch(action, /recipientPhone\s*\?\s*\{\s*phone:/);
   assert.doesNotMatch(action, /syncPrimaryAddress/);
   assert.match(action, /rpc\(\s*"save_profile_address"/);
@@ -309,4 +309,16 @@ test("checkout cancel and email-change UI avoid browser-history assumptions and 
   assert.match(productEditor, /router\.push\("\/admin\/products"\)/);
   assert.doesNotMatch(profileAction, /email_confirm:\s*true/);
   assert.match(profileEditor, /confirmation link was sent/i);
+});
+
+
+test("phone changes remain disabled unless SMS confirmation is explicitly enabled", async () => {
+  const action = await source("../app/actions/profile-settings.ts");
+  const editor = await source("../components/account/sensitive-field-editor.tsx");
+
+  assert.match(action, /HIBI_PHONE_CHANGE_ENABLED !== "true"/);
+  assert.match(action, /pendingPhone === normalizedPhone/);
+  assert.match(action, /type: "phone_change"/);
+  assert.match(editor, /SMS Verification Code/);
+  assert.match(editor, /verifySensitivePhoneChange/);
 });
