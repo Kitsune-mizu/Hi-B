@@ -35,7 +35,15 @@ const nextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "**",
+        hostname: "dxuwadqgnajqddmwmoaz.supabase.co",
+      },
+      {
+        protocol: "https",
+        hostname: "image.made-in-china.com",
+      },
+      {
+        protocol: "https",
+        hostname: "encrypted-tbn0.gstatic.com",
       },
     ],
   },
