@@ -906,6 +906,17 @@ export type Database = {
         Args: { p_order_id: string; p_reason: string }
         Returns: boolean
       }
+      record_auth_security_attempt: {
+        Args: {
+          p_email: string
+          p_lockout_minutes: number
+          p_max_attempts: number
+          p_outcome: string
+          p_scope: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
