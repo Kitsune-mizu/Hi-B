@@ -290,6 +290,7 @@ test("canonical baseline user_profile_entries schema and RLS match requirements"
   assert.match(schema, /is_primary\s+boolean\s+not\s+null\s+default\s+false/i);
   assert.match(schema, /idx_user_profile_entries_user_id/i);
   assert.match(schema, /user_profile_entries_user_type_primary_idx/i);
+  assert.match(schema, /user_profile_entries_one_primary_address/i);
 
   assert.match(rls, /alter table public\.user_profile_entries\s+enable row level security/i);
   assert.match(rls, /grant select,\s*insert,\s*update,\s*delete on public\.user_profile_entries to authenticated/i);
@@ -394,4 +395,21 @@ test("canonical baseline review_authors is an invoker view over a restricted pub
   assert.match(types, /(?:"review_authors"|\breview_authors)\s*:/);
   assert.ok(productPage.includes('.from("review_authors")'));
   assert.doesNotMatch(productPage, /users:user_id\s*\(\s*id\s*,\s*name\s*\)/);
+});
+
+test("atomic profile address and security RPCs exist in the rebuild baseline", async () => {
+  const schema = await source("script/database/01_schema_indexes.sql");
+  const functions = await source("script/database/02_functions_triggers.sql");
+  const types = await source("lib/database-types.ts");
+
+  assert.match(schema, /create unique index if not exists user_profile_entries_one_primary_address/i);
+  assert.match(functions, /create or replace function public\.save_profile_address/i);
+  assert.match(functions, /create or replace function public\.set_primary_profile_address/i);
+  assert.match(functions, /create or replace function public\.delete_profile_address/i);
+  assert.match(functions, /create or replace function public\.record_auth_security_attempt/i);
+  assert.match(functions, /grant execute on function public\.record_auth_security_attempt/i);
+  assert.match(types, /save_profile_address:/);
+  assert.match(types, /set_primary_profile_address:/);
+  assert.match(types, /delete_profile_address:/);
+  assert.match(types, /record_auth_security_attempt:/);
 });
