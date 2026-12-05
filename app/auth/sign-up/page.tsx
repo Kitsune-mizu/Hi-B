@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { signUpUser } from "@/app/actions/auth-actions";
@@ -19,6 +19,17 @@ export default function SignUpPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [loginHref, setLoginHref] = useState("/auth/login");
+
+  useEffect(() => {
+    const requestedReturnTo = new URLSearchParams(window.location.search).get("redirectTo");
+    const safeReturnTo = getSafeRedirectPath(requestedReturnTo, "/");
+    setLoginHref(
+      safeReturnTo === "/"
+        ? "/auth/login"
+        : `/auth/login?redirect=${encodeURIComponent(safeReturnTo)}`,
+    );
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,8 +39,8 @@ export default function SignUpPage() {
       return;
     }
 
-    if (password.length < 6) {
-      toast.error("Password must be at least 6 characters");
+    if (password.length < 8) {
+      toast.error("Password must be at least 8 characters");
       return;
     }
 
@@ -150,7 +161,7 @@ export default function SignUpPage() {
               Password
             </Label>
             <span className="font-mono text-[10px] text-neutral-400">
-              Min. 6 chars
+              Min. 8 chars
             </span>
           </div>
           <Input
@@ -205,9 +216,7 @@ export default function SignUpPage() {
         <p className="text-sm text-neutral-500">
           Already have an account?{" "}
           <Link
-            href={
-              returnToForLogin()
-            }
+            href={loginHref}
             className="text-[#E10600] font-medium hover:underline"
           >
             Sign in
