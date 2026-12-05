@@ -21,6 +21,17 @@ function verifyStripeSignature(
 
   if (!timestamp || signatures.length === 0) return false;
 
+  const timestampSeconds = Number(timestamp);
+  const currentTimestampSeconds = Math.floor(Date.now() / 1000);
+  const signatureToleranceSeconds = 300;
+
+  if (
+    !Number.isSafeInteger(timestampSeconds) ||
+    Math.abs(currentTimestampSeconds - timestampSeconds) > signatureToleranceSeconds
+  ) {
+    return false;
+  }
+
   const signedPayload = `${timestamp}.${payload}`;
   const expectedSig = createHmac("sha256", webhookSecret)
     .update(signedPayload, "utf8")
