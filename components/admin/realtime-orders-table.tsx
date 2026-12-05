@@ -86,13 +86,13 @@ const statusJapanese: Record<OrderStatus, string> = {
 };
 
 function getOrderStatusColor(status: unknown): string {
-  return typeof status === "string" && status in statusColors
+  return typeof status === "string" && Object.prototype.hasOwnProperty.call(statusColors, status)
     ? statusColors[status as OrderStatus]
     : "";
 }
 
 function getOrderStatusJapanese(status: unknown): string {
-  return typeof status === "string" && status in statusJapanese
+  return typeof status === "string" && Object.prototype.hasOwnProperty.call(statusJapanese, status)
     ? statusJapanese[status as OrderStatus]
     : "";
 }
