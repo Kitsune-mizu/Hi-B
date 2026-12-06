@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { audiowide } from "@/lib/fonts";
@@ -69,7 +69,7 @@ export function DashboardStats() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.42, delay: idx * 0.045, ease: EASE_OUT_EXPO }}
           >
-            <Card className="group relative border-slate-200/90 rounded-none bg-white/95 shadow-2xs overflow-hidden transition-all duration-300 hover:border-slate-400 hover:shadow-md h-full">
+            <Card className="group relative border-slate-200/90 rounded-[8px] bg-white/95 shadow-2xs overflow-hidden transition-all duration-300 hover:border-slate-400 hover:shadow-md h-full">
               <span className="absolute top-0 left-0 h-[2.5px] w-10 bg-red-600 transition-all duration-300 group-hover:w-16" />
               <span className="absolute bottom-1.5 right-2 font-mono text-[10px] font-bold text-slate-300 group-hover:text-red-600/70 transition-colors select-none">+</span>
               <span aria-hidden="true" className="pointer-events-none select-none absolute -bottom-3 right-3 text-7xl font-black text-slate-100/90 group-hover:text-slate-200/70 transition-colors leading-none">
@@ -90,8 +90,8 @@ export function DashboardStats() {
               <CardContent className="pt-4 pb-5 px-5 relative z-10">
                 {isLoading ? (
                   <>
-                    <Skeleton className="h-8 w-20 mb-2 rounded-none" />
-                    <Skeleton className="h-3 w-28 rounded-none" />
+                    <Skeleton className="h-8 w-20 mb-2 rounded-[8px]" />
+                    <Skeleton className="h-3 w-28 rounded-[8px]" />
                   </>
                 ) : (
                   <>

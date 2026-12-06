@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -54,7 +54,7 @@ export function RecentOrders() {
   };
 
   return (
-    <Card className="relative shadow-2xs border-slate-200/90 rounded-none bg-white/95 overflow-hidden">
+    <Card className="relative shadow-2xs border-slate-200/90 rounded-[8px] bg-white/95 overflow-hidden">
       {/* Top Red Tactical Notch */}
       <span className="absolute top-0 left-0 h-[3px] w-16 bg-red-600" />
 
@@ -91,15 +91,15 @@ export function RecentOrders() {
             Array.from({ length: 5 }).map((_, i) => (
               <div key={i} className="flex items-center justify-between p-4.5">
                 <div className="space-y-2">
-                  <Skeleton className="h-4 w-28 rounded-none" />
-                  <Skeleton className="h-3 w-20 rounded-none" />
+                  <Skeleton className="h-4 w-28 rounded-[8px]" />
+                  <Skeleton className="h-3 w-20 rounded-[8px]" />
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="space-y-1.5 flex flex-col items-end">
-                    <Skeleton className="h-4 w-16 rounded-none" />
-                    <Skeleton className="h-4 w-14 rounded-none" />
+                    <Skeleton className="h-4 w-16 rounded-[8px]" />
+                    <Skeleton className="h-4 w-14 rounded-[8px]" />
                   </div>
-                  <Skeleton className="h-4 w-4 rounded-none" />
+                  <Skeleton className="h-4 w-4 rounded-[8px]" />
                 </div>
               </div>
             ))
@@ -134,7 +134,7 @@ export function RecentOrders() {
                     </p>
                     <Badge
                       variant="outline"
-                      className={`text-[9px] font-mono font-black uppercase tracking-wider border rounded-none px-2 py-0.5 shadow-none select-none ${
+                      className={`text-[9px] font-mono font-black uppercase tracking-wider border rounded-[8px] px-2 py-0.5 shadow-none select-none ${
                         statusColors[order.status] || "bg-slate-100"
                       }`}
                     >

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { audiowide } from "@/lib/fonts";
@@ -42,7 +42,7 @@ export function LowStockAlerts() {
   }
 
   return (
-    <Card className="relative border-amber-300/80 bg-white/95 shadow-2xs rounded-none overflow-hidden transition-all duration-300 hover:shadow-md">
+    <Card className="relative border-amber-300/80 bg-white/95 shadow-2xs rounded-[8px] overflow-hidden transition-all duration-300 hover:shadow-md">
       {/* Top Warning Hazard Accent Bar */}
       <span className="absolute top-0 left-0 h-[3px] w-20 bg-amber-500" />
       <span className="absolute top-0 left-20 h-[3px] w-6 bg-red-600" />
@@ -83,8 +83,8 @@ export function LowStockAlerts() {
           {isLoading ? (
             Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="flex items-center justify-between py-1">
-                <Skeleton className="h-4 w-32 bg-amber-100/50 rounded-none" />
-                <Skeleton className="h-4 w-16 bg-amber-100/50 rounded-none" />
+                <Skeleton className="h-4 w-32 bg-amber-100/50 rounded-[8px]" />
+                <Skeleton className="h-4 w-16 bg-amber-100/50 rounded-[8px]" />
               </div>
             ))
           ) : products.length === 0 ? (
@@ -101,7 +101,7 @@ export function LowStockAlerts() {
             products.map((product, idx) => (
               <div
                 key={product.id}
-                className="flex items-center justify-between p-3 rounded-lg bg-slate-50/70 border border-slate-200/80 border-l-2 border-l-amber-500 transition-all hover:bg-amber-50/30 hover:border-amber-300"
+                className="flex items-center justify-between p-3 rounded-[8px] bg-slate-50/70 border border-slate-200/80 border-l-2 border-l-amber-500 transition-all hover:bg-amber-50/30 hover:border-amber-300"
               >
                 <div className="flex items-center gap-3 min-w-0 pr-4">
                   <span className="font-mono text-[10px] font-bold text-slate-400">
