@@ -1,0 +1,157 @@
+import { NextResponse } from "next/server";
+import { requireUserApiSession } from "@/lib/supabase/auth-session";
+import { resetUserDefaultPaymentMethod } from "@/lib/helpers/payment-method-helpers";
+
+export async function GET() {
+  try {
+    const auth = await requireUserApiSession();
+    if (!auth.ok) {
+      return auth.response;
+    }
+
+    const { supabase, user } = auth;
+
+    const { data, error } = await supabase
+      .from("saved_payment_methods")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("is_default", {
+        ascending: false,
+      })
+      .order("created_at", {
+        ascending: false,
+      });
+
+    if (error) {
+      console.error("GET PAYMENT METHODS ERROR:", error);
+
+      return NextResponse.json(
+        { error: "Failed to fetch payment methods" },
+        { status: 400 },
+      );
+    }
+
+    const normalizedPayments = (data || []).map((payment) => ({
+      ...payment,
+      masked_number: payment.card_number || "****-****-****-0000",
+      display_name:
+        payment.card_type && payment.card_number
+          ? `${payment.card_type.toUpperCase()} ${payment.card_number}`
+          : payment.method_type || "Payment Method",
+    }));
+
+    return NextResponse.json(normalizedPayments);
+  } catch (error) {
+    console.error("FETCH PAYMENT METHODS ERROR:", error);
+
+    return NextResponse.json(
+      { error: "Failed to fetch payment methods" },
+      { status: 500 },
+    );
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const auth = await requireUserApiSession();
+    if (!auth.ok) {
+      return auth.response;
+    }
+
+    const { supabase, user } = auth;
+    const body = await request.json();
+
+    const {
+      method_type,
+      card_number,
+      card_holder,
+      card_brand,
+      expiry_date,
+      is_default,
+    } = body;
+
+    if (!method_type || !card_number || !card_holder) {
+      return NextResponse.json(
+        {
+          error:
+            "method_type, card_number, and card_holder are required",
+        },
+        { status: 400 },
+      );
+    }
+
+    const cleanCardNumber = String(card_number)
+      .replace(/\s/g, "")
+      .replace(/-/g, "");
+
+    const last4 = cleanCardNumber.slice(-4);
+
+    const maskedCardNumber =
+      last4.length === 4
+        ? `****-****-****-${last4}`
+        : "****-****-****-0000";
+
+    let expiryMonth: number | null = null;
+    let expiryYear: number | null = null;
+
+    if (
+      expiry_date &&
+      typeof expiry_date === "string" &&
+      expiry_date.includes("/")
+    ) {
+      const [month, year] = expiry_date.split("/");
+      expiryMonth = Number(month);
+      expiryYear =
+        year.length === 2 ? Number(`20${year}`) : Number(year);
+    }
+
+    if (is_default === true) {
+      const resetResponse = await resetUserDefaultPaymentMethod(
+        supabase,
+        user.id,
+      );
+
+      if (resetResponse) {
+        return resetResponse;
+      }
+    }
+
+    const payload = {
+      user_id: user.id,
+      method_type: method_type?.trim?.() || "card",
+      card_number: maskedCardNumber,
+      card_holder_name: card_holder?.trim?.() || null,
+      card_type: card_brand?.trim?.() || null,
+      expiry_month: expiryMonth,
+      expiry_year: expiryYear,
+      is_default: Boolean(is_default),
+      is_active: true,
+    };
+
+    const { data, error } = await supabase
+      .from("saved_payment_methods")
+      .insert([payload])
+      .select()
+      .single();
+
+    if (error) {
+      console.error("SUPABASE PAYMENT INSERT ERROR:", error);
+
+      return NextResponse.json(
+        { error: "Failed to save payment method" },
+        { status: 400 },
+      );
+    }
+
+    return NextResponse.json(data, {
+      status: 201,
+    });
+  } catch (error) {
+    console.error("CREATE PAYMENT METHOD ERROR:", error);
+
+    return NextResponse.json(
+      { error: "Failed to create payment method" },
+      { status: 500 },
+    );
+  }
+}

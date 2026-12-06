@@ -1,0 +1,196 @@
+"use server";
+
+import { createAdminClient } from "@/lib/supabase/server";
+import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
+import { revalidatePath } from "next/cache";
+import { generateOrderId } from "@/lib/order-id";
+import { notifyAdminsNewOrder } from "@/lib/helpers/notification-helpers";
+import { createOrderPayloadSchema, validateWithSchema } from "@/lib/validations";
+import type { Json } from "@/lib/database-types";
+import {
+  isValidShippingMethod,
+  isValidCarrier,
+  isValidCarrierForMethod,
+  type ShippingMethod,
+  type Carrier,
+} from "@/lib/constants/shipping";
+
+interface CreateOrderParams {
+  paymentMethod: "card" | "cod";
+  shippingMethod: ShippingMethod;
+  carrier: Carrier;
+  shippingAddress: string;
+  idempotencyKey: string;
+  notes?: string;
+}
+
+interface CreatedOrderItem {
+  name: string;
+  quantity: number;
+  price: number;
+}
+
+interface CreatedOrder {
+  id: string;
+  orderNumber: string;
+  totalPrice: number;
+  items: CreatedOrderItem[];
+  created: boolean;
+}
+
+function isJsonObject(
+  value: Json | null,
+): value is { [key: string]: Json | undefined } {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseCreatedOrder(value: Json | null): CreatedOrder | null {
+  if (!isJsonObject(value)) return null;
+
+  const {
+    order_id: id,
+    order_number: orderNumber,
+    total_price: totalPrice,
+    items,
+    created,
+  } = value;
+  if (
+    typeof id !== "string" ||
+    typeof orderNumber !== "string" ||
+    typeof totalPrice !== "number" ||
+    !Array.isArray(items) ||
+    typeof created !== "boolean"
+  ) {
+    return null;
+  }
+
+  const parsedItems: CreatedOrderItem[] = [];
+  for (const item of items) {
+    if (!isJsonObject(item)) return null;
+    const { product_name: name, quantity, unit_price: price } = item;
+    if (
+      typeof name !== "string" ||
+      typeof quantity !== "number" ||
+      typeof price !== "number"
+    ) {
+      return null;
+    }
+    parsedItems.push({ name, quantity, price });
+  }
+
+  return { id, orderNumber, totalPrice, items: parsedItems, created };
+}
+
+export async function createOrderAction(params: CreateOrderParams) {
+  const auth = await getAuthenticatedUserSession();
+  if (!auth.ok) {
+    return {
+      error:
+        auth.reason === "unverified"
+          ? "Please verify your email address before placing an order."
+          : "Not authenticated",
+    };
+  }
+
+  const { supabase, user } = auth;
+
+  const validated = validateWithSchema(createOrderPayloadSchema, params);
+  if (!validated.success) {
+    return { error: validated.error };
+  }
+
+  if (!isValidShippingMethod(params.shippingMethod)) {
+    return { error: `Invalid shipping method: ${params.shippingMethod}` };
+  }
+
+  if (!isValidCarrier(params.carrier)) {
+    return { error: `Invalid carrier: ${params.carrier}` };
+  }
+
+  if (!isValidCarrierForMethod(params.carrier, params.shippingMethod)) {
+    return {
+      error: `Carrier ${params.carrier} is not available for ${params.shippingMethod} shipping`,
+    };
+  }
+
+  const orderNumber = generateOrderId();
+  const { data, error: orderError } = await supabase.rpc(
+    "create_order_from_cart",
+    {
+      p_order_number: orderNumber,
+      p_payment_method: params.paymentMethod,
+      p_shipping_method: params.shippingMethod,
+      p_carrier: params.carrier,
+      p_shipping_address: params.shippingAddress,
+      p_notes: params.notes || null,
+      p_idempotency_key: params.idempotencyKey,
+    },
+  );
+
+  if (orderError) {
+    console.error("Create order transaction failed:", orderError.message);
+    return { error: orderError.message || "Failed to create order" };
+  }
+
+  const order = parseCreatedOrder(data);
+  if (!order) {
+    console.error("Create order transaction returned an invalid result");
+    return {
+      error:
+        "The order may have been placed. Check your order history before trying again.",
+    };
+  }
+
+  if (!order.created) {
+    revalidatePath("/", "layout");
+    return {
+      success: true,
+      orderId: order.id,
+    };
+  }
+
+  const { data: customerProfile, error: profileError } = await supabase
+    .from("users")
+    .select("name, email")
+    .eq("id", user.id)
+    .single();
+
+  if (profileError) {
+    console.error("Failed to load order customer profile:", profileError.message);
+  }
+
+  try {
+    await notifyAdminsNewOrder(
+      order.id,
+      customerProfile?.name || "Customer",
+      order.totalPrice,
+    );
+  } catch (error) {
+    console.error("Failed to notify admins:", error);
+  }
+
+  try {
+    const adminSupabase = createAdminClient();
+    const { error: notificationError } = await adminSupabase
+      .from("notifications")
+      .insert({
+        user_id: user.id,
+        message: `Your order #${order.orderNumber} has been placed successfully!`,
+        link: `/account/orders/${order.id}`,
+        type: "order",
+      });
+
+    if (notificationError) {
+      console.error("Failed to create order notification:", notificationError.message);
+    }
+  } catch (error) {
+    console.error("Failed to create order notification:", error);
+  }
+
+  revalidatePath("/", "layout");
+
+  return {
+    success: true,
+    orderId: order.id,
+  };
+}

@@ -1,0 +1,80 @@
+"use server";
+
+import { headers } from "next/headers";
+
+/**
+ * Rate limiting helper untuk mencegah abuse
+ */
+
+const RATE_LIMITS = {
+  login: { requests: 5, window: 15 * 60 * 1000 }, // 5 attempts per 15 minutes
+  checkout: { requests: 3, window: 60 * 60 * 1000 }, // 3 checkouts per hour
+  api: { requests: 100, window: 60 * 1000 }, // 100 requests per minute
+  auth: { requests: 10, window: 60 * 60 * 1000 }, // 10 auth attempts per hour
+};
+
+interface RateLimitStore {
+  [key: string]: {
+    count: number;
+    resetAt: number;
+  };
+}
+
+// In-memory store (untuk production, gunakan Redis)
+const rateLimitStore: RateLimitStore = {};
+
+/**
+ * Get client IP address
+ */
+async function getClientIp(): Promise<string> {
+  const headersList = await headers();
+  return (
+    headersList.get("x-forwarded-for")?.split(",")[0] ||
+    headersList.get("x-real-ip") ||
+    "unknown"
+  );
+}
+
+/**
+ * Check rate limit untuk action
+ */
+export async function checkRateLimit(
+  action: keyof typeof RATE_LIMITS,
+): Promise<{ allowed: boolean; remaining: number; resetAt?: number }> {
+  try {
+    const ip = await getClientIp();
+    const key = `${action}:${ip}`;
+    const limit = RATE_LIMITS[action];
+    const now = Date.now();
+
+    // Initialize or reset rate limit
+    if (!rateLimitStore[key] || rateLimitStore[key].resetAt < now) {
+      rateLimitStore[key] = {
+        count: 0,
+        resetAt: now + limit.window,
+      };
+    }
+
+    // Check if limit exceeded
+    if (rateLimitStore[key].count >= limit.requests) {
+      return {
+        allowed: false,
+        remaining: 0,
+        resetAt: rateLimitStore[key].resetAt,
+      };
+    }
+
+    // Increment counter
+    rateLimitStore[key].count++;
+
+    return {
+      allowed: true,
+      remaining: limit.requests - rateLimitStore[key].count,
+      resetAt: rateLimitStore[key].resetAt,
+    };
+  } catch (error) {
+    console.error("[v0] Rate limit check error:", error);
+    // Allow request if rate limit check fails
+    return { allowed: true, remaining: -1 };
+  }
+}

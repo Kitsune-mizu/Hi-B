@@ -1,0 +1,80 @@
+# Hibi - Database SQL Scripts
+
+`supabase/migrations/` adalah **sumber riwayat schema untuk deployment**. Migration bertimestamp yang sudah diterapkan ke Production tidak boleh dihapus, digabung, diganti nama, atau diedit.
+
+Folder ini berisi SQL pendukung untuk bootstrap manual dan operasi khusus. File baseline harus ditinjau dan diselaraskan setiap kali migration mengubah schema, fungsi, policy, atau publication. Jalankan pengujian parity sebelum menganggap baseline manual identik dengan migration terbaru.
+
+## 1. Baseline manual - urutan wajib
+
+Gunakan urutan berikut hanya untuk membangun database baru secara manual. Jangan jalankan ulang seluruh baseline pada Production yang sudah berjalan.
+
+| Urutan | File | Tanggung jawab |
+|---:|---|---|
+| 1 | `01_schema_indexes.sql` | Extensions/schema pendukung, tabel aktif, constraints, generated columns, dan indeks. |
+| 2 | `02_functions_triggers.sql` | Fungsi helper, validasi, provisioning, timestamps, trigger, serta view `saved_payment_methods`. |
+| 3 | `03_rls_grants.sql` | Default-deny, RLS, grants, policy, schema usage, PostgREST cache, dan publication Realtime untuk `orders` serta `notifications`. |
+| 4 | `04_atomic_checkout.sql` | RPC checkout atomik, idempotensi, serialisasi keranjang, pembatalan pesanan, dan pemulihan stok. |
+
+Konfigurasi publication Realtime digabung ke `03_rls_grants.sql`; checkout atomik menjadi langkah keempat.
+
+## 2. Tabel aktif yang menjadi target baseline
+
+- `users`
+- `products`
+- `orders`
+- `order_items`
+- `cart`
+- `wishlist`
+- `user_profile_entries`
+- `reviews`
+- `payment_methods`
+- `notifications`
+- `notification_settings`
+- `login_history`
+- `password_history`
+- `auth_logs`
+- `admin_audit_log`
+
+View `saved_payment_methods` bukan tabel terpisah; view itu memediasi akses ke `payment_methods`.
+
+Schema privat juga memiliki `private.phone_change_reservations` untuk mengunci satu target nomor selama proses OTP. Objek ini bukan tabel API publik; operasi reservasi hanya tersedia bagi `service_role`.
+
+Tabel berikut sudah dikeluarkan dari schema aktif oleh migration `20261128002422_remove_unused_database_tables.sql` dan tidak boleh dibuat kembali di baseline: `categories`, `coupons`, `coupon_usage`, `shipping_methods`, `user_sessions`, `verification_logs`, dan `audit_logs`.
+
+## 3. File opsional - jangan dijalankan sebagai bootstrap wajib
+
+| File | Fungsi / batasan |
+|---|---|
+| `optional/provision_admin.sql` | Operasi provisioning admin secara manual. Jalankan hanya setelah membuat akun Auth dan meninjau nilai email/nama. Memerlukan hak operator tepercaya. |
+| `optional/seed_development.sql` | Akun/fixture pengujian untuk lokal, staging, atau QA. Jangan jalankan di Production. |
+| `optional/cleanup_unverified_functions.sql` | Mendefinisikan helper cleanup akun belum terverifikasi; tidak memasang scheduler. Tidak diperlukan untuk fitur aplikasi normal. |
+| `optional/enable_unverified_cleanup_cron.sql` | Mengaktifkan pg_cron untuk penghapusan akun belum terverifikasi setiap lima menit. Destruktif; jangan aktifkan tanpa persetujuan retention policy. Jalankan helper cleanup terlebih dahulu. |
+
+## 4. File maintenance - sangat destruktif
+
+| File | Fungsi / batasan |
+|---|---|
+| `maintenance/00_reset_pg_cron.sql` | Menghapus job cron khusus Hibi dan helper terkait. Bukan bagian bootstrap. |
+| `maintenance/01_reset_public_and_auth.sql` | Menghapus seluruh objek schema `public` dan seluruh user Auth. Hanya untuk lingkungan lokal/disposable setelah backup; jangan jalankan di Production. |
+
+Jangan menghapus file maintenance hanya karena tidak dipanggil aplikasi. Keduanya merupakan alat operator manual, bukan runtime feature.
+
+## 5. Pemeriksaan dan sinkronisasi
+
+Dari root project:
+
+```powershell
+npx supabase migration list --remote
+npx supabase db push --dry-run --remote
+npm test
+npm run lint
+npm run build
+```
+
+Jika Docker Desktop tersedia, pemeriksaan schema parity tambahan dapat dilakukan dengan:
+
+```powershell
+npx supabase db diff --from migrations --to remote --schema public,private,private_admin
+```
+
+Perintah diff hanya membandingkan schema dan tidak menerapkan hasilnya. Tinjau output jika ada perbedaan. Jangan memakai `supabase migration squash` pada riwayat Production yang sudah diterapkan sebagai cara mengurangi jumlah file.

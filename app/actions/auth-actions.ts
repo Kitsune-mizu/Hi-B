@@ -1,0 +1,638 @@
+"use server";
+
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/server";
+import { USER_ROLES } from "@/lib/constants";
+import { createLoggedSupabaseClient } from "@/lib/supabase/logger";
+import { logAuthActivity } from "@/app/actions/auth-validation";
+import { cookies } from "next/headers";
+import { verifyRecoveryCookieValue } from "@/lib/recovery-cookie";
+import { getSafeRedirectPath } from "@/lib/helpers/auth-redirect";
+
+const RECOVERY_COOKIE = "hibi_password_recovery";
+const RECOVERY_RETURN_TO_COOKIE = "hibi_password_recovery_return_to";
+
+export type AuthResult = {
+  success: boolean;
+  error?: string;
+  redirectTo?: string;
+  details?: Record<string, unknown>;
+};
+
+export type PasswordChangeResult = {
+  success: boolean;
+  error?: string;
+  returnTo?: string;
+};
+
+function logAuthError(context: string, error: unknown, additionalData?: Record<string, unknown>) {
+  const errObj = error as { message?: string; code?: string } | null;
+  if (errObj?.message === "Auth session missing!") {
+    return;
+  }
+
+  console.error(`[AuthError][${context}]`, {
+    message: errObj?.message,
+    code: errObj?.code,
+    additionalData,
+  });
+}
+
+async function getVerifiedRecoveryUser() {
+  const cookieStore = await cookies();
+  const recoveryCookie = cookieStore.get(RECOVERY_COOKIE)?.value;
+
+  if (!recoveryCookie) {
+    return { valid: false as const, cookieStore };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  if (error || !user || !verifyRecoveryCookieValue(recoveryCookie, user.id)) {
+    cookieStore.delete(RECOVERY_COOKIE);
+    return { valid: false as const, cookieStore };
+  }
+
+  return { valid: true as const, user, supabase, cookieStore };
+}
+
+export async function signInUser(
+  email: string,
+  password: string,
+  context: "customer" | "admin",
+): Promise<AuthResult> {
+  try {
+    if (!email || !password) {
+      return {
+        success: false,
+        error: "Email and password are required",
+        details: { missingFields: { email: !email, password: !password } },
+      };
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const supabase = await createClient();
+
+    if (!supabase) {
+      logAuthError("signInUser", new Error("Supabase client not initialized"), { context });
+      return {
+        success: false,
+        error: "Authentication service unavailable. Please try again later.",
+      };
+    }
+
+    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+      email: normalizedEmail,
+      password,
+    });
+
+    if (authError) {
+      logAuthError("signInUser", authError, {
+        email: normalizedEmail,
+        context,
+        errorType: "auth_error",
+      });
+
+      if (authError.message?.includes("Invalid login credentials")) {
+        return {
+          success: false,
+          error: "Invalid email or password",
+          details: { errorType: "invalid_credentials" },
+        };
+      }
+
+      if (authError.message?.includes("Email not confirmed")) {
+        return {
+          success: false,
+          error: "Please verify your email first",
+          details: { errorType: "email_not_confirmed" },
+        };
+      }
+
+      return {
+        success: false,
+        error: "Authentication failed",
+        details: { errorType: "auth_failed" },
+      };
+    }
+
+    if (!authData.user) {
+      logAuthError("signInUser", new Error("No user data returned"), { context });
+      return {
+        success: false,
+        error: "Authentication failed - no user data",
+        details: { errorType: "no_user_data" },
+      };
+    }
+
+    const adminSupabase = createAdminClient();
+    if (!adminSupabase) {
+      logAuthError("signInUser", new Error("Admin client not initialized"), { context });
+      await supabase.auth.signOut();
+      return {
+        success: false,
+        error: "Service configuration error",
+        details: { errorType: "admin_client_error" },
+      };
+    }
+
+    const freshUser = authData.user;
+
+    const isEmailVerified =
+      freshUser.email_confirmed_at !== null && freshUser.email_confirmed_at !== undefined;
+
+    if (!isEmailVerified) {
+      logAuthError("signInUser", new Error("Email not verified"), {
+        email: freshUser.email,
+        email_confirmed_at: freshUser.email_confirmed_at,
+        userId: freshUser.id,
+        context,
+      });
+
+      await supabase.auth.signOut();
+
+      return {
+        success: false,
+        error: "Please verify your email address to continue. Check your inbox for the verification link.",
+        redirectTo: `/auth/verify-email?email=${encodeURIComponent(freshUser.email || "")}`,
+        details: { errorType: "email_not_verified", email: freshUser.email },
+      };
+    }
+
+    try {
+      const { data: userProfile, error: profileError } = await adminSupabase
+        .from("users")
+        .select("role")
+        .eq("id", authData.user.id)
+        .single();
+
+      if (profileError) {
+        logAuthError("signInUser", profileError, {
+          userId: authData.user.id,
+          context,
+          errorType: "profile_query_error",
+        });
+
+        await supabase.auth.signOut();
+
+        if (profileError.code === "PGRST116") {
+          return {
+            success: false,
+            error: "User profile not found. Please sign up first.",
+            details: { errorType: "profile_not_found" },
+          };
+        }
+
+        return {
+          success: false,
+          error: "Failed to verify user profile",
+          details: { errorType: "profile_verification_failed" },
+        };
+      }
+
+      if (!userProfile) {
+        logAuthError("signInUser", new Error("User profile is null"), {
+          userId: authData.user.id,
+          context,
+        });
+        await supabase.auth.signOut();
+        return {
+          success: false,
+          error: "User profile not found",
+          details: { errorType: "profile_null" },
+        };
+      }
+
+      adminSupabase
+        .from("login_history")
+        .insert({
+          user_id: authData.user.id,
+        })
+        .then(({ error: historyError }) => {
+          if (historyError) {
+            console.error("[LOGIN_HISTORY_ERROR]", historyError);
+          }
+        });
+
+      if (context === "customer") {
+        if (userProfile.role === USER_ROLES.ADMIN) {
+          logAuthError("signInUser", new Error("Admin accessing customer login"), {
+            email: authData.user.email,
+            role: userProfile.role,
+          });
+          await supabase.auth.signOut();
+          return {
+            success: false,
+            error: "Admin accounts must use the admin panel.",
+            redirectTo: "/panel/login",
+            details: { errorType: "admin_customer_login" },
+          };
+        }
+
+        return {
+          success: true,
+          redirectTo: "/",
+          details: { user: { role: userProfile.role, email: authData.user.email } },
+        };
+      }
+
+      if (userProfile.role !== USER_ROLES.ADMIN) {
+        logAuthError("signInUser", new Error("Non-admin accessing admin panel"), {
+          email: authData.user.email,
+          role: userProfile.role,
+          context,
+        });
+        await supabase.auth.signOut();
+        return {
+          success: false,
+          error: "Only admin accounts may access the admin panel.",
+          redirectTo: "/auth/login",
+          details: { errorType: "non_admin_access", userRole: userProfile.role },
+        };
+      }
+
+      return {
+        success: true,
+        redirectTo: "/admin/dashboard",
+        details: { user: { role: userProfile.role, email: authData.user.email } },
+      };
+    } catch (dbError) {
+      logAuthError("signInUser", dbError, {
+        userId: authData.user.id,
+        context,
+        errorType: "database_query_exception",
+      });
+      await supabase.auth.signOut();
+      return {
+        success: false,
+        error: "Database error during profile verification",
+        details: { errorType: "database_exception" },
+      };
+    }
+  } catch (error) {
+    logAuthError("signInUser", error, { context, errorType: "unexpected_error" });
+    return {
+      success: false,
+      error: "An unexpected error occurred during login",
+      details: { errorType: "unexpected_exception" },
+    };
+  }
+}
+
+export async function checkVerificationStatus(email: string): Promise<{
+  verified: boolean;
+  error?: string;
+}> {
+  try {
+    if (!email) return { verified: false, error: "Email is required" };
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const adminSupabase = createLoggedSupabaseClient(
+      createAdminClient(),
+      "checkVerificationStatus",
+    );
+    if (!adminSupabase) return { verified: false, error: "Database configuration error" };
+
+    const { data: users, error: usersError } = await adminSupabase.auth.admin.listUsers();
+    if (usersError) return { verified: false, error: "Failed to check verification status" };
+
+    const user = users.users.find((u: { id: string; email?: string; email_confirmed_at?: string | null }) => u.email?.toLowerCase() === normalizedEmail);
+    if (!user) {
+      return { verified: false, error: "Verification pending" };
+    }
+
+    const isVerified = !!user.email_confirmed_at;
+
+    if (isVerified) {
+      await logAuthActivity(normalizedEmail, "verification_success", {
+        userId: user.id,
+        verifiedAt: user.email_confirmed_at,
+      });
+    }
+
+    return { verified: isVerified };
+  } catch (error) {
+    console.error("[CHECK_VERIFICATION] Error:", error);
+    return { verified: false, error: "Verification check failed" };
+  }
+}
+
+export async function signUpUser(
+  email: string,
+  password: string,
+  name: string,
+  requestedReturnTo?: string | null,
+): Promise<AuthResult> {
+  try {
+    const normalizedEmail = email?.toLowerCase().trim() || "";
+    const safeReturnTo = getSafeRedirectPath(requestedReturnTo, "/");
+    const trimmedName = name?.trim() || "";
+
+    if (!normalizedEmail || !password || !trimmedName) {
+      return {
+        success: false,
+        error: "Email, password, and name are required",
+      };
+    }
+
+    if (password.length < 8) {
+      return {
+        success: false,
+        error: "Password must be at least 8 characters",
+      };
+    }
+
+    const adminSupabase = createAdminClient();
+    if (!adminSupabase) {
+      return {
+        success: false,
+        error: "System configuration error. Please try again.",
+      };
+    }
+
+    const { data, error } = await adminSupabase.auth.admin.createUser({
+      email: normalizedEmail,
+      password,
+      email_confirm: false,
+      user_metadata: { name: trimmedName },
+    });
+
+    if (error) {
+      logAuthError("signUpUser", error, {
+        email: normalizedEmail,
+        errorType: "signup_error",
+      });
+
+      return {
+        success: false,
+        error: error.message || "Signup failed",
+        details: { errorType: "signup_failed" },
+      };
+    }
+
+    if (!data.user) {
+      logAuthError("signUpUser", new Error("No user data returned"), { email: normalizedEmail });
+      return {
+        success: false,
+        error: "Signup failed - no user data",
+        details: { errorType: "no_user_data" },
+      };
+    }
+
+    const userEmail = data.user.email ?? normalizedEmail;
+
+    try {
+      const { error: deleteExistingError } = await adminSupabase
+        .from("users")
+        .delete()
+        .eq("email", userEmail.toLowerCase());
+
+      if (deleteExistingError) {
+        console.warn("[signUpUser] Warning deleting existing profile:", deleteExistingError.message);
+      }
+    } catch (err) {
+      console.warn("[signUpUser] Warning during existing profile cleanup:", err);
+    }
+
+    const { error: profileError } = await adminSupabase.from("users").insert({
+      id: data.user.id,
+      name: trimmedName,
+      email: userEmail,
+      role: 'customer',
+    });
+
+    if (profileError) {
+      logAuthError("signUpUser", profileError, {
+        email: normalizedEmail,
+        errorType: "profile_creation_error",
+      });
+      await adminSupabase.auth.admin.deleteUser(data.user.id);
+      return {
+        success: false,
+        error: "Failed to create user profile",
+        details: { errorType: "profile_creation_failed" },
+      };
+    }
+
+    await adminSupabase
+      .from("notification_settings")
+      .insert({
+        user_id: data.user.id,
+      })
+      .then(({ error: nsError }) => {
+        if (nsError) {
+          console.error("[SIGNUP] Failed to create notification settings:", nsError);
+        }
+      });
+
+    await logAuthActivity(userEmail, "verification_attempt", {
+      userId: data.user.id,
+    });
+
+    try {
+      const supabase = await createClient();
+      const origin = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+
+      const callbackUrl = new URL("/auth/callback", origin);
+      callbackUrl.searchParams.set("email", userEmail);
+      if (safeReturnTo !== "/") {
+        callbackUrl.searchParams.set("returnTo", safeReturnTo);
+      }
+
+      const { error: resendError } = await supabase.auth.resend({
+        type: "signup",
+        email: userEmail,
+        options: {
+          emailRedirectTo: callbackUrl.toString(),
+        },
+      });
+
+      if (resendError) {
+        console.error("[signUpUser] resend error", resendError);
+      }
+    } catch (resendErr) {
+      console.error("[signUpUser] resend unexpected error", resendErr);
+    }
+
+    return {
+      success: true,
+      redirectTo: safeReturnTo === "/"
+        ? `/auth/verify-email?email=${encodeURIComponent(userEmail)}`
+        : `/auth/verify-email?email=${encodeURIComponent(userEmail)}&redirectTo=${encodeURIComponent(safeReturnTo)}`,
+      details: {
+        user: { id: data.user.id, email: userEmail, emailConfirmed: false },
+      },
+    };
+  } catch (error) {
+    logAuthError("signUpUser", error, { errorType: "unexpected_error" });
+    return {
+      success: false,
+      error: "An unexpected error occurred during signup",
+      details: { errorType: "unexpected_exception" },
+    };
+  }
+}
+
+async function recordPasswordChangeHistory(userId: string): Promise<void> {
+  const adminSupabase = createAdminClient();
+  if (!adminSupabase) return;
+
+  const { error: historyError } = await adminSupabase.from("password_history").insert({
+    user_id: userId,
+  });
+
+  if (historyError) {
+    console.error("[PASSWORD_HISTORY_ERROR]", historyError);
+  }
+}
+
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<PasswordChangeResult> {
+  try {
+    if (!currentPassword) {
+      return {
+        success: false,
+        error: "Current password is required.",
+      };
+    }
+
+    if (!newPassword || newPassword.length < 8) {
+      return {
+        success: false,
+        error: "New password must be at least 8 characters long.",
+      };
+    }
+
+    if (currentPassword === newPassword) {
+      return {
+        success: false,
+        error: "New password must be different from current password.",
+      };
+    }
+
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+
+    if (userError || !user) {
+      return {
+        success: false,
+        error: "User not authenticated.",
+      };
+    }
+
+    const { error: updateError } = await supabase.auth.updateUser({
+      password: newPassword,
+      current_password: currentPassword,
+    });
+
+    if (updateError) {
+      console.error("[changePassword] Update failed:", updateError.message);
+      return {
+        success: false,
+        error: updateError.message,
+      };
+    }
+
+    await recordPasswordChangeHistory(user.id);
+    return { success: true };
+  } catch (error) {
+    console.error("[changePassword] Unexpected error:", error);
+    return {
+      success: false,
+      error: "An unexpected error occurred.",
+    };
+  }
+}
+
+export async function resetPasswordAfterRecovery(
+  newPassword: string,
+): Promise<PasswordChangeResult> {
+  try {
+    if (!newPassword || newPassword.length < 8) {
+      return {
+        success: false,
+        error: "Password must be at least 8 characters long",
+      };
+    }
+
+    const recoverySession = await getVerifiedRecoveryUser();
+    if (!recoverySession.valid) {
+      return {
+        success: false,
+        error: "Invalid or expired recovery session. Please request a new reset link.",
+      };
+    }
+
+    const { user, supabase, cookieStore } = recoverySession;
+    const requestedReturnTo = getSafeRedirectPath(
+      cookieStore.get(RECOVERY_RETURN_TO_COOKIE)?.value,
+      "/auth/login",
+    );
+    const returnTo = requestedReturnTo.startsWith("/auth/")
+      ? "/auth/login"
+      : requestedReturnTo;
+
+    const { error: updateError } = await supabase.auth.updateUser({
+      password: newPassword,
+    });
+
+    if (updateError) {
+      return {
+        success: false,
+        error: updateError.message || "Failed to reset password",
+      };
+    }
+
+    await recordPasswordChangeHistory(user.id);
+    cookieStore.delete(RECOVERY_COOKIE);
+    cookieStore.delete(RECOVERY_RETURN_TO_COOKIE);
+
+    const { error: signOutError } = await supabase.auth.signOut({
+      scope: "local",
+    });
+
+    if (signOutError) {
+      console.error("[RESET_PASSWORD_SIGNOUT_ERROR]", signOutError);
+    }
+
+    return { success: true, returnTo };
+  } catch (error) {
+    console.error("[resetPasswordAfterRecovery] Unexpected error:", error);
+    return {
+      success: false,
+      error: "An unexpected error occurred while resetting your password.",
+    };
+  }
+}
+
+export async function checkPasswordRecoverySession(): Promise<{
+  valid: boolean;
+  returnTo: string;
+}> {
+  try {
+    const recoverySession = await getVerifiedRecoveryUser();
+    const requestedReturnTo = getSafeRedirectPath(
+      recoverySession.cookieStore.get(RECOVERY_RETURN_TO_COOKIE)?.value,
+      "/auth/login",
+    );
+    const returnTo = requestedReturnTo.startsWith("/auth/")
+      ? "/auth/login"
+      : requestedReturnTo;
+    return { valid: recoverySession.valid, returnTo };
+  } catch (error) {
+    console.error("[checkPasswordRecoverySession]", error);
+    return { valid: false, returnTo: "/auth/login" };
+  }
+}
+
+

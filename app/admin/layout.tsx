@@ -1,0 +1,47 @@
+import { createClient } from "@/lib/supabase/server";
+import { getTrustedUserRole } from "@/lib/supabase/user-role";
+import { AdminHeader } from "@/components/admin/admin-header";
+import { redirect } from "next/navigation";
+import { AdminSidebar } from "@/components/admin/admin-sidebar";
+import { Suspense } from "react";
+import { CyberGridBackdrop } from "@/components/ui/neo-tokyo-accents";
+import { AdminTransitionLoader } from "@/components/loaders/admin-transition-loader";
+
+export default async function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/auth/login");
+
+  const userRole = await getTrustedUserRole(supabase, user.id).catch((error) => {
+    console.error("[AdminLayout] Role lookup failed:", error);
+    return null;
+  });
+
+  if (userRole !== "admin") redirect("/");
+
+  const userProfile = {
+    id: user.id,
+    name: user.user_metadata?.name || "Admin",
+    role: "admin",
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-white text-slate-950 selection:bg-red-600 selection:text-white">
+      <AdminHeader user={userProfile} />
+      <div className="flex flex-1 relative items-start">
+        <AdminSidebar />
+        <main className="flex-1 min-w-0 relative bg-white min-h-[calc(100vh-4rem)]">
+          <CyberGridBackdrop dense className="opacity-80" />
+          <Suspense fallback={null}><AdminTransitionLoader /></Suspense>
+          <div className="relative z-10 max-w-[1600px] mx-auto">
+            {children}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
