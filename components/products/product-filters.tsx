@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { m, AnimatePresence } from "motion/react";
 
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,8 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 
-import { X, Loader2 } from "lucide-react";
+import { X, SlidersHorizontal, ChevronDown } from "lucide-react";
+import { KanjiBounceLoader } from "@/components/loaders/kanji-bounce-loader";
 import { cn } from "@/lib/utils";
 
 interface ProductFiltersProps {
@@ -105,8 +106,7 @@ export function ProductFilters({
         </div>
         <span className="font-mono text-[9px] font-semibold text-slate-400">SYS.01</span>
       </div>
-
-      {/* CENTER LOADING PILL DIATUR LEBIH MODERN & PREMIUM */}
+      {/* Center Bouncing Kanji Loader */}
       <AnimatePresence>
         {isLoading && (
           <m.div
@@ -114,30 +114,9 @@ export function ProductFilters({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/10 backdrop-blur-[2px]"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-white/75 backdrop-blur-[2px]"
           >
-            <m.div
-              initial={{ scale: 0.94, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.94, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="flex items-center gap-4 rounded-full border border-slate-800 bg-slate-950 px-6 py-3 shadow-lg select-none"
-            >
-              <Loader2 className="h-5 w-5 animate-spin text-red-500" />
-              <div className="flex flex-col">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-black text-white tracking-widest">
-                    UPDATING
-                  </span>
-                  <span className="text-[9px] font-bold text-slate-950 bg-[#FFE600] px-1.5 py-0.5 rounded">
-                    ロード中
-                  </span>
-                </div>
-                <span className="text-[9px] text-slate-400 font-mono tracking-wider mt-0.5">
-                  SYS.FETCHING_DATA
-                </span>
-              </div>
-            </m.div>
+            <KanjiBounceLoader />
           </m.div>
         )}
       </AnimatePresence>
@@ -153,16 +132,16 @@ export function ProductFilters({
           }
           disabled={isLoading}
         >
-          <SelectTrigger className="w-full bg-white border-slate-200 text-slate-700 rounded-xl h-10 shadow-sm focus:ring-1 focus:ring-slate-400 focus:border-slate-400">
+          <SelectTrigger className="w-full border-0 bg-slate-100/80 hover:bg-slate-100 data-[state=open]:bg-slate-100 text-slate-700 rounded-full h-10 px-4 shadow-none focus:ring-0 focus-visible:ring-0 transition-colors">
             <SelectValue placeholder="Sort by" />
           </SelectTrigger>
 
-          <SelectContent className="rounded-xl border-slate-200 shadow-md">
-            <SelectItem value="newest" className="rounded-lg focus:bg-red-50 focus:text-slate-950 transition-colors cursor-pointer">Newest</SelectItem>
-            <SelectItem value="price-asc" className="rounded-lg focus:bg-red-50 focus:text-slate-950 transition-colors cursor-pointer">Price: Low to High</SelectItem>
-            <SelectItem value="price-desc" className="rounded-lg focus:bg-red-50 focus:text-slate-950 transition-colors cursor-pointer">Price: High to Low</SelectItem>
-            <SelectItem value="name-asc" className="rounded-lg focus:bg-red-50 focus:text-slate-950 transition-colors cursor-pointer">Name: A to Z</SelectItem>
-            <SelectItem value="name-desc" className="rounded-lg focus:bg-red-50 focus:text-slate-950 transition-colors cursor-pointer">Name: Z to A</SelectItem>
+          <SelectContent className="rounded-2xl border-0 bg-white p-1.5 shadow-lg">
+            <SelectItem value="newest" className="rounded-xl focus:bg-red-50 focus:text-slate-950 transition-colors cursor-pointer">Newest</SelectItem>
+            <SelectItem value="price-asc" className="rounded-xl focus:bg-red-50 focus:text-slate-950 transition-colors cursor-pointer">Price: Low to High</SelectItem>
+            <SelectItem value="price-desc" className="rounded-xl focus:bg-red-50 focus:text-slate-950 transition-colors cursor-pointer">Price: High to Low</SelectItem>
+            <SelectItem value="name-asc" className="rounded-xl focus:bg-red-50 focus:text-slate-950 transition-colors cursor-pointer">Name: A to Z</SelectItem>
+            <SelectItem value="name-desc" className="rounded-xl focus:bg-red-50 focus:text-slate-950 transition-colors cursor-pointer">Name: Z to A</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -176,14 +155,14 @@ export function ProductFilters({
           onValueChange={(value) => updateFilter("discount", value)}
           disabled={isLoading}
         >
-          <SelectTrigger className="w-full bg-white border-slate-200 text-slate-700 rounded-xl h-10 shadow-sm focus:ring-1 focus:ring-slate-400 focus:border-slate-400">
+          <SelectTrigger className="w-full border-0 bg-slate-100/80 hover:bg-slate-100 data-[state=open]:bg-slate-100 text-slate-700 rounded-full h-10 px-4 shadow-none focus:ring-0 focus-visible:ring-0 transition-colors">
             <SelectValue placeholder="All Products" />
           </SelectTrigger>
 
-          <SelectContent className="rounded-xl border-slate-200 shadow-md">
-            <SelectItem value="all" className="rounded-lg focus:bg-red-50 focus:text-slate-950 transition-colors cursor-pointer">All Products</SelectItem>
-            <SelectItem value="on-sale" className="rounded-lg focus:bg-red-50 focus:text-slate-950 transition-colors font-bold text-red-600 cursor-pointer">On Sale / Discounts</SelectItem>
-            <SelectItem value="regular-price" className="rounded-lg focus:bg-red-50 focus:text-slate-950 transition-colors cursor-pointer">Regular Price Only</SelectItem>
+          <SelectContent className="rounded-2xl border-0 bg-white p-1.5 shadow-lg">
+            <SelectItem value="all" className="rounded-xl focus:bg-red-50 focus:text-slate-950 transition-colors cursor-pointer">All Products</SelectItem>
+            <SelectItem value="on-sale" className="rounded-xl focus:bg-red-50 focus:text-slate-950 transition-colors font-bold text-red-600 cursor-pointer">On Sale / Discounts</SelectItem>
+            <SelectItem value="regular-price" className="rounded-xl focus:bg-red-50 focus:text-slate-950 transition-colors cursor-pointer">Regular Price Only</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -211,7 +190,7 @@ export function ProductFilters({
                 variant="secondary"
                 size="sm"
                 onClick={() => updateFilter("category", null)}
-                className="h-7 gap-1 text-xs font-medium border border-slate-200/60 bg-white text-slate-700 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-lg shadow-sm transition-colors"
+                className="h-7 gap-1 text-xs font-medium border border-slate-200/60 bg-white text-slate-700 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-full shadow-sm transition-colors"
                 disabled={isLoading}
               >
                 {currentCategory}
@@ -224,7 +203,7 @@ export function ProductFilters({
                 variant="secondary"
                 size="sm"
                 onClick={() => updateFilter("brand", null)}
-                className="h-7 gap-1 text-xs font-medium border border-slate-200/60 bg-white text-slate-700 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-lg shadow-sm transition-colors"
+                className="h-7 gap-1 text-xs font-medium border border-slate-200/60 bg-white text-slate-700 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-full shadow-sm transition-colors"
                 disabled={isLoading}
               >
                 {currentBrand}
@@ -238,7 +217,7 @@ export function ProductFilters({
                 variant="secondary"
                 size="sm"
                 onClick={() => updateFilter("discount", null)}
-                className="h-7 gap-1 text-xs font-bold border border-red-200 bg-red-50/40 text-red-600 hover:bg-red-50 rounded-lg shadow-sm transition-colors"
+                className="h-7 gap-1 text-xs font-bold border border-red-200 bg-red-50/40 text-red-600 hover:bg-red-50 rounded-full shadow-sm transition-colors"
                 disabled={isLoading}
               >
                 {currentDiscount === "on-sale" ? "On Sale" : "Regular Price"}
@@ -278,7 +257,7 @@ export function ProductFilters({
                   }
                   disabled={isLoading}
                   className={cn(
-                    "w-full rounded-xl px-3 py-2 text-left text-sm font-medium transition-all",
+                    "w-full rounded-full px-3 py-2 text-left text-sm font-medium transition-all",
                     currentCategory === category
                       ? "bg-slate-900 font-bold text-white shadow-sm"
                       : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
@@ -312,7 +291,7 @@ export function ProductFilters({
                   }
                   disabled={isLoading}
                   className={cn(
-                    "w-full rounded-xl px-3 py-2 text-left text-sm font-medium transition-all",
+                    "w-full rounded-full px-3 py-2 text-left text-sm font-medium transition-all",
                     currentBrand === brand
                       ? "bg-slate-900 font-bold text-white shadow-sm"
                       : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
@@ -347,7 +326,7 @@ export function ProductFilters({
                   placeholder="0"
                   value={currentMinPrice || ""}
                   onChange={(e) => updateFilter("minPrice", e.target.value || null)}
-                  className="h-9 rounded-xl border-slate-200 bg-white text-slate-800 text-sm focus-visible:ring-1 focus-visible:ring-slate-400 focus-visible:border-slate-400 shadow-none"
+                  className="h-9 rounded-[8px] border-slate-200 bg-white text-slate-800 text-sm focus-visible:ring-1 focus-visible:ring-slate-400 focus-visible:border-slate-400 shadow-none"
                   disabled={isLoading}
                 />
               </div>
@@ -361,7 +340,7 @@ export function ProductFilters({
                   placeholder="1000"
                   value={currentMaxPrice || ""}
                   onChange={(e) => updateFilter("maxPrice", e.target.value || null)}
-                  className="h-9 rounded-xl border-slate-200 bg-white text-slate-800 text-sm focus-visible:ring-1 focus-visible:ring-slate-400 focus-visible:border-slate-400 shadow-none"
+                  className="h-9 rounded-[8px] border-slate-200 bg-white text-slate-800 text-sm focus-visible:ring-1 focus-visible:ring-slate-400 focus-visible:border-slate-400 shadow-none"
                   disabled={isLoading}
                 />
               </div>
@@ -369,6 +348,99 @@ export function ProductFilters({
           </AccordionContent>
         </AccordionItem>
       </Accordion>
+    </div>
+  );
+}
+
+interface MobileProductFilterWrapperProps extends ProductFiltersProps {
+  children: React.ReactNode;
+}
+
+export function MobileProductFilterWrapper({
+  children,
+  ...filterProps
+}: MobileProductFilterWrapperProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  const activeFilterCount = [
+    filterProps.currentCategory,
+    filterProps.currentBrand,
+    filterProps.currentMinPrice,
+    filterProps.currentMaxPrice,
+    filterProps.currentDiscount && filterProps.currentDiscount !== "all"
+      ? filterProps.currentDiscount
+      : null,
+    filterProps.currentSort && filterProps.currentSort !== "newest"
+      ? filterProps.currentSort
+      : null,
+  ].filter(Boolean).length;
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+      if (containerRef.current?.contains(target)) return;
+      if (target.closest("[data-radix-popper-content-wrapper]")) return;
+      setIsOpen(false);
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("touchstart", handlePointerDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchstart", handlePointerDown);
+    };
+  }, [isOpen]);
+
+  return (
+    <div ref={containerRef} className="w-full">
+      <div className="flex items-end gap-2.5 lg:block">
+        <div className="min-w-0 flex-1">{children}</div>
+
+        <button
+          type="button"
+          onClick={() => setIsOpen((prev) => !prev)}
+          aria-expanded={isOpen}
+          aria-controls="mobile-product-filters-panel"
+          className={cn(
+            "lg:hidden inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-xs font-bold tracking-wider uppercase shadow-sm backdrop-blur-sm transition-colors",
+            isOpen || activeFilterCount > 0
+              ? "border-slate-900 bg-slate-900 text-white"
+              : "border-slate-200/80 bg-white/90 text-slate-700 hover:bg-slate-50"
+          )}
+        >
+          <SlidersHorizontal
+            className={cn(
+              "h-3.5 w-3.5",
+              isOpen || activeFilterCount > 0 ? "text-[#FFE600]" : "text-red-600"
+            )}
+          />
+          <span>Filter</span>
+          {activeFilterCount > 0 && (
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 font-mono text-[10px] font-bold text-white">
+              {activeFilterCount}
+            </span>
+          )}
+          <ChevronDown
+            className={cn(
+              "h-3.5 w-3.5 transition-transform duration-200",
+              isOpen ? "rotate-180 text-white" : "text-slate-400"
+            )}
+          />
+        </button>
+      </div>
+
+      {isOpen && (
+        <div
+          id="mobile-product-filters-panel"
+          className="mt-3 w-full text-left lg:hidden"
+        >
+          <ProductFilters {...filterProps} />
+        </div>
+      )}
     </div>
   );
 }

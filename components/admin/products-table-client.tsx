@@ -192,12 +192,12 @@ export function ProductsTable({ products }: ProductsTableProps) {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 rounded-none border border-slate-200 text-slate-500 hover:bg-slate-950 hover:text-white hover:border-slate-950 transition-all shadow-none"
+                    className="h-8 w-8 rounded-full border border-slate-200 text-slate-500 hover:bg-slate-950 hover:text-white hover:border-slate-950 transition-all shadow-none"
                   >
                     <MoreVertical className="h-3.5 w-3.5" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-44 rounded-none border-slate-200 shadow-lg p-1 bg-white">
+                <DropdownMenuContent align="end" className="w-44 rounded-lg border-slate-200 shadow-lg p-1 bg-white">
                   <DropdownMenuItem
                     asChild
                     className="cursor-pointer font-mono font-bold text-[11px] uppercase tracking-wider text-slate-700 rounded-none p-2 focus:bg-slate-950 focus:text-white transition-colors"
@@ -259,7 +259,7 @@ export function ProductsTable({ products }: ProductsTableProps) {
         action={
           <Button
             asChild
-            className="group relative overflow-hidden gap-2 bg-slate-950 hover:bg-slate-900 text-white shadow-sm h-11 px-6 rounded-none border border-slate-950 font-mono text-xs font-bold uppercase tracking-wider transition-colors shrink-0"
+            className="group relative overflow-hidden gap-2 bg-slate-950 hover:bg-slate-900 text-white shadow-sm h-11 px-6 rounded-full border border-slate-950 font-mono text-xs font-bold uppercase tracking-wider transition-colors shrink-0"
           >
             <Link href="/admin/products/new">
               <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
@@ -403,7 +403,7 @@ export function ProductsTable({ products }: ProductsTableProps) {
                     size="sm"
                     onClick={() => table.previousPage()}
                     disabled={!table.getCanPreviousPage()}
-                    className="h-8 px-3 rounded-none border-slate-200 shadow-none font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:bg-slate-950 hover:text-white transition-all disabled:opacity-40"
+                    className="h-8 px-3 rounded-full border-slate-200 shadow-none font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:bg-slate-950 hover:text-white transition-all disabled:opacity-40"
                   >
                     <ChevronLeft className="h-3.5 w-3.5 mr-1" /> PREV
                   </Button>
@@ -412,7 +412,7 @@ export function ProductsTable({ products }: ProductsTableProps) {
                     size="sm"
                     onClick={() => table.nextPage()}
                     disabled={!table.getCanNextPage()}
-                    className="h-8 px-3 rounded-none border-slate-200 shadow-none font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:bg-slate-950 hover:text-white transition-all disabled:opacity-40"
+                    className="h-8 px-3 rounded-full border-slate-200 shadow-none font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:bg-slate-950 hover:text-white transition-all disabled:opacity-40"
                   >
                     NEXT <ChevronRight className="h-3.5 w-3.5 ml-1" />
                   </Button>

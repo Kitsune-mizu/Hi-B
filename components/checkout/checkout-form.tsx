@@ -747,7 +747,7 @@ export function CheckoutForm({
       <Button
         type="submit"
         size="lg"
-        className="bg-slate-900 text-white hover:bg-slate-800 h-12 w-full text-xs font-bold uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
+        className="bg-slate-900 text-white hover:bg-slate-800 h-12 w-full text-xs font-bold uppercase tracking-wider rounded-full shadow-md transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
         disabled={isSubmitting || !isFormValid}
       >
         {isSubmitting ? (

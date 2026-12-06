@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import Link from "next/link";
 import { audiowide } from "@/lib/fonts";
 import { m } from "motion/react";
@@ -164,7 +164,7 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
         <div className="flex items-center gap-4 p-5 bg-white/95 border border-slate-200/90 relative">
           <span className="absolute top-0 left-0 h-[3px] w-16 bg-red-600" />
           <Link href="/admin/products">
-            <Button variant="outline" size="icon" className="rounded-none border-slate-300 hover:bg-slate-950 hover:text-white shadow-none">
+            <Button variant="outline" size="icon" className="rounded-full border-slate-300 hover:bg-slate-950 hover:text-white shadow-none">
               <ArrowLeft className="h-4 w-4" />
             </Button>
           </Link>
@@ -209,20 +209,20 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
                     },
                   })}
                   placeholder="e.g., Alpine Hiking Backpack"
-                  className="bg-slate-50/50 rounded-none border-slate-200 focus-visible:border-red-600 focus-visible:ring-0"
+                  className="bg-slate-50/50 rounded-lg border-slate-200 focus-visible:border-red-600 focus-visible:ring-0"
                 />
                 {errors.name && <p className="text-xs font-mono text-red-600">{errors.name.message}</p>}
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="slug" className="font-mono text-xs font-bold uppercase tracking-wider">Slug (Auto-generated)</Label>
-                <Input id="slug" {...register("slug")} placeholder="alpine-hiking-backpack" disabled className="bg-slate-100 text-slate-500 font-mono text-xs rounded-none" />
+                <Input id="slug" {...register("slug")} placeholder="alpine-hiking-backpack" disabled className="bg-slate-100 text-slate-500 font-mono text-xs rounded-lg" />
                 {errors.slug && <p className="text-xs font-mono text-red-600">{errors.slug.message}</p>}
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="description" className="font-mono text-xs font-bold uppercase tracking-wider">Description <span className="text-red-600">*</span></Label>
-                <Textarea id="description" {...register("description")} placeholder="Write a compelling product description..." rows={4} className="bg-slate-50/50 resize-none rounded-none border-slate-200 focus-visible:border-red-600 focus-visible:ring-0" />
+                <Textarea id="description" {...register("description")} placeholder="Write a compelling product description..." rows={4} className="bg-slate-50/50 resize-none rounded-lg border-slate-200 focus-visible:border-red-600 focus-visible:ring-0" />
                 {errors.description && <p className="text-xs font-mono text-red-600">{errors.description.message}</p>}
               </div>
             </CardContent>
@@ -242,8 +242,8 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
                 <div className="space-y-2">
                   <Label className="font-mono text-xs font-bold uppercase tracking-wider">Category <span className="text-red-600">*</span></Label>
                   <Select value={matchedCategory} onValueChange={(value) => setValue("category", value, { shouldValidate: true })}>
-                    <SelectTrigger className="bg-slate-50/50 rounded-none border-slate-200"><SelectValue placeholder="Select category" /></SelectTrigger>
-                    <SelectContent className="rounded-none">{categories.map((cat) => (<SelectItem key={cat} value={cat} className="rounded-none">{cat}</SelectItem>))}</SelectContent>
+                    <SelectTrigger className="bg-slate-50/50 rounded-lg border-slate-200"><SelectValue placeholder="Select category" /></SelectTrigger>
+                    <SelectContent className="rounded-lg">{categories.map((cat) => (<SelectItem key={cat} value={cat} className="rounded-lg">{cat}</SelectItem>))}</SelectContent>
                   </Select>
                   {errors.category && <p className="text-xs font-mono text-red-600">{errors.category.message}</p>}
                 </div>
@@ -251,15 +251,15 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
                 <div className="space-y-2">
                   <Label className="font-mono text-xs font-bold uppercase tracking-wider">Brand <span className="text-red-600">*</span></Label>
                   <Select value={matchedBrand} onValueChange={(value) => setValue("brand", value, { shouldValidate: true })}>
-                    <SelectTrigger className="bg-slate-50/50 rounded-none border-slate-200"><SelectValue placeholder="Select brand" /></SelectTrigger>
-                    <SelectContent className="rounded-none">{brands.map((brand) => (<SelectItem key={brand} value={brand} className="rounded-none">{brand}</SelectItem>))}</SelectContent>
+                    <SelectTrigger className="bg-slate-50/50 rounded-lg border-slate-200"><SelectValue placeholder="Select brand" /></SelectTrigger>
+                    <SelectContent className="rounded-lg">{brands.map((brand) => (<SelectItem key={brand} value={brand} className="rounded-lg">{brand}</SelectItem>))}</SelectContent>
                   </Select>
                   {errors.brand && <p className="text-xs font-mono text-red-600">{errors.brand.message}</p>}
                 </div>
 
                 <div className="space-y-2 sm:col-span-2">
                   <Label htmlFor="tags" className="font-mono text-xs font-bold uppercase tracking-wider">Tags</Label>
-                  <Input id="tags" {...register("tags")} placeholder="e.g., outdoor, hiking, premium (comma separated)" className="bg-slate-50/50 rounded-none border-slate-200" />
+                  <Input id="tags" {...register("tags")} placeholder="e.g., outdoor, hiking, premium (comma separated)" className="bg-slate-50/50 rounded-lg border-slate-200" />
                 </div>
               </div>
             </CardContent>
@@ -280,7 +280,7 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
                   <Label htmlFor="price" className="font-mono text-xs font-bold uppercase tracking-wider">Regular Price (USD) <span className="text-red-600">*</span></Label>
                   <div className="relative">
                     <span className="absolute left-3 top-2.5 font-mono text-slate-500">$</span>
-                    <Input id="price" type="number" step="0.01" min="0" {...register("price")} placeholder="0.00" className="pl-7 font-mono bg-slate-50/50 rounded-none border-slate-200" />
+                    <Input id="price" type="number" step="0.01" min="0" {...register("price")} placeholder="0.00" className="pl-7 font-mono bg-slate-50/50 rounded-lg border-slate-200" />
                   </div>
                   {errors.price && <p className="text-xs font-mono text-red-600">{errors.price.message}</p>}
                 </div>
@@ -289,14 +289,14 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
                   <Label htmlFor="discount_price" className="font-mono text-xs font-bold uppercase tracking-wider">Sale Price (USD)</Label>
                   <div className="relative">
                     <span className="absolute left-3 top-2.5 font-mono text-slate-500">$</span>
-                    <Input id="discount_price" type="number" step="0.01" min="0" {...register("discount_price")} placeholder="0.00" className="pl-7 font-mono bg-slate-50/50 rounded-none border-slate-200" />
+                    <Input id="discount_price" type="number" step="0.01" min="0" {...register("discount_price")} placeholder="0.00" className="pl-7 font-mono bg-slate-50/50 rounded-lg border-slate-200" />
                   </div>
                   {errors.discount_price && <p className="text-xs font-mono text-red-600">{errors.discount_price.message}</p>}
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="stock" className="font-mono text-xs font-bold uppercase tracking-wider">Stock Quantity <span className="text-red-600">*</span></Label>
-                  <Input id="stock" type="number" min="0" {...register("stock")} placeholder="0" className="font-mono bg-slate-50/50 rounded-none border-slate-200" />
+                  <Input id="stock" type="number" min="0" {...register("stock")} placeholder="0" className="font-mono bg-slate-50/50 rounded-lg border-slate-200" />
                   {errors.stock && <p className="text-xs font-mono text-red-600">{errors.stock.message}</p>}
                 </div>
               </div>
@@ -315,17 +315,17 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
             </CardHeader>
             <CardContent className="pt-6 space-y-4">
               {formData.image_urls.map((url, index) => (
-                <div key={index} className="flex flex-col sm:flex-row gap-4 items-start bg-slate-50 p-4 rounded-none border border-slate-200/80">
+                <div key={index} className="flex flex-col sm:flex-row gap-4 items-start bg-slate-50 p-4 rounded-lg border border-slate-200/80">
                   <div className="flex-1 w-full space-y-2.5">
                     <div className="flex gap-2">
-                      <Input type="url" value={url} onChange={(e) => handleImageUrlChange(index, e.target.value)} placeholder="https://example.com/image.jpg" className="bg-white rounded-none font-mono text-xs" />
+                      <Input type="url" value={url} onChange={(e) => handleImageUrlChange(index, e.target.value)} placeholder="https://example.com/image.jpg" className="bg-white rounded-lg font-mono text-xs" />
                       <input ref={(el) => { fileInputRefs.current[index] = el; }} type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="hidden" onChange={(e) => handleImageFileUpload(index, e.target.files?.[0])} />
-                      <Button type="button" variant="outline" disabled={uploadingIndex === index} onClick={() => fileInputRefs.current[index]?.click()} className="shrink-0 gap-1.5 bg-white rounded-none font-mono text-xs uppercase">
+                      <Button type="button" variant="outline" disabled={uploadingIndex === index} onClick={() => fileInputRefs.current[index]?.click()} className="shrink-0 gap-1.5 bg-white rounded-full font-mono text-xs uppercase">
                         {uploadingIndex === index ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
                         <span className="hidden sm:inline">Upload</span>
                       </Button>
                       {formData.image_urls.length > 1 && (
-                        <Button type="button" variant="ghost" size="icon" onClick={() => removeImageUrl(index)} className="shrink-0 rounded-none text-red-600 hover:bg-red-50">
+                        <Button type="button" variant="ghost" size="icon" onClick={() => removeImageUrl(index)} className="shrink-0 rounded-full text-red-600 hover:bg-red-50">
                           <X className="h-4 w-4" />
                         </Button>
                       )}
@@ -333,7 +333,7 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
                   </div>
                   {url ? (
                     <div className="relative w-20 h-20 shrink-0 rounded-none overflow-hidden bg-white border border-slate-200">
-                      <Image src={url || "/placeholder.png"} alt={`Preview ${index + 1}`} fill className="object-cover" sizes="80px" quality={75} unoptimized />
+                      <SafeImage src={url} alt={`Preview ${index + 1}`} fill className="object-cover" sizes="80px" quality={75} unoptimized />
                     </div>
                   ) : (
                     <div className="w-20 h-20 shrink-0 rounded-none bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center text-slate-400">
@@ -342,7 +342,7 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
                   )}
                 </div>
               ))}
-              <Button type="button" variant="outline" onClick={addImageUrl} className="w-full gap-2 rounded-none border-dashed border-2 border-slate-300 font-mono text-xs uppercase tracking-wider hover:bg-slate-950 hover:text-white">
+              <Button type="button" variant="outline" onClick={addImageUrl} className="w-full gap-2 rounded-full border-dashed border-2 border-slate-300 font-mono text-xs uppercase tracking-wider hover:bg-slate-950 hover:text-white">
                 <Plus className="h-4 w-4" /> ADD IMAGE SLOT
               </Button>
             </CardContent>
@@ -361,16 +361,16 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
               <div className="space-y-2">
                 <Label htmlFor="tax_rate" className="font-mono text-xs font-bold uppercase tracking-wider">Tax Rate (%)</Label>
                 <div className="relative max-w-xs">
-                  <Input id="tax_rate" type="number" min="0" max="100" step="0.01" {...register("tax_rate")} placeholder="0.00" className="pr-8 font-mono bg-slate-50/50 rounded-none" />
+                  <Input id="tax_rate" type="number" min="0" max="100" step="0.01" {...register("tax_rate")} placeholder="0.00" className="pr-8 font-mono bg-slate-50/50 rounded-lg" />
                   <span className="absolute right-3 top-2.5 font-mono text-slate-500">%</span>
                 </div>
               </div>
 
               <div className="space-y-3">
                 <Label className="font-mono text-xs font-bold uppercase tracking-wider">Payment Methods Available</Label>
-                <div className="grid gap-3 p-4 bg-slate-50 rounded-none border border-slate-200">
+                <div className="grid gap-3 p-4 bg-slate-50 rounded-lg border border-slate-200">
                   <div className="flex items-center space-x-3">
-                    <Checkbox id="payment_card" checked={formData.payment_methods.includes("card")} onCheckedChange={() => handlePaymentMethodToggle("card")} className="rounded-none" />
+                    <Checkbox id="payment_card" checked={formData.payment_methods.includes("card")} onCheckedChange={() => handlePaymentMethodToggle("card")} className="rounded-lg" />
                     <Label htmlFor="payment_card" className="font-semibold cursor-pointer flex-1">
                       Credit/Debit Card
                       <span className="block text-xs text-slate-500 font-normal mt-0.5">Accept Visa, Mastercard, etc.</span>
@@ -378,7 +378,7 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
                   </div>
                   <div className="h-px bg-slate-200 w-full" />
                   <div className="flex items-center space-x-3">
-                    <Checkbox id="payment_cod" checked={formData.payment_methods.includes("cod")} onCheckedChange={() => handlePaymentMethodToggle("cod")} className="rounded-none" />
+                    <Checkbox id="payment_cod" checked={formData.payment_methods.includes("cod")} onCheckedChange={() => handlePaymentMethodToggle("cod")} className="rounded-lg" />
                     <Label htmlFor="payment_cod" className="font-semibold cursor-pointer flex-1">
                       Cash on Delivery (COD)
                       <span className="block text-xs text-slate-500 font-normal mt-0.5">Allow customers to pay upon receipt.</span>
@@ -391,10 +391,10 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
           </Card>
 
           <div className="flex items-center justify-end gap-3 pt-2">
-            <Button type="button" variant="outline" onClick={() => router.push("/admin/products")} className="rounded-none border-slate-300 font-mono text-xs uppercase tracking-wider">
+            <Button type="button" variant="outline" onClick={() => router.push("/admin/products")} className="rounded-full border-slate-300 font-mono text-xs uppercase tracking-wider">
               CANCEL
             </Button>
-            <Button type="submit" disabled={isSubmitting || uploadingIndex !== null} className="gap-2 min-w-[160px] rounded-none bg-slate-950 hover:bg-red-600 text-white font-mono text-xs font-bold uppercase tracking-wider">
+            <Button type="submit" disabled={isSubmitting || uploadingIndex !== null} className="gap-2 min-w-[160px] rounded-full bg-slate-950 hover:bg-red-600 text-white font-mono text-xs font-bold uppercase tracking-wider">
               {isSubmitting ? <><Loader2 className="h-4 w-4 animate-spin" /> SAVING...</> : mode === "create" ? "DEPLOY PRODUCT" : "SAVE CHANGES"}
             </Button>
           </div>
@@ -419,13 +419,13 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
 
               return currentImage ? (
                 <div className="relative aspect-square rounded-none overflow-hidden bg-slate-100 border border-slate-200">
-                  <Image src={currentImage || "/placeholder.png"} alt={`${formData.name || "Product"} ${safeIndex + 1}`} fill className="object-cover" sizes="400px" quality={75} unoptimized />
+                  <SafeImage src={currentImage} alt={`${formData.name || "Product"} ${safeIndex + 1}`} fill className="object-cover" sizes="400px" quality={75} unoptimized />
                   {validImages.length > 1 && (
                     <>
-                      <button type="button" onClick={() => setCurrentImageIndex((prev) => (prev === 0 ? validImages.length - 1 : prev - 1))} className="absolute left-2 top-1/2 -translate-y-1/2 bg-slate-950/75 hover:bg-red-600 text-white p-2 rounded-none transition-colors">
+                      <button type="button" onClick={() => setCurrentImageIndex((prev) => (prev === 0 ? validImages.length - 1 : prev - 1))} className="absolute left-2 top-1/2 -translate-y-1/2 bg-slate-950/75 hover:bg-red-600 text-white p-2 rounded-full transition-colors">
                         <ArrowLeft className="h-4 w-4" />
                       </button>
-                      <button type="button" onClick={() => setCurrentImageIndex((prev) => (prev === validImages.length - 1 ? 0 : prev + 1))} className="absolute right-2 top-1/2 -translate-y-1/2 bg-slate-950/75 hover:bg-red-600 text-white p-2 rounded-none transition-colors">
+                      <button type="button" onClick={() => setCurrentImageIndex((prev) => (prev === validImages.length - 1 ? 0 : prev + 1))} className="absolute right-2 top-1/2 -translate-y-1/2 bg-slate-950/75 hover:bg-red-600 text-white p-2 rounded-full transition-colors">
                         <ArrowLeft className="h-4 w-4 rotate-180" />
                       </button>
                     </>
@@ -494,7 +494,7 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
                 );
               })()}
 
-              <Button type="button" className="w-full gap-2 rounded-none bg-slate-950 text-white hover:bg-slate-800 h-10 font-mono text-xs uppercase tracking-wider">
+              <Button type="button" className="w-full gap-2 rounded-full bg-slate-950 text-white hover:bg-slate-800 h-10 font-mono text-xs uppercase tracking-wider">
                 <ShoppingCart className="h-4 w-4" /> PREVIEW CTA
               </Button>
             </div>

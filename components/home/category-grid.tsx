@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import { m } from "motion/react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { CyberGridBackdrop, CyberHudLines } from "@/components/home/neo-tokyo-accents";
@@ -43,20 +42,13 @@ function CategoryCardImage({
   src: string;
   alt: string;
 }) {
-  const [imgSrc, setImgSrc] = useState(src);
-
   return (
-    <Image
-      src={imgSrc}
+    <SafeImage
+      src={src}
       alt={alt}
       fill
       className="object-cover"
       sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw"
-      onError={() => {
-        if (imgSrc !== "/placeholder.jpg") {
-          setImgSrc("/placeholder.jpg");
-        }
-      }}
     />
   );
 }

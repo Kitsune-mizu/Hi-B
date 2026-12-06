@@ -117,7 +117,7 @@ export default async function AdminSettingsPage() {
           </CardHeader>
           <CardContent className="space-y-4 pt-5 px-5 pb-6">
             <div className="flex items-center gap-3.5 border-b border-slate-100 pb-4">
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-none shrink-0">
+              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg shrink-0">
                 <Mail className="h-4 w-4 text-[#E10600]" />
               </div>
               <div>
@@ -131,7 +131,7 @@ export default async function AdminSettingsPage() {
             </div>
 
             <div className="flex items-center gap-3.5 pt-0.5">
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-none shrink-0">
+              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg shrink-0">
                 <Calendar className="h-4 w-4 text-[#E10600]" />
               </div>
               <div>
@@ -170,7 +170,7 @@ export default async function AdminSettingsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-5 px-5 pb-6">
-            <Alert className="border-red-200 border-l-4 border-l-[#E10600] bg-red-50/50 text-slate-900 rounded-none">
+            <Alert className="border-red-200 border-l-4 border-l-[#E10600] bg-red-50/50 text-slate-900 rounded-lg">
               <AlertCircle className="h-4 w-4 text-[#E10600]" />
               <AlertTitle className="font-mono font-black text-[11px] tracking-wider uppercase text-[#E10600] mb-1.5">
                 PRIVILEGED ACCESS NOTICE // ROOT CLEARANCE
@@ -205,7 +205,7 @@ export default async function AdminSettingsPage() {
               REGISTERED AUTHENTICATION EVENTS // ADMINISTRATOR SESSION TELEMETRY:
             </p>
 
-            <div className="mt-4 bg-white rounded-none border border-slate-200/90 overflow-hidden">
+            <div className="mt-4 bg-white rounded-lg border border-slate-200/90 overflow-hidden">
               <div className="flex justify-between items-center px-5 py-3 bg-slate-50/80 border-b border-slate-200/80">
                 <span className="font-mono text-[10px] font-bold text-slate-500 uppercase tracking-[0.18em]">
                   EVENT TYPE

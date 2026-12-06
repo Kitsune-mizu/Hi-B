@@ -90,7 +90,7 @@ function LoginForm() {
       mobileSubtitle="Member Sign In"
     >
       {verified && (
-        <div className="mb-4 bg-emerald-50 border border-emerald-200 p-3 flex items-center gap-3">
+        <div className="mb-4 rounded-lg bg-emerald-50 border border-emerald-200 p-3 flex items-center gap-3">
           <div className="w-7 h-7 bg-emerald-600 flex items-center justify-center shrink-0">
             <Check className="w-4 h-4 text-white" />
           </div>
@@ -113,7 +113,7 @@ function LoginForm() {
       )}
 
       {error === "unverified" && (
-        <div className="mb-4 bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
+        <div className="mb-4 rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
           Account not verified. Please check your email and click the verification link.
           If the link expires (after ~5 minutes) the unverified account will be removed and you will need to sign up again.
         </div>
@@ -149,7 +149,7 @@ function LoginForm() {
             onChange={(e) => setEmail(e.target.value)}
             required
             disabled={isLoading}
-            className="h-11 rounded-none bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
+            className="h-11 rounded-[8px] bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
           />
         </div>
 
@@ -179,13 +179,13 @@ function LoginForm() {
             onChange={(e) => setPassword(e.target.value)}
             required
             disabled={isLoading}
-            className="h-11 rounded-none bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
+            className="h-11 rounded-[8px] bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
           />
         </div>
 
         <Button
           type="submit"
-          className="group relative w-full h-11 rounded-none bg-black text-white font-semibold tracking-wide hover:bg-neutral-800"
+          className="group relative overflow-hidden w-full h-11 rounded-full bg-black text-white font-semibold tracking-wide hover:bg-neutral-800"
           disabled={isLoading}
         >
           <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />

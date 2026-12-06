@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import { m } from "motion/react";
 import { CyberGridBackdrop, CyberHudLines, HankoStamp } from "@/components/home/neo-tokyo-accents";
 
@@ -115,7 +115,7 @@ export function AboutDan() {
         className="flex flex-col items-center pb-24 px-6 gap-4 relative z-10"
       >
         <div className="relative w-64 h-64 md:w-80 md:h-80 transition-transform duration-300 hover:scale-[1.02]">
-          <Image
+          <SafeImage
             src="/images/hikaru-logo-calligraphy.png"
             alt="Hikaru Bouken calligraphy logo"
             fill

@@ -137,7 +137,7 @@ export function CartSummary({
         <CardFooter className="relative z-10 flex flex-col gap-2.5 pt-2">
           <Button
             asChild
-            className="w-full bg-slate-900 text-white hover:bg-slate-800 h-11 rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm transition-colors"
+            className="w-full bg-slate-900 text-white hover:bg-slate-800 h-11 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm transition-colors"
             size="lg"
           >
             <Link href="/checkout">PROCEED TO CHECKOUT</Link>
@@ -145,7 +145,7 @@ export function CartSummary({
           <Button
             asChild
             variant="outline"
-            className="w-full border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-900 h-11 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors"
+            className="w-full border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-900 h-11 rounded-full text-xs font-bold uppercase tracking-wider transition-colors"
           >
             <Link href="/products">CONTINUE SHOPPING</Link>
           </Button>

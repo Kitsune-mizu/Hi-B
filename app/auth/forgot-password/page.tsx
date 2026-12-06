@@ -178,7 +178,7 @@ function ForgotPasswordForm() {
             </div>
 
             <div className="flex items-center gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-neutral-50 border border-neutral-200 text-black">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-neutral-50 border border-neutral-200 text-black">
                 <MailCheck className="h-5 w-5 text-[#E10600]" />
               </div>
               <div>
@@ -197,7 +197,7 @@ function ForgotPasswordForm() {
               password reset instructions have been sent.
             </p>
 
-            <div className="bg-neutral-50 border border-neutral-200 p-3.5 space-y-1.5">
+            <div className="rounded-lg bg-neutral-50 border border-neutral-200 p-3.5 space-y-1.5">
               <p className="font-mono text-[11px] font-semibold text-black uppercase tracking-wider">
                 Didn&apos;t receive the email?
               </p>
@@ -214,7 +214,7 @@ function ForgotPasswordForm() {
                 onClick={handleResend}
                 disabled={isLoading || cooldown > 0}
                 variant="outline"
-                className="w-full h-11 rounded-none border-neutral-300 text-black hover:bg-neutral-50"
+                className="w-full h-11 rounded-full border-neutral-300 text-black hover:bg-neutral-50"
               >
                 {isLoading ? (
                   <>
@@ -237,7 +237,7 @@ function ForgotPasswordForm() {
               <Link href="/auth/login" className="block">
                 <Button
                   type="button"
-                  className="group relative w-full h-11 rounded-none bg-black text-white font-semibold hover:bg-neutral-800"
+                  className="group relative overflow-hidden w-full h-11 rounded-full bg-black text-white font-semibold hover:bg-neutral-800"
                 >
                   <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
                   Back to Login
@@ -289,13 +289,13 @@ function ForgotPasswordForm() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={isLoading}
-                  className="h-11 rounded-none bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
+                  className="h-11 rounded-[8px] bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
                 />
               </div>
 
               <Button
                 type="submit"
-                className="group relative w-full h-11 rounded-none bg-black text-white font-semibold tracking-wide hover:bg-neutral-800"
+                className="group relative overflow-hidden w-full h-11 rounded-full bg-black text-white font-semibold tracking-wide hover:bg-neutral-800"
                 disabled={isLoading}
               >
                 <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />

@@ -227,7 +227,7 @@ export default function DeleteAccountPage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.22, ease: STEP_EASE }}
-            className="flex flex-col items-center justify-center space-y-3 border border-neutral-200 bg-neutral-50/70 py-10 text-center"
+            className="flex flex-col items-center justify-center space-y-3 rounded-lg border border-neutral-200 bg-neutral-50/70 py-10 text-center"
             role="status"
           >
             <Loader2 className="h-6 w-6 animate-spin text-[#E10600]" />
@@ -262,7 +262,7 @@ export default function DeleteAccountPage() {
             {verifyError && (
               <div
                 role="alert"
-                className="mb-3.5 space-y-2.5 border border-[#E10600]/40 bg-red-50/80 p-3 text-xs text-red-950"
+                className="mb-3.5 space-y-2.5 rounded-lg border border-[#E10600]/40 bg-red-50/80 p-3 text-xs text-red-950"
               >
                 <div className="flex items-start gap-2">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#E10600]" />
@@ -312,7 +312,7 @@ export default function DeleteAccountPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   disabled={isVerifying}
-                  className="h-10 rounded-none border-neutral-200 bg-neutral-50/90 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
+                  className="h-10 rounded-[8px] border-neutral-200 bg-neutral-50/90 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
                 />
               </div>
 
@@ -329,14 +329,14 @@ export default function DeleteAccountPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   disabled={isVerifying}
-                  className="h-10 rounded-none border-neutral-200 bg-neutral-50/90 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
+                  className="h-10 rounded-[8px] border-neutral-200 bg-neutral-50/90 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
                 />
               </div>
 
               <Button
                 type="submit"
                 disabled={isVerifying}
-                className="group relative h-11 w-full rounded-none bg-black font-semibold tracking-wide text-white hover:bg-neutral-800"
+                className="group relative overflow-hidden h-11 w-full rounded-full bg-black font-semibold tracking-wide text-white hover:bg-neutral-800"
               >
                 <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
                 {isVerifying ? (
@@ -377,7 +377,7 @@ export default function DeleteAccountPage() {
               </p>
             </div>
 
-            <div className="mb-4 flex items-center justify-between gap-2 border border-neutral-300 bg-neutral-100/90 px-3.5 py-2.5">
+            <div className="mb-4 flex items-center justify-between gap-2 rounded-lg border border-neutral-300 bg-neutral-100/90 px-3.5 py-2.5">
               <code className="select-all font-mono text-xs font-bold tracking-wider text-black sm:text-sm">
                 {DELETE_CONFIRMATION_PHRASE}
               </code>
@@ -386,7 +386,7 @@ export default function DeleteAccountPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => void handleCopyPhrase()}
-                className="h-8 shrink-0 rounded-none border-neutral-300 bg-white px-2.5 font-mono text-[10px] font-bold uppercase tracking-wider text-black hover:bg-neutral-50"
+                className="h-8 shrink-0 rounded-full border-neutral-300 bg-white px-2.5 font-mono text-[10px] font-bold uppercase tracking-wider text-black hover:bg-neutral-50"
               >
                 {copiedPhrase ? (
                   <>
@@ -416,7 +416,7 @@ export default function DeleteAccountPage() {
                   value={phraseInput}
                   onChange={(e) => setPhraseInput(e.target.value)}
                   required
-                  className="h-10 rounded-none border-neutral-200 bg-neutral-50/90 font-mono text-xs text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
+                  className="h-10 rounded-[8px] border-neutral-200 bg-neutral-50/90 font-mono text-xs text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
                 />
               </div>
 
@@ -425,14 +425,14 @@ export default function DeleteAccountPage() {
                   type="button"
                   variant="outline"
                   onClick={() => setStep("verify")}
-                  className="h-10 w-full rounded-none border-neutral-300 text-xs font-semibold text-black hover:bg-neutral-50 sm:w-auto sm:px-5"
+                  className="h-10 w-full rounded-full border-neutral-300 text-xs font-semibold text-black hover:bg-neutral-50 sm:w-auto sm:px-5"
                 >
                   Back
                 </Button>
                 <Button
                   type="submit"
                   disabled={!phraseMatched}
-                  className="group relative h-10 w-full flex-1 rounded-none bg-black text-xs font-semibold uppercase tracking-wider text-white hover:bg-neutral-800 disabled:opacity-40"
+                  className="group relative overflow-hidden h-10 w-full flex-1 rounded-full bg-black text-xs font-semibold uppercase tracking-wider text-white hover:bg-neutral-800 disabled:opacity-40"
                 >
                   <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
                   Continue to Final Warning
@@ -464,7 +464,7 @@ export default function DeleteAccountPage() {
               </p>
             </div>
 
-            <div className="mb-3.5 border border-[#E10600]/40 bg-red-50/70 p-3 text-xs text-red-950">
+            <div className="mb-3.5 rounded-lg border border-[#E10600]/40 bg-red-50/70 p-3 text-xs text-red-950">
               <p className="font-bold uppercase tracking-wider text-[#E10600]">
                 Permanent Erasure Notice
               </p>
@@ -488,7 +488,7 @@ export default function DeleteAccountPage() {
                   onChange={(e) => setFinalInput(e.target.value)}
                   disabled={isDeleting}
                   required
-                  className="h-10 rounded-none border-red-200 bg-red-50/20 font-mono text-xs uppercase text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
+                  className="h-10 rounded-[8px] border-red-200 bg-red-50/20 font-mono text-xs uppercase text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
                 />
               </div>
 
@@ -498,14 +498,14 @@ export default function DeleteAccountPage() {
                   variant="outline"
                   disabled={isDeleting}
                   onClick={() => setStep("phrase")}
-                  className="h-11 w-full rounded-none border-neutral-300 text-xs font-semibold text-black hover:bg-neutral-50 sm:w-auto sm:px-5"
+                  className="h-11 w-full rounded-full border-neutral-300 text-xs font-semibold text-black hover:bg-neutral-50 sm:w-auto sm:px-5"
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
                   disabled={isDeleting || countdown > 0 || !finalKeywordMatched}
-                  className="h-11 w-full flex-1 rounded-none bg-[#E10600] text-xs font-bold uppercase tracking-wider text-white tabular-nums hover:bg-red-700 disabled:bg-neutral-300 disabled:text-neutral-600"
+                  className="h-11 w-full flex-1 rounded-full bg-[#E10600] text-xs font-bold uppercase tracking-wider text-white tabular-nums hover:bg-red-700 disabled:bg-neutral-300 disabled:text-neutral-600"
                 >
                   {isDeleting ? (
                     <span className="inline-flex items-center gap-2">

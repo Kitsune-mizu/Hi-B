@@ -393,8 +393,8 @@ function AdminPanelLoginForm() {
             <div
               className={`inline-flex items-center gap-2 border px-3 py-1.5 transition-colors duration-300 ${
                 isLocked || failedAttempts > 0
-                  ? "border-[#E10600]/45 bg-[#E10600]/10 text-[#ff5a54]"
-                  : "border-neutral-800 bg-neutral-900/60 text-neutral-300"
+                  ? "rounded-lg border-[#E10600]/45 bg-[#E10600]/10 text-[#ff5a54]"
+                  : "rounded-lg border-neutral-800 bg-neutral-900/60 text-neutral-300"
               }`}
             >
               {isLocked || failedAttempts > 0 ? (
@@ -566,7 +566,7 @@ function AdminPanelLoginForm() {
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.24, ease: CYBER_EASE }}
                   role="alert"
-                  className="mb-5 border border-[#E10600]/55 bg-[#E10600]/[0.08] p-3.5"
+                  className="mb-5 rounded-lg border border-[#E10600]/55 bg-[#E10600]/[0.08] p-3.5"
                 >
                   <div className="flex items-center justify-between gap-2 border-b border-[#E10600]/25 pb-1.5 font-mono text-[10px] tracking-[0.18em] text-[#ff5a54] uppercase">
                     <span className="flex items-center gap-1.5 font-semibold">
@@ -597,7 +597,7 @@ function AdminPanelLoginForm() {
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.24, ease: CYBER_EASE }}
                   role="alert"
-                  className="mb-5 border border-[#E10600]/45 bg-[#E10600]/10 p-3 text-sm text-[#ff4d47]"
+                  className="mb-5 rounded-lg border border-[#E10600]/45 bg-[#E10600]/10 p-3 text-sm text-[#ff4d47]"
                 >
                   <p>{errorMessage || "Authentication warning recorded"}</p>
                   {failedAttempts === 1 && (
@@ -631,7 +631,7 @@ function AdminPanelLoginForm() {
                   placeholder="admin@hikaru.jp"
                   required
                   disabled={isLoading || isLocked}
-                  className="h-11 rounded-none border-neutral-800 bg-neutral-900/90 text-white placeholder:text-neutral-600 focus-visible:border-[#E10600] focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-45"
+                  className="h-11 rounded-[8px] border-neutral-800 bg-neutral-900/90 text-white placeholder:text-neutral-600 focus-visible:border-[#E10600] focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-45"
                 />
               </div>
 
@@ -647,14 +647,14 @@ function AdminPanelLoginForm() {
                   placeholder="Enter your password"
                   required
                   disabled={isLoading || isLocked}
-                  className="h-11 rounded-none border-neutral-800 bg-neutral-900/90 text-white placeholder:text-neutral-600 focus-visible:border-[#E10600] focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-45"
+                  className="h-11 rounded-[8px] border-neutral-800 bg-neutral-900/90 text-white placeholder:text-neutral-600 focus-visible:border-[#E10600] focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-45"
                 />
               </div>
 
               <Button
                 type="submit"
                 disabled={isLoading || isLocked}
-                className={`group relative h-11 w-full rounded-none font-semibold tracking-wide transition-colors ${
+                className={`group relative overflow-hidden h-11 w-full rounded-full font-semibold tracking-wide transition-colors ${
                   isLocked
                     ? "border border-[#E10600]/40 bg-[#E10600]/15 text-[#ff5a54] hover:bg-[#E10600]/15 disabled:opacity-90"
                     : "bg-white text-black hover:bg-neutral-200"

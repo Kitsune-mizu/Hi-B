@@ -511,7 +511,7 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
             <Button
               type="submit"
               disabled={isSubmitting || !isDirty}
-              className="bg-slate-900 text-white hover:bg-slate-800 h-10 px-6 rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="bg-slate-900 text-white hover:bg-slate-800 h-10 px-6 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
                 <div className="flex items-center justify-center gap-2">
@@ -529,7 +529,7 @@ export function UnifiedProfile({ user }: UnifiedProfileProps) {
                 onClick={handleCancel}
                 disabled={isSubmitting}
                 variant="outline"
-                className="h-10 px-6 rounded-xl text-xs font-bold uppercase tracking-wider border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="h-10 px-6 rounded-full text-xs font-bold uppercase tracking-wider border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Cancel
               </Button>

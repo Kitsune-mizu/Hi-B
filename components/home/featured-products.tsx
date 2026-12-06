@@ -91,7 +91,7 @@ export function FeaturedProducts({ products }: FeaturedProductsProps) {
             <Button
               asChild
               variant="outline"
-              className="gap-2 hidden sm:flex border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 shadow-sm rounded-xl h-10 px-4 text-xs font-semibold tracking-wide transition-colors"
+              className="gap-2 hidden sm:flex border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 shadow-sm rounded-full h-10 px-4 text-xs font-semibold tracking-wide transition-colors"
             >
               <Link href="/products">
                 View All
@@ -131,7 +131,7 @@ export function FeaturedProducts({ products }: FeaturedProductsProps) {
           <Button
             asChild
             variant="outline"
-            className="w-full gap-2 border-slate-200 text-slate-600 bg-white hover:bg-slate-50 hover:text-slate-900 rounded-xl h-11 text-xs font-bold tracking-wide shadow-sm"
+            className="w-full gap-2 border-slate-200 text-slate-600 bg-white hover:bg-slate-50 hover:text-slate-900 rounded-full h-11 text-xs font-bold tracking-wide shadow-sm"
           >
             <Link href="/products">
               View All Products

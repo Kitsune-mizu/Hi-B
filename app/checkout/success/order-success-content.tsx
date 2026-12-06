@@ -234,13 +234,13 @@ export default function OrderSuccessPage() {
           <Link href="/account/orders" className="flex-1">
             <Button
               variant="outline"
-              className="w-full border-slate-200 bg-white/90 text-slate-500 hover:bg-slate-50 hover:text-slate-900 h-10 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shadow-sm"
+              className="w-full border-slate-200 bg-white/90 text-slate-500 hover:bg-slate-50 hover:text-slate-900 h-10 rounded-full text-xs font-bold uppercase tracking-wider transition-colors shadow-sm"
             >
               Order History
             </Button>
           </Link>
           <Link href="/products" className="flex-1">
-            <Button className="w-full bg-slate-900 text-white hover:bg-slate-800 h-10 rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm transition-colors">
+            <Button className="w-full bg-slate-900 text-white hover:bg-slate-800 h-10 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm transition-colors">
               Continue Shopping
               <ArrowRight className="h-3.5 w-3.5 ml-1.5 shrink-0" />
             </Button>

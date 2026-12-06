@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { ProductsGrid } from "@/components/products/products-grid";
-import { ProductFilters } from "@/components/products/product-filters";
+import { ProductFilters, MobileProductFilterWrapper } from "@/components/products/product-filters";
+import { ProductSearch } from "@/components/products/product-search";
 import {
   buildEffectivePriceFilter,
   normalizeCatalogSearch,
@@ -155,7 +156,7 @@ export default async function ProductsPage({
           <span className="absolute -left-10 bottom-16 text-[190px] font-black text-slate-200/35 leading-none tracking-tighter">
             蔵
           </span>
-          <div className="hidden lg:block absolute right-12 top-12">
+          <div className="hidden lg:block absolute right-10 top-4">
             <HankoStamp
               topChar="全品"
               bottomChar="目録"
@@ -172,28 +173,47 @@ export default async function ProductsPage({
         }>
           <div className="container mx-auto px-4 py-8 relative z-10">
             {/* Page Header */}
-            <div className="mb-8 relative">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="h-0.5 w-6 bg-red-600 rounded-full" />
-                <span className="font-mono text-[10px] font-bold tracking-[0.25em] text-slate-400 uppercase">
-                  NTK-GEAR // INDEX
-                </span>
+            <div className="mb-8 relative flex flex-col gap-5 lg:grid lg:grid-cols-[1fr_minmax(320px,440px)_1fr] lg:items-end lg:gap-6">
+              <div className="text-left">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="h-0.5 w-6 bg-red-600 rounded-full" />
+                  <span className="font-mono text-[10px] font-bold tracking-[0.25em] text-slate-400 uppercase">
+                    NTK-GEAR // INDEX
+                  </span>
+                </div>
+                <h1 className="font-heading text-3xl font-bold flex items-center uppercase">
+                  <span className="text-red-600 mr-2 select-none normal-case">|</span>
+                  {params.category ? params.category : "ALL PRODUCTS"}{" "}
+                  <span className="text-red-600 mx-2 font-bold normal-case">/</span>{" "}
+                  <span className="normal-case text-2xl font-bold text-slate-700">商品一覧</span>
+                </h1>
+                <p className="mt-2 text-muted-foreground pl-4 flex items-center gap-2 text-sm">
+                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-red-600/70" />
+                  <span>{products?.length || 0} products found</span>
+                </p>
               </div>
-              <h1 className="font-heading text-3xl font-bold flex items-center uppercase">
-                <span className="text-red-600 mr-2 select-none normal-case">|</span>
-                {params.category ? params.category : "ALL PRODUCTS"}{" "}
-                <span className="text-red-600 mx-2 font-bold normal-case">/</span>{" "}
-                <span className="normal-case text-2xl font-bold text-slate-700">商品一覧</span>
-              </h1>
-              <p className="mt-2 text-muted-foreground pl-4 flex items-center gap-2 text-sm">
-                <span className="inline-block h-1.5 w-1.5 rounded-full bg-red-600/70" />
-                <span>{products?.length || 0} products found</span>
-              </p>
+
+              <div className="mx-auto w-full max-w-md lg:max-w-none">
+                <MobileProductFilterWrapper
+                  categories={categories as string[]}
+                  brands={brands as string[]}
+                  currentCategory={params.category}
+                  currentBrand={params.brand}
+                  currentSort={params.sort}
+                  currentMinPrice={params.minPrice}
+                  currentMaxPrice={params.maxPrice}
+                  currentDiscount={params.discount}
+                >
+                  <ProductSearch key={params.search ?? ""} currentSearch={params.search} />
+                </MobileProductFilterWrapper>
+              </div>
+
+              <div className="hidden lg:block" aria-hidden="true" />
             </div>
 
             <div className="flex flex-col lg:flex-row gap-8">
               {/* Filters Sidebar */}
-              <aside className="w-full lg:w-64 shrink-0">
+              <aside className="hidden lg:block w-full lg:w-64 shrink-0">
                 <ProductFilters
                   categories={categories as string[]}
                   brands={brands as string[]}

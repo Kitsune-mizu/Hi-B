@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import Link from "next/link";
 import { m, AnimatePresence } from "motion/react";
 import { Minus, Plus, Trash2 } from "lucide-react";
@@ -62,19 +62,7 @@ function CartItemRow({
 
       {/* Product Image */}
       <div className="relative z-10 h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-slate-50 border border-slate-100">
-        {product.image_url ? (
-          <Image
-            src={product.image_url}
-            alt={product.name}
-            fill
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
-            sizes="96px"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-slate-300 text-xs font-bold select-none">
-            光
-          </div>
-        )}
+        <SafeImage src={product.image_urls?.[0] || product.image_url} alt={product.name} fill className="object-cover transition-transform duration-500 group-hover:scale-105" sizes="96px" />
       </div>
 
       {/* Product Details */}
@@ -108,7 +96,7 @@ function CartItemRow({
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors shrink-0"
+            className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors shrink-0"
             onClick={() => onRemove(item.id)}
             disabled={isLoading}
             aria-label="Remove item from cart"
@@ -119,7 +107,7 @@ function CartItemRow({
 
         {/* Quantity Controls & Row Total */}
         <div className="flex items-center justify-between mt-3 pt-2 border-t border-dashed border-slate-100">
-          <div className="flex items-center border border-slate-200 bg-white rounded-xl overflow-hidden h-9 shadow-sm">
+          <div className="flex items-center border border-slate-200 bg-white rounded-full overflow-hidden h-9 shadow-sm">
             <Button
               variant="ghost"
               size="icon"

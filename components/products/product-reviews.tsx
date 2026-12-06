@@ -260,7 +260,7 @@ export function ProductReviews({
             <Button
               asChild
               variant="outline"
-              className="w-full sm:w-auto border-slate-200 bg-white text-slate-700 hover:bg-red-50 hover:text-red-600 hover:border-red-200 font-bold rounded-xl text-xs h-10 shadow-sm px-6 uppercase tracking-wider transition-all"
+              className="w-full sm:w-auto border-slate-200 bg-white text-slate-700 hover:bg-red-50 hover:text-red-600 hover:border-red-200 font-bold rounded-full text-xs h-10 shadow-sm px-6 uppercase tracking-wider transition-all"
             >
               <Link href="/auth/login">Sign In</Link>
             </Button>
@@ -349,7 +349,7 @@ export function ProductReviews({
           <Button
             type="submit"
             disabled={isSubmitting}
-            className="bg-slate-900 text-white hover:bg-slate-800 h-10 px-5 rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm transition-colors"
+            className="bg-slate-900 text-white hover:bg-slate-800 h-10 px-5 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm transition-colors"
           >
             {isSubmitting ? "Submitting..." : "Submit Review"}
           </Button>
@@ -465,7 +465,7 @@ export function ProductReviews({
                               type="button"
                               onClick={() => startEditing(review)}
                               title="Edit your review (within 24 hours)"
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200/80 bg-slate-50/70 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                              className="inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-50/70 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
                             >
                               <Pencil className="h-3.5 w-3.5" />
                               <span>Edit</span>
@@ -477,7 +477,7 @@ export function ProductReviews({
                                   type="button"
                                   disabled={deletingId === review.id}
                                   onClick={() => handleDelete(review.id)}
-                                  className="inline-flex items-center rounded-lg bg-red-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-700 disabled:opacity-50 transition-colors"
+                                  className="inline-flex items-center rounded-full bg-red-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-700 disabled:opacity-50 transition-colors"
                                 >
                                   {deletingId === review.id
                                     ? "Deleting..."
@@ -487,7 +487,7 @@ export function ProductReviews({
                                   type="button"
                                   disabled={deletingId === review.id}
                                   onClick={() => setConfirmDeleteId(null)}
-                                  className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50 transition-colors"
+                                  className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50 transition-colors"
                                 >
                                   Cancel
                                 </button>
@@ -497,7 +497,7 @@ export function ProductReviews({
                                 type="button"
                                 onClick={() => setConfirmDeleteId(review.id)}
                                 title="Delete your review (within 24 hours)"
-                                className="inline-flex items-center gap-1 rounded-lg border border-slate-200/80 bg-slate-50/70 px-2 py-1 text-[11px] font-semibold text-slate-500 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors"
+                                className="inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-50/70 px-2 py-1 text-[11px] font-semibold text-slate-500 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                                 <span>Delete</span>
@@ -576,14 +576,14 @@ export function ProductReviews({
                               variant="outline"
                               disabled={isUpdating}
                               onClick={cancelEditing}
-                              className="h-8 px-3 rounded-lg text-xs font-semibold"
+                              className="h-8 px-3 rounded-full text-xs font-semibold"
                             >
                               Cancel
                             </Button>
                             <Button
                               type="submit"
                               disabled={isUpdating}
-                              className="h-8 px-4 rounded-lg bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold"
+                              className="h-8 px-4 rounded-full bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold"
                             >
                               {isUpdating ? "Saving..." : "Save Changes"}
                             </Button>

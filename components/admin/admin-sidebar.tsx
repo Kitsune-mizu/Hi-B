@@ -143,7 +143,7 @@ export function AdminSidebar() {
               <Button
                 variant="ghost"
                 className={cn(
-                  "w-full justify-between h-11 px-3 rounded-none transition-colors duration-200 group relative border overflow-hidden",
+                  "w-full justify-between h-11 px-4 rounded-full transition-colors duration-200 group relative border overflow-hidden",
                   isActive
                     ? "bg-slate-100/95 hover:bg-slate-100 text-slate-950 hover:text-slate-950 border-slate-300/90 shadow-2xs"
                     : "bg-transparent text-slate-600 border-transparent hover:bg-slate-50 hover:border-slate-200/80 hover:text-slate-950"

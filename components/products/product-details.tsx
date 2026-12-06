@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import Image from "next/image"
+import { SafeImage } from "@/components/ui/safe-image"
 import Link from "next/link"
 import { m, AnimatePresence } from "motion/react"
 import { ChevronRight, Heart, Minus, Plus, ShoppingCart, Truck, Shield, RefreshCw, ChevronLeft, CreditCard, Banknote } from "lucide-react"
@@ -98,7 +98,7 @@ export function ProductDetails({ product, isInWishlist: initialWishlist, isLogge
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
-          className="relative aspect-square overflow-hidden rounded-2xl bg-slate-50 border border-slate-200/60 shadow-sm"
+          className="relative aspect-square overflow-hidden rounded-[8px] bg-slate-50 border border-slate-200/60 shadow-sm"
         >
           {imageUrls.length > 0 ? (
             <>
@@ -111,8 +111,8 @@ export function ProductDetails({ product, isInWishlist: initialWishlist, isLogge
                   transition={{ duration: 0.22 }}
                   className="relative h-full w-full"
                 >
-                  <Image
-                    src={imageUrls[currentImageIndex] || "/placeholder.png"}
+                  <SafeImage
+                    src={imageUrls[currentImageIndex]}
                     alt={`${product.name} view ${currentImageIndex + 1}`}
                     fill
                     className="object-cover"
@@ -159,9 +159,14 @@ export function ProductDetails({ product, isInWishlist: initialWishlist, isLogge
               )}
             </>
           ) : (
-            <div className="flex h-full items-center justify-center text-slate-400 font-medium text-sm">
-              No image available
-            </div>
+            <SafeImage
+              src="/placeholder.png"
+              alt={product.name}
+              fill
+              className="object-cover"
+              sizes="(max-width: 768px) 100vw, 50vw"
+              priority
+            />
           )}
 
           {/* Out of stock backdrop overlay */}
@@ -286,7 +291,7 @@ export function ProductDetails({ product, isInWishlist: initialWishlist, isLogge
           {!isOutOfStock && (
             <div className="flex items-center gap-4 mb-6">
               <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Quantity</span>
-              <div className="flex items-center border border-slate-200 bg-white rounded-xl overflow-hidden h-10 shadow-sm">
+              <div className="flex items-center border border-slate-200 bg-white rounded-[8px] overflow-hidden h-10 shadow-sm">
                 <Button 
                   variant="ghost" 
                   size="icon" 
@@ -314,7 +319,7 @@ export function ProductDetails({ product, isInWishlist: initialWishlist, isLogge
           <div className="flex gap-3">
             <Button 
               size="lg" 
-              className="flex-1 gap-2 bg-slate-900 text-white hover:bg-slate-800 h-12 rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm transition-colors"
+              className="flex-1 gap-2 bg-slate-900 text-white hover:bg-slate-800 h-12 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm transition-colors"
               onClick={handleAddToCart}
               disabled={isOutOfStock || cartLoading}
             >
@@ -327,7 +332,7 @@ export function ProductDetails({ product, isInWishlist: initialWishlist, isLogge
               variant="outline" 
               onClick={handleToggleWishlist}
               className={cn(
-                "h-12 w-12 p-0 rounded-xl border-slate-200 bg-white shadow-sm transition-all",
+                "h-12 w-12 p-0 rounded-full border-slate-200 bg-white shadow-sm transition-all",
                 isWishlisted 
                   ? "bg-rose-50/60 border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700" 
                   : "text-slate-400 hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300"

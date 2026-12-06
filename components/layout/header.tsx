@@ -481,7 +481,7 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                         </div>
                       ) : (
                         <Link href="/auth/login" onClick={() => setMobileOpen(false)}>
-                          <Button className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-xl h-10 font-semibold text-sm">
+                          <Button className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-full h-10 font-semibold text-sm">
                             Sign In
                           </Button>
                         </Link>

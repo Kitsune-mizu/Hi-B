@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import Link from "next/link";
 import { Heart, ShoppingCart, Eye, ChevronDown, Loader2, CreditCard, Banknote } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,7 @@ interface ProductCardProps {
   onToggleWishlist?: (productId: string) => void;
   isInWishlist?: boolean;
   showActions?: boolean;
+  eager?: boolean;
 }
 
 export function ProductCard({
@@ -34,6 +35,7 @@ export function ProductCard({
   onToggleWishlist,
   isInWishlist = false,
   showActions = true,
+  eager = false,
 }: ProductCardProps) {
   const outOfStock = isOutOfStock(product);
 
@@ -41,7 +43,7 @@ export function ProductCard({
   const [isHovering, setIsHovering] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isAdding, setIsAdding] = useState(false);
-  const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
+
 
   const allImages = useMemo(
     () =>
@@ -59,10 +61,7 @@ export function ProductCard({
   const activeImageSrc =
     allImages[safeImageIndex] || getProductImage(product);
 
-  const imageSrc =
-    failedImageSrc === activeImageSrc
-      ? "/placeholder.png"
-      : activeImageSrc;
+  const imageSrc = activeImageSrc;
 
   // Automatically rotate product images while hovering.
   useEffect(() => {
@@ -107,7 +106,7 @@ export function ProductCard({
       )}
 
       <div
-        className="group relative bg-white border border-slate-200/60 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-md hover:border-slate-200 flex flex-col h-full"
+        className="group relative bg-white border border-slate-200/60 rounded-[8px] overflow-hidden transition-all duration-300 hover:shadow-md hover:border-slate-200 flex flex-col h-full"
         onMouseEnter={() => setIsHovering(true)}
         onMouseLeave={() => {
           setIsHovering(false);
@@ -122,16 +121,14 @@ export function ProductCard({
           </div>
           <Link href={`/products/${product.slug}`} className="relative block h-full w-full">
             {imageSrc ? (
-              <Image
-                src={imageSrc || "/placeholder.png"}
+              <SafeImage
+                src={imageSrc}
                 alt={product.name}
                 fill
+                loading={eager ? "eager" : undefined}
                 className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                 quality={85}
-                onError={() => {
-                  setFailedImageSrc(activeImageSrc);
-                }}
               />
             ) : (
               <div className="flex h-full items-center justify-center text-slate-300">
@@ -168,7 +165,7 @@ export function ProductCard({
                   size="sm"
                   disabled={outOfStock || isAdding}
                   onClick={handleAddToCart}
-                  className="flex-1 bg-slate-900 text-white hover:bg-slate-800 text-xs h-9 rounded-xl font-semibold shadow-sm transition-colors"
+                  className="flex-1 bg-slate-900 text-white hover:bg-slate-800 hover:text-white text-xs h-9 rounded-full font-semibold shadow-sm transition-colors"
                 >
                   {isAdding ? (
                     <>
@@ -188,7 +185,7 @@ export function ProductCard({
                 <Button
                   variant="secondary"
                   size="icon"
-                  className="bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-950 border border-slate-200/50 h-9 w-9 rounded-xl shadow-sm transition-colors"
+                  className="bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-950 border border-slate-200/50 h-9 w-9 rounded-full shadow-sm transition-colors"
                   title="Quick View"
                 >
                   <Eye className="h-4 w-4" />
@@ -200,7 +197,7 @@ export function ProductCard({
                 <Button
                   variant="secondary"
                   size="icon"
-                  className="bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-950 border border-slate-200/50 h-9 w-9 rounded-xl shadow-sm transition-colors"
+                  className="bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-950 border border-slate-200/50 h-9 w-9 rounded-full shadow-sm transition-colors"
                   onClick={(e) => {
                     e.preventDefault();
                     onToggleWishlist(product.id);

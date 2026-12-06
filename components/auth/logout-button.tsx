@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { LogOut, Loader2 } from "lucide-react";
@@ -120,7 +120,7 @@ export function LogoutLink({
     <button
       type="button"
       className={cn(
-        "group flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-md text-sm font-medium text-neutral-600 border border-neutral-200 hover:bg-red-50 hover:text-[#E10600] hover:border-red-200 transition-all duration-200",
+        "group flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-full text-sm font-medium text-neutral-600 border border-neutral-200 hover:bg-red-50 hover:text-[#E10600] hover:border-red-200 transition-all duration-200",
         isLoggingOut && "opacity-70 cursor-not-allowed",
         className,
       )}

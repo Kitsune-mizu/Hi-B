@@ -97,7 +97,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="ghost"
-                    className="group relative flex items-center gap-2.5 px-3 hover:bg-slate-100/80 data-[state=open]:bg-slate-100 text-slate-900 transition-colors h-11 rounded-none border border-transparent hover:border-slate-200/80"
+                    className="group relative overflow-hidden flex items-center gap-2.5 px-3 hover:bg-slate-100/80 data-[state=open]:bg-slate-100 text-slate-900 transition-colors h-11 rounded-full border border-transparent hover:border-slate-200/80"
                   >
                     <span className="absolute bottom-0 left-0 h-[2px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
                     <div className="relative h-8 w-8 bg-slate-950 flex items-center justify-center text-white text-xs font-mono font-bold shrink-0">
@@ -115,9 +115,9 @@ export function AdminHeader({ user }: AdminHeaderProps) {
                 <DropdownMenuContent
                   align="end"
                   sideOffset={8}
-                  className="w-60 p-2 rounded-none bg-white/95 backdrop-blur-md border border-slate-200 shadow-xl shadow-slate-900/5"
+                  className="w-60 p-2 rounded-lg bg-white/95 backdrop-blur-md border border-slate-200 shadow-xl shadow-slate-900/5"
                 >
-                  <div className="flex items-center gap-3 px-3 py-2.5 bg-slate-50 border border-slate-200/80 mb-1.5 relative">
+                  <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-slate-50 border border-slate-200/80 mb-1.5 relative">
                     <span className="absolute top-0 left-0 h-[2px] w-8 bg-[#E10600]" />
                     <div className="h-9 w-9 bg-slate-950 flex items-center justify-center text-white text-xs font-mono font-bold shrink-0">
                       {userInitial}

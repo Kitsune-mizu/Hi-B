@@ -113,7 +113,7 @@ function ChangePasswordForm() {
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
             disabled={isLoading}
-            className="h-10 rounded-none bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
+            className="h-10 rounded-[8px] bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
           />
         </div>
 
@@ -133,7 +133,7 @@ function ChangePasswordForm() {
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             disabled={isLoading}
-            className="h-10 rounded-none bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
+            className="h-10 rounded-[8px] bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
           />
         </div>
 
@@ -151,12 +151,12 @@ function ChangePasswordForm() {
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             disabled={isLoading}
-            className="h-10 rounded-none bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
+            className="h-10 rounded-[8px] bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
           />
         </div>
 
         {/* Compact Strong Password Tips */}
-        <div className="bg-neutral-50 border border-neutral-200 p-3 space-y-1.5">
+        <div className="rounded-lg bg-neutral-50 border border-neutral-200 p-3 space-y-1.5">
           <h4 className="font-mono text-[10px] font-semibold tracking-wider text-neutral-600 uppercase">
             Strong Password Tips
           </h4>
@@ -182,7 +182,7 @@ function ChangePasswordForm() {
 
         <Button
           type="submit"
-          className="group relative w-full h-10 rounded-none bg-black text-white font-semibold tracking-wide hover:bg-neutral-800"
+          className="group relative overflow-hidden w-full h-10 rounded-full bg-black text-white font-semibold tracking-wide hover:bg-neutral-800"
           disabled={isLoading}
         >
           <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />

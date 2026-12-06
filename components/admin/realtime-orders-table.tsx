@@ -431,7 +431,7 @@ export function RealtimeOrdersTable() {
                   size="sm"
                   variant="outline"
                   onClick={() => openDetailModal(order)}
-                  className="border-slate-300 font-mono text-[10px] font-bold uppercase tracking-wider h-8 rounded-none px-3 shadow-none hover:bg-slate-950 hover:text-white hover:border-slate-950 transition-all inline-flex items-center"
+                  className="border-slate-300 font-mono text-[10px] font-bold uppercase tracking-wider h-8 rounded-full px-3 shadow-none hover:bg-slate-950 hover:text-white hover:border-slate-950 transition-all inline-flex items-center"
                 >
                   VIEW DETAILS
                 </Button>
@@ -446,7 +446,7 @@ export function RealtimeOrdersTable() {
                   size="sm"
                   variant="outline"
                   onClick={() => openDetailModal(order)}
-                  className="bg-slate-50 border-slate-300 text-slate-800 hover:bg-slate-200 font-mono text-[10px] font-bold uppercase tracking-wider h-7 rounded-none px-2.5 shadow-none transition-all inline-flex items-center"
+                  className="bg-slate-50 border-slate-300 text-slate-800 hover:bg-slate-200 font-mono text-[10px] font-bold uppercase tracking-wider h-7 rounded-full px-2.5 shadow-none transition-all inline-flex items-center"
                 >
                   REVIEW
                 </Button>
@@ -455,7 +455,7 @@ export function RealtimeOrdersTable() {
                   variant="outline"
                   onClick={() => openRejectDialog(order)}
                   disabled={processing === order.id}
-                  className="border-slate-300 text-slate-600 font-mono text-[10px] font-bold uppercase tracking-wider h-7 rounded-none px-2.5 shadow-none hover:bg-slate-950 hover:text-white transition-all inline-flex items-center"
+                  className="border-slate-300 text-slate-600 font-mono text-[10px] font-bold uppercase tracking-wider h-7 rounded-full px-2.5 shadow-none hover:bg-slate-950 hover:text-white transition-all inline-flex items-center"
                 >
                   REJECT
                 </Button>
@@ -464,7 +464,7 @@ export function RealtimeOrdersTable() {
                   variant="destructive"
                   onClick={() => openApproveDialog(order)}
                   disabled={processing === order.id}
-                  className="bg-[#E10600] text-white hover:bg-red-700 font-mono text-[10px] font-bold uppercase tracking-wider h-7 rounded-none px-2.5 shadow-none transition-all inline-flex items-center"
+                  className="bg-[#E10600] text-white hover:bg-red-700 font-mono text-[10px] font-bold uppercase tracking-wider h-7 rounded-full px-2.5 shadow-none transition-all inline-flex items-center"
                 >
                   APPROVE
                 </Button>
@@ -478,7 +478,7 @@ export function RealtimeOrdersTable() {
                 size="sm"
                 variant="outline"
                 onClick={() => openDetailModal(order)}
-                className="font-mono text-[10px] font-bold uppercase tracking-wider h-8 rounded-none px-3 border-slate-200 text-slate-700 hover:border-slate-950 hover:bg-slate-950 hover:text-white transition-all inline-flex items-center shadow-none"
+                className="font-mono text-[10px] font-bold uppercase tracking-wider h-8 rounded-full px-3 border-slate-200 text-slate-700 hover:border-slate-950 hover:bg-slate-950 hover:text-white transition-all inline-flex items-center shadow-none"
               >
                 DETAILS
               </Button>
@@ -490,10 +490,10 @@ export function RealtimeOrdersTable() {
                   ["delivered", "cancelled", "canceled_request"].includes(order.status)
                 }
               >
-                <SelectTrigger className="w-34 h-8 font-mono text-[10px] font-bold uppercase tracking-wider rounded-none border-slate-300 bg-white text-slate-800 focus:ring-0 focus:border-[#E10600] shadow-none inline-flex items-center justify-between">
+                <SelectTrigger className="w-34 h-8 font-mono text-[10px] font-bold uppercase tracking-wider rounded-lg border-slate-300 bg-white text-slate-800 focus:ring-0 focus:border-[#E10600] shadow-none inline-flex items-center justify-between">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="rounded-none border-slate-300 shadow-lg">
+                <SelectContent className="rounded-lg border-slate-300 shadow-lg">
                   <SelectItem value="pending" className="font-mono text-xs rounded-none font-medium text-slate-700 cursor-pointer">Pending</SelectItem>
                   <SelectItem value="processing" className="font-mono text-xs rounded-none font-medium text-slate-700 cursor-pointer">Processing</SelectItem>
                   <SelectItem value="confirmed" className="font-mono text-xs rounded-none font-medium text-slate-700 cursor-pointer">Confirmed</SelectItem>
@@ -637,13 +637,13 @@ export function RealtimeOrdersTable() {
                 variant="destructive"
                 size="sm"
                 onClick={handleBulkDelete}
-                className="bg-[#E10600] hover:bg-red-700 font-mono text-[10px] font-bold uppercase tracking-wider h-8 rounded-none px-3 transition-colors"
+                className="bg-[#E10600] hover:bg-red-700 font-mono text-[10px] font-bold uppercase tracking-wider h-8 rounded-full px-3 transition-colors"
               >
                 <Trash2 className="h-3.5 w-3.5 mr-1" />
                 PURGE {selectedIds.length}
               </Button>
             )}
-            <div className="bg-slate-100 rounded-none p-0.5 flex border border-slate-300/80">
+            <div className="bg-slate-100 rounded-full p-0.5 flex border border-slate-300/80">
               <Button
                 variant="ghost"
                 size="sm"
@@ -652,7 +652,7 @@ export function RealtimeOrdersTable() {
                   setRowSelection({});
                 }}
                 disabled={!!query}
-                className={`font-mono text-[10px] font-black uppercase tracking-wider h-7 px-3 rounded-none transition-all ${
+                className={`font-mono text-[10px] font-black uppercase tracking-wider h-7 px-3 rounded-full transition-all ${
                   filterView === "all"
                     ? "bg-slate-950 text-[#FFE600] hover:bg-slate-900 hover:text-[#FFE600]"
                     : "text-slate-500 hover:text-slate-950"
@@ -668,7 +668,7 @@ export function RealtimeOrdersTable() {
                   setRowSelection({});
                 }}
                 disabled={!!query}
-                className={`font-mono text-[10px] font-black uppercase tracking-wider h-7 px-3 rounded-none transition-all ${
+                className={`font-mono text-[10px] font-black uppercase tracking-wider h-7 px-3 rounded-full transition-all ${
                   filterView === "archive"
                     ? "bg-slate-950 text-[#FFE600] hover:bg-slate-900 hover:text-[#FFE600]"
                     : "text-slate-500 hover:text-slate-950"
@@ -697,20 +697,20 @@ export function RealtimeOrdersTable() {
                   }
                   setQuery(event.target.value);
                 }}
-                className="pl-10 pr-9 h-10 font-mono text-xs bg-slate-50/60 border-slate-200 text-slate-900 focus-visible:ring-0 focus-visible:border-[#E10600] rounded-none shadow-none"
+                className="pl-10 pr-9 h-10 font-mono text-xs bg-slate-50/60 border-slate-200 text-slate-900 focus-visible:ring-0 focus-visible:border-[#E10600] rounded-lg shadow-none"
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 hover:bg-slate-200/70 transition-colors"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 hover:bg-slate-200/70 transition-colors"
                 >
                   <X className="w-3.5 h-3.5 text-slate-500" />
                 </button>
               )}
             </div>
 
-            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 bg-slate-50 border border-slate-200/90 px-3 py-2 rounded-none flex items-center gap-2">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 bg-slate-50 border border-slate-200/90 px-3 py-2 rounded-lg flex items-center gap-2">
               <span className="h-1.5 w-1.5 bg-[#E10600]" />
               <span>
                 SHOWING <span className="text-slate-950 font-black">{filteredOrders.length}</span> /{" "}
@@ -851,7 +851,7 @@ export function RealtimeOrdersTable() {
                   size="sm"
                   onClick={() => table.previousPage()}
                   disabled={!table.getCanPreviousPage()}
-                  className="h-8 px-3 rounded-none border-slate-200 shadow-none font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:bg-slate-950 hover:text-white transition-all disabled:opacity-40"
+                  className="h-8 px-3 rounded-full border-slate-200 shadow-none font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:bg-slate-950 hover:text-white transition-all disabled:opacity-40"
                 >
                   <ChevronLeft className="h-3.5 w-3.5 mr-1" />
                   PREV
@@ -861,7 +861,7 @@ export function RealtimeOrdersTable() {
                   size="sm"
                   onClick={() => table.nextPage()}
                   disabled={!table.getCanNextPage()}
-                  className="h-8 px-3 rounded-none border-slate-200 shadow-none font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:bg-slate-950 hover:text-white transition-all disabled:opacity-40"
+                  className="h-8 px-3 rounded-full border-slate-200 shadow-none font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:bg-slate-950 hover:text-white transition-all disabled:opacity-40"
                 >
                   NEXT
                   <ChevronRight className="h-3.5 w-3.5 ml-1" />
@@ -882,7 +882,7 @@ export function RealtimeOrdersTable() {
               }
             }}
           >
-            <AlertDialogContent className="max-w-md w-full bg-white rounded-none border border-slate-300 shadow-xl p-6 relative overflow-hidden">
+            <AlertDialogContent className="max-w-md w-full bg-white rounded-lg border border-slate-300 shadow-xl p-6 relative overflow-hidden">
               <span className="absolute top-0 left-0 h-[3px] w-24 bg-[#E10600]" />
               <span className="absolute top-0 left-24 h-[3px] w-8 bg-[#FFE600]" />
 
@@ -901,7 +901,7 @@ export function RealtimeOrdersTable() {
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <div className="space-y-4 py-2">
-                    <div className="bg-slate-50 p-4 rounded-none border border-slate-200 space-y-2">
+                    <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-2">
                       <div className="flex justify-between font-mono text-xs font-semibold">
                         <span className="text-slate-400 uppercase tracking-wider">ORDER NO:</span>
                         <span className="text-slate-950 font-bold">
@@ -917,12 +917,12 @@ export function RealtimeOrdersTable() {
                     </div>
                   </div>
                   <AlertDialogFooter className="gap-2 pt-2">
-                    <AlertDialogCancel className="border-slate-300 text-slate-600 hover:bg-slate-100 h-9 rounded-none font-mono text-xs font-bold uppercase tracking-wider shadow-none">
+                    <AlertDialogCancel className="border-slate-300 text-slate-600 hover:bg-slate-100 h-9 rounded-full font-mono text-xs font-bold uppercase tracking-wider shadow-none">
                       GO BACK
                     </AlertDialogCancel>
                     <AlertDialogAction
                       onClick={confirmDialog}
-                      className="bg-[#E10600] text-white hover:bg-red-700 h-9 rounded-none font-mono text-xs font-bold uppercase tracking-wider shadow-none"
+                      className="bg-[#E10600] text-white hover:bg-red-700 h-9 rounded-full font-mono text-xs font-bold uppercase tracking-wider shadow-none"
                     >
                       APPROVE CANCELLATION
                     </AlertDialogAction>
@@ -955,7 +955,7 @@ export function RealtimeOrdersTable() {
                             setDialogShortcut(shortcut);
                             setDialogReason(shortcut);
                           }}
-                          className={`font-mono text-xs justify-start h-auto py-2.5 px-3.5 rounded-none transition-all border ${
+                          className={`font-mono text-xs justify-start h-auto py-2.5 px-3.5 rounded-full transition-all border ${
                             dialogShortcut === shortcut
                               ? "bg-slate-950 text-[#FFE600] border-slate-950"
                               : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
@@ -967,12 +967,12 @@ export function RealtimeOrdersTable() {
                     </div>
                   </div>
                   <AlertDialogFooter className="gap-2 pt-2">
-                    <AlertDialogCancel className="border-slate-300 text-slate-600 hover:bg-slate-100 h-9 rounded-none font-mono text-xs font-bold uppercase tracking-wider shadow-none">
+                    <AlertDialogCancel className="border-slate-300 text-slate-600 hover:bg-slate-100 h-9 rounded-full font-mono text-xs font-bold uppercase tracking-wider shadow-none">
                       BACK
                     </AlertDialogCancel>
                     <AlertDialogAction
                       onClick={confirmDialog}
-                      className="bg-slate-950 text-white hover:bg-slate-800 h-9 rounded-none font-mono text-xs font-bold uppercase tracking-wider shadow-none"
+                      className="bg-slate-950 text-white hover:bg-slate-800 h-9 rounded-full font-mono text-xs font-bold uppercase tracking-wider shadow-none"
                     >
                       CONFIRM REJECTION
                     </AlertDialogAction>
@@ -1005,7 +1005,7 @@ export function RealtimeOrdersTable() {
                             setDialogShortcut(shortcut);
                             setDialogReason(shortcut);
                           }}
-                          className={`font-mono text-xs justify-start h-auto py-2.5 px-3.5 rounded-none transition-all border ${
+                          className={`font-mono text-xs justify-start h-auto py-2.5 px-3.5 rounded-full transition-all border ${
                             dialogShortcut === shortcut
                               ? "bg-slate-950 text-[#FFE600] border-slate-950 font-bold"
                               : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
@@ -1017,12 +1017,12 @@ export function RealtimeOrdersTable() {
                     </div>
                   </div>
                   <AlertDialogFooter className="gap-2 pt-2">
-                    <AlertDialogCancel className="border-slate-300 text-slate-600 hover:bg-slate-100 h-9 rounded-none font-mono text-xs font-bold uppercase tracking-wider shadow-none">
+                    <AlertDialogCancel className="border-slate-300 text-slate-600 hover:bg-slate-100 h-9 rounded-full font-mono text-xs font-bold uppercase tracking-wider shadow-none">
                       BACK
                     </AlertDialogCancel>
                     <AlertDialogAction
                       onClick={confirmDialog}
-                      className="bg-[#E10600] text-white hover:bg-red-700 h-9 rounded-none font-mono text-xs font-bold uppercase tracking-wider shadow-none"
+                      className="bg-[#E10600] text-white hover:bg-red-700 h-9 rounded-full font-mono text-xs font-bold uppercase tracking-wider shadow-none"
                     >
                       CANCEL ORDER
                     </AlertDialogAction>
@@ -1037,7 +1037,7 @@ export function RealtimeOrdersTable() {
             <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4 sm:p-6 print:p-0 print:bg-white backdrop-blur-xs select-none">
               <Card
                 id="print-section"
-                className="w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-white shadow-2xl border border-slate-300 rounded-none flex flex-col relative print:max-h-none print:shadow-none print:w-full print:m-0 print:overflow-visible"
+                className="w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-white shadow-2xl border border-slate-300 rounded-lg flex flex-col relative print:max-h-none print:shadow-none print:w-full print:m-0 print:overflow-visible"
               >
                 <span className="absolute top-0 left-0 h-[3px] w-24 bg-[#E10600] no-print" />
                 <span className="absolute top-0 left-24 h-[3px] w-8 bg-[#FFE600] no-print" />
@@ -1060,7 +1060,7 @@ export function RealtimeOrdersTable() {
                       size="sm"
                       onClick={handlePrint}
                       variant="outline"
-                      className="border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-950 hover:text-white font-mono text-[10px] font-bold uppercase tracking-wider h-8 rounded-none px-3 shadow-none"
+                      className="border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-950 hover:text-white font-mono text-[10px] font-bold uppercase tracking-wider h-8 rounded-full px-3 shadow-none"
                     >
                       <Printer className="h-3.5 w-3.5 mr-1.5" />
                       PRINT RECEIPT
@@ -1068,7 +1068,7 @@ export function RealtimeOrdersTable() {
                     <Button
                       size="icon"
                       variant="ghost"
-                      className="h-8 w-8 rounded-none border border-slate-300 text-slate-500 hover:bg-slate-950 hover:text-white"
+                      className="h-8 w-8 rounded-full border border-slate-300 text-slate-500 hover:bg-slate-950 hover:text-white"
                       onClick={() => {
                         setDetailOrder(null);
                         setDetailOrderItems([]);
@@ -1149,7 +1149,7 @@ export function RealtimeOrdersTable() {
                     </div>
 
                     {detailOrder.notes && (
-                      <div className="bg-amber-50/70 border border-amber-300 rounded-none p-4 mt-4">
+                      <div className="bg-amber-50/70 border border-amber-300 rounded-lg p-4 mt-4">
                         <h3 className="font-mono text-[10px] font-black text-amber-800 uppercase tracking-[0.18em] mb-2 flex items-center gap-2">
                           <span className="w-2 h-2 bg-amber-500"></span>
                           ORDER NOTES
@@ -1225,7 +1225,7 @@ export function RealtimeOrdersTable() {
                   </div>
 
                   {getCancelReasonText(detailOrder.cancel_reason) && (
-                    <div className="mt-6 bg-red-50/70 border border-red-200 rounded-none p-4 no-print">
+                    <div className="mt-6 bg-red-50/70 border border-red-200 rounded-lg p-4 no-print">
                       <h3 className="font-mono text-[10px] font-black text-[#E10600] uppercase tracking-[0.18em] mb-1">
                         CANCELLATION REASON
                       </h3>

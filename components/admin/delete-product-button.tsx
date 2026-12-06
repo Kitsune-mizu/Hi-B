@@ -60,7 +60,7 @@ export function DeleteProductButton({ productId, productName, onDeleteSuccess }:
       </button>
 
       <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
-        <AlertDialogContent className="max-w-md w-full bg-white rounded-none border border-slate-300 shadow-xl p-6 relative overflow-hidden">
+        <AlertDialogContent className="max-w-md w-full bg-white rounded-lg border border-slate-300 shadow-xl p-6 relative overflow-hidden">
           <span className="absolute top-0 left-0 h-[3px] w-24 bg-red-600" />
           <span className="absolute top-0 left-24 h-[3px] w-8 bg-[#FFE600]" />
           <AlertDialogHeader>
@@ -76,13 +76,13 @@ export function DeleteProductButton({ productId, productName, onDeleteSuccess }:
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 pt-3">
-            <AlertDialogCancel className="border-slate-300 text-slate-600 hover:bg-slate-100 hover:text-slate-950 h-9 rounded-none font-mono text-xs font-bold uppercase tracking-wider shadow-none">
+            <AlertDialogCancel className="border-slate-300 text-slate-600 hover:bg-slate-100 hover:text-slate-950 h-9 rounded-full font-mono text-xs font-bold uppercase tracking-wider shadow-none">
               CANCEL
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
               disabled={isDeleting}
-              className="bg-red-600 text-white hover:bg-red-700 h-9 rounded-none font-mono text-xs font-bold uppercase tracking-wider shadow-none"
+              className="bg-red-600 text-white hover:bg-red-700 h-9 rounded-full font-mono text-xs font-bold uppercase tracking-wider shadow-none"
             >
               {isDeleting ? (
                 <div className="flex items-center gap-1.5">

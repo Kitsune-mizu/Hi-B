@@ -203,7 +203,7 @@ function ResetPasswordForm() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="py-10 flex flex-col items-center justify-center text-center space-y-3 border border-neutral-200 bg-neutral-50/60"
+            className="py-10 flex flex-col items-center justify-center text-center space-y-3 rounded-lg border border-neutral-200 bg-neutral-50/60"
             role="status"
             aria-live="polite"
           >
@@ -224,7 +224,7 @@ function ResetPasswordForm() {
             aria-live="polite"
           >
             <div className="flex items-center gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-neutral-50 border border-neutral-200">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-neutral-50 border border-neutral-200">
                 <CheckCircle2 className="h-5 w-5 text-[#E10600]" />
               </div>
               <div>
@@ -245,7 +245,7 @@ function ResetPasswordForm() {
             <Link href={successLoginHref} className="block">
               <Button
                 type="button"
-                className="group relative w-full h-11 rounded-none bg-black text-white font-semibold hover:bg-neutral-800"
+                className="group relative overflow-hidden w-full h-11 rounded-full bg-black text-white font-semibold hover:bg-neutral-800"
               >
                 <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
                 Back to Login
@@ -264,7 +264,7 @@ function ResetPasswordForm() {
             aria-live="assertive"
           >
             <div className="flex items-center gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-red-50 border border-[#E10600]/40">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-red-50 border border-[#E10600]/40">
                 <AlertTriangle className="h-5 w-5 text-[#E10600]" />
               </div>
               <div>
@@ -290,7 +290,7 @@ function ResetPasswordForm() {
               >
                 <Button
                   type="button"
-                  className="group relative w-full h-11 rounded-none bg-black text-white font-semibold hover:bg-neutral-800"
+                  className="group relative overflow-hidden w-full h-11 rounded-full bg-black text-white font-semibold hover:bg-neutral-800"
                 >
                   <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
                   Request New Reset Link
@@ -307,7 +307,7 @@ function ResetPasswordForm() {
                 <Button
                   type="button"
                   variant="outline"
-                  className="w-full h-11 rounded-none border-neutral-300 text-black hover:bg-neutral-50"
+                  className="w-full h-11 rounded-full border-neutral-300 text-black hover:bg-neutral-50"
                 >
                   Back to Login
                 </Button>
@@ -357,7 +357,7 @@ function ResetPasswordForm() {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   disabled={isLoading}
-                  className="h-10 rounded-none bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
+                  className="h-10 rounded-[8px] bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
                 />
               </div>
 
@@ -379,13 +379,13 @@ function ResetPasswordForm() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   disabled={isLoading}
-                  className="h-10 rounded-none bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
+                  className="h-10 rounded-[8px] bg-neutral-50/90 border-neutral-200 text-black placeholder:text-neutral-400 focus-visible:border-[#E10600] focus-visible:bg-white focus-visible:ring-0"
                 />
               </div>
 
               {/* Compact 2-Column Password Requirements */}
               <div
-                className="bg-neutral-50 border border-neutral-200 p-3 space-y-2"
+                className="rounded-lg bg-neutral-50 border border-neutral-200 p-3 space-y-2"
                 aria-label="Password requirements"
               >
                 <h4 className="font-mono text-[10px] font-semibold tracking-wider text-neutral-600 uppercase">
@@ -412,7 +412,7 @@ function ResetPasswordForm() {
 
               <Button
                 type="submit"
-                className="group relative w-full h-11 rounded-none bg-black text-white font-semibold tracking-wide hover:bg-neutral-800"
+                className="group relative overflow-hidden w-full h-11 rounded-full bg-black text-white font-semibold tracking-wide hover:bg-neutral-800"
                 disabled={isLoading}
               >
                 <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />

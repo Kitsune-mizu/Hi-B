@@ -166,7 +166,7 @@ export default async function SupportPage() {
                 <Button
                   asChild
                   variant="outline"
-                  className="flex-1 h-10 rounded-xl border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 text-xs font-bold uppercase tracking-wider"
+                  className="flex-1 h-10 rounded-full border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 text-xs font-bold uppercase tracking-wider"
                 >
                   <Link href="/">
                     <ArrowLeft className="h-3.5 w-3.5 mr-1.5" />
@@ -175,7 +175,7 @@ export default async function SupportPage() {
                 </Button>
                 <Button
                   asChild
-                  className="flex-1 h-10 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold uppercase tracking-wider shadow-sm"
+                  className="flex-1 h-10 rounded-full bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold uppercase tracking-wider shadow-sm"
                 >
                   <Link href="/products">
                     <ShoppingBag className="h-3.5 w-3.5 mr-1.5" />

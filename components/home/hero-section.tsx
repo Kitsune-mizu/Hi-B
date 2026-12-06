@@ -162,7 +162,7 @@ export function HeroSection() {
             <Button
               asChild
               size="lg"
-              className="bg-slate-900 text-white hover:bg-slate-800 gap-2 px-8 h-12 rounded-xl text-sm font-semibold tracking-wide transition-colors shadow-sm"
+              className="bg-slate-900 text-white hover:bg-slate-800 gap-2 px-8 h-12 rounded-full text-sm font-semibold tracking-wide transition-colors shadow-sm"
             >
               <Link href="/products">
                 Shop Collection
@@ -174,7 +174,7 @@ export function HeroSection() {
               asChild
               variant="outline"
               size="lg"
-              className="border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 h-12 px-8 rounded-xl text-sm font-semibold tracking-wide transition-colors shadow-sm"
+              className="border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 h-12 px-8 rounded-full text-sm font-semibold tracking-wide transition-colors shadow-sm"
             >
               <Link href="/products?category=featured">View Featured</Link>
             </Button>

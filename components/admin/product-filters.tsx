@@ -105,12 +105,12 @@ export function ProductFilters({ onSearch, onSort, onFilter, isLoading }: Produc
             value={searchQuery}
             onChange={(e) => handleSearch(e.target.value)}
             disabled={isLoading}
-            className="pl-10 pr-10 bg-slate-50/50 border-slate-200 text-slate-900 font-mono text-xs focus-visible:ring-0 focus-visible:border-red-600 shadow-none rounded-none h-11"
+            className="pl-10 pr-10 bg-slate-50/50 border-slate-200 text-slate-900 font-mono text-xs focus-visible:ring-0 focus-visible:border-red-600 shadow-none rounded-lg h-11"
           />
           {searchQuery && (
             <button
               onClick={() => handleSearch("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-slate-200/70 transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 hover:bg-slate-200/70 transition-colors"
             >
               <X className="w-3.5 h-3.5 text-slate-500" />
             </button>
@@ -120,7 +120,7 @@ export function ProductFilters({ onSearch, onSort, onFilter, isLoading }: Produc
         <Button
           variant={showFilters ? "default" : "outline"}
           onClick={() => setShowFilters(!showFilters)}
-          className={`shrink-0 rounded-none h-11 px-4 shadow-none transition-all border font-mono text-xs font-bold uppercase tracking-wider gap-2 ${
+          className={`shrink-0 rounded-full h-11 px-4 shadow-none transition-all border font-mono text-xs font-bold uppercase tracking-wider gap-2 ${
             showFilters
               ? "bg-slate-950 border-slate-950 text-[#FFE600] hover:bg-slate-900"
               : "bg-white border-slate-200 text-slate-700 hover:text-slate-950 hover:border-slate-400"
@@ -146,10 +146,10 @@ export function ProductFilters({ onSearch, onSort, onFilter, isLoading }: Produc
                 <div className="space-y-1.5">
                   <label className="font-mono text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em]">SORT ORDER</label>
                   <Select value={sortValue} onValueChange={handleSort} disabled={isLoading}>
-                    <SelectTrigger className="bg-white rounded-none shadow-none border-slate-200 font-mono text-xs font-semibold h-10 text-slate-800">
+                    <SelectTrigger className="bg-white rounded-lg shadow-none border-slate-200 font-mono text-xs font-semibold h-10 text-slate-800">
                       <SelectValue placeholder="Sort..." />
                     </SelectTrigger>
-                    <SelectContent className="rounded-none border-slate-200 shadow-lg">
+                    <SelectContent className="rounded-lg border-slate-200 shadow-lg">
                       {SORT_OPTIONS.map((option) => (
                         <SelectItem key={option.value} value={option.value} className="rounded-none font-mono text-xs cursor-pointer">
                           {option.label}
@@ -162,10 +162,10 @@ export function ProductFilters({ onSearch, onSort, onFilter, isLoading }: Produc
                 <div className="space-y-1.5">
                   <label className="font-mono text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em]">CATEGORY</label>
                   <Select value={category} onValueChange={setCategory} disabled={isLoading}>
-                    <SelectTrigger className="bg-white rounded-none shadow-none border-slate-200 font-mono text-xs font-semibold h-10 text-slate-800">
+                    <SelectTrigger className="bg-white rounded-lg shadow-none border-slate-200 font-mono text-xs font-semibold h-10 text-slate-800">
                       <SelectValue placeholder="All Categories" />
                     </SelectTrigger>
-                    <SelectContent className="rounded-none border-slate-200 shadow-lg max-h-60">
+                    <SelectContent className="rounded-lg border-slate-200 shadow-lg max-h-60">
                       <SelectItem value="all" className="rounded-none font-mono text-xs cursor-pointer">All Categories</SelectItem>
                       {CATEGORY_OPTIONS.map((cat) => (
                         <SelectItem key={cat} value={cat} className="rounded-none font-mono text-xs cursor-pointer">{cat}</SelectItem>
@@ -177,10 +177,10 @@ export function ProductFilters({ onSearch, onSort, onFilter, isLoading }: Produc
                 <div className="space-y-1.5">
                   <label className="font-mono text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em]">STOCK LEVEL</label>
                   <Select value={stockFilter} onValueChange={setStockFilter} disabled={isLoading}>
-                    <SelectTrigger className="bg-white rounded-none shadow-none border-slate-200 font-mono text-xs font-semibold h-10 text-slate-800">
+                    <SelectTrigger className="bg-white rounded-lg shadow-none border-slate-200 font-mono text-xs font-semibold h-10 text-slate-800">
                       <SelectValue placeholder="All Stock" />
                     </SelectTrigger>
-                    <SelectContent className="rounded-none border-slate-200 shadow-lg">
+                    <SelectContent className="rounded-lg border-slate-200 shadow-lg">
                       <SelectItem value="all" className="rounded-none font-mono text-xs cursor-pointer">All Stock</SelectItem>
                       <SelectItem value="in-stock" className="rounded-none font-mono text-xs cursor-pointer">In Stock</SelectItem>
                       <SelectItem value="low-stock" className="rounded-none font-mono text-xs cursor-pointer">Low Stock (&lt; 5)</SelectItem>
@@ -192,10 +192,10 @@ export function ProductFilters({ onSearch, onSort, onFilter, isLoading }: Produc
                 <div className="space-y-1.5">
                   <label className="font-mono text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em]">PRICE TIER</label>
                   <Select value={discountFilter} onValueChange={setDiscountFilter} disabled={isLoading}>
-                    <SelectTrigger className="bg-white rounded-none shadow-none border-slate-200 font-mono text-xs font-semibold h-10 text-slate-800">
+                    <SelectTrigger className="bg-white rounded-lg shadow-none border-slate-200 font-mono text-xs font-semibold h-10 text-slate-800">
                       <SelectValue placeholder="All Products" />
                     </SelectTrigger>
-                    <SelectContent className="rounded-none border-slate-200 shadow-lg">
+                    <SelectContent className="rounded-lg border-slate-200 shadow-lg">
                       <SelectItem value="all" className="rounded-none font-mono text-xs cursor-pointer">All Products</SelectItem>
                       <SelectItem value="on-sale" className="rounded-none font-mono text-xs cursor-pointer">On Sale / Discounted</SelectItem>
                       <SelectItem value="regular-price" className="rounded-none font-mono text-xs cursor-pointer">Regular Price Only</SelectItem>
@@ -208,13 +208,13 @@ export function ProductFilters({ onSearch, onSort, onFilter, isLoading }: Produc
                 <Button
                   variant="outline"
                   onClick={handleReset}
-                  className="rounded-none h-9 px-4 border-slate-300 text-slate-600 hover:border-red-600 hover:bg-red-50 hover:text-red-600 transition-all font-mono text-xs font-bold uppercase tracking-wider shadow-none"
+                  className="rounded-full h-9 px-4 border-slate-300 text-slate-600 hover:border-red-600 hover:bg-red-50 hover:text-red-600 transition-all font-mono text-xs font-bold uppercase tracking-wider shadow-none"
                 >
                   <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> RESET
                 </Button>
                 <Button
                   onClick={handleFilterChange}
-                  className="bg-slate-950 hover:bg-red-600 text-white gap-1.5 rounded-none font-mono text-xs font-bold uppercase tracking-wider h-9 px-5 shadow-none transition-colors"
+                  className="bg-slate-950 hover:bg-red-600 text-white gap-1.5 rounded-full font-mono text-xs font-bold uppercase tracking-wider h-9 px-5 shadow-none transition-colors"
                 >
                   <Check className="w-4 h-4" /> APPLY
                 </Button>

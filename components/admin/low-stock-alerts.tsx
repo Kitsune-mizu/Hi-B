@@ -101,7 +101,7 @@ export function LowStockAlerts() {
             products.map((product, idx) => (
               <div
                 key={product.id}
-                className="flex items-center justify-between p-3 rounded-none bg-slate-50/70 border border-slate-200/80 border-l-2 border-l-amber-500 transition-all hover:bg-amber-50/30 hover:border-amber-300"
+                className="flex items-center justify-between p-3 rounded-lg bg-slate-50/70 border border-slate-200/80 border-l-2 border-l-amber-500 transition-all hover:bg-amber-50/30 hover:border-amber-300"
               >
                 <div className="flex items-center gap-3 min-w-0 pr-4">
                   <span className="font-mono text-[10px] font-bold text-slate-400">

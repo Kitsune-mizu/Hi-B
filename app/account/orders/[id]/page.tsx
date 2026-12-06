@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
@@ -274,19 +274,7 @@ export default async function OrderDetailPage({
                         className="flex gap-4 p-4 bg-slate-50/70 rounded-xl border border-slate-100"
                       >
                         <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-white border border-slate-200">
-                          {product.image_url ? (
-                            <Image
-                              src={product.image_url}
-                              alt={product.name}
-                              fill
-                              className="object-cover"
-                              sizes="80px"
-                            />
-                          ) : (
-                            <div className="flex h-full items-center justify-center text-slate-300 text-xs font-bold select-none">
-                              光
-                            </div>
-                          )}
+                          <SafeImage src={product.image_url} alt={product.name} fill className="object-cover" sizes="80px" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <Link

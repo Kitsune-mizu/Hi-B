@@ -140,7 +140,7 @@ export function ValueProposition() {
                 placeholder="Enter your email"
                 className="w-full sm:w-64 px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-slate-500 text-sm focus:outline-none focus:border-white/30 focus:bg-white/[0.08] transition-all"
               />
-              <button className="px-6 py-3 bg-red-600 text-white text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-red-700 active:scale-[0.98] transition-all shadow-sm shrink-0">
+              <button className="px-6 py-3 bg-red-600 text-white text-xs font-bold uppercase tracking-wider rounded-full hover:bg-red-700 active:scale-[0.98] transition-all shadow-sm shrink-0">
                 Subscribe
               </button>
             </div>

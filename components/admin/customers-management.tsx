@@ -196,7 +196,7 @@ export function CustomersManagement() {
               variant="outline"
               size="sm"
               asChild
-              className="h-8 border-slate-300 font-mono text-[10px] font-bold uppercase tracking-wider rounded-none px-3 shadow-none hover:bg-slate-950 hover:text-white hover:border-slate-950 transition-all gap-1.5"
+              className="h-8 border-slate-300 font-mono text-[10px] font-bold uppercase tracking-wider rounded-full px-3 shadow-none hover:bg-slate-950 hover:text-white hover:border-slate-950 transition-all gap-1.5"
             >
               <Link href={`/admin/customers/${row.original.id}`}>
                 <Eye className="h-3.5 w-3.5 text-[#E10600]" />
@@ -282,13 +282,13 @@ export function CustomersManagement() {
                 placeholder="QUERY DIRECTORY // NAME OR EMAIL..."
                 value={search}
                 onChange={handleSearchChange}
-                className="pl-10 pr-9 h-10 rounded-none border-slate-200 bg-white text-slate-900 font-mono text-xs focus-visible:ring-0 focus-visible:border-[#E10600] shadow-none"
+                className="pl-10 pr-9 h-10 rounded-lg border-slate-200 bg-white text-slate-900 font-mono text-xs focus-visible:ring-0 focus-visible:border-[#E10600] shadow-none"
               />
               {search && (
                 <button
                   type="button"
                   onClick={() => setSearch("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 hover:bg-slate-200/70 transition-colors"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 hover:bg-slate-200/70 transition-colors"
                 >
                   <X className="w-3.5 h-3.5 text-slate-500" />
                 </button>
@@ -298,7 +298,7 @@ export function CustomersManagement() {
 
           <CardContent className="p-0">
             {error && (
-              <div className="m-4 p-3 bg-red-50 border border-red-200 font-mono text-xs font-bold uppercase tracking-wider text-[#E10600] rounded-none">
+              <div className="m-4 p-3 bg-red-50 border border-red-200 font-mono text-xs font-bold uppercase tracking-wider text-[#E10600] rounded-lg">
                 SYS.ERR // {error}
               </div>
             )}
@@ -421,7 +421,7 @@ export function CustomersManagement() {
                     size="sm"
                     onClick={() => handlePageChange(currentPage - 1)}
                     disabled={currentPage === 0}
-                    className="h-8 px-3 rounded-none border-slate-200 shadow-none font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:bg-slate-950 hover:text-white transition-all disabled:opacity-40"
+                    className="h-8 px-3 rounded-full border-slate-200 shadow-none font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:bg-slate-950 hover:text-white transition-all disabled:opacity-40"
                   >
                     <ChevronLeft className="h-3.5 w-3.5 mr-1" />
                     PREV
@@ -431,7 +431,7 @@ export function CustomersManagement() {
                     size="sm"
                     onClick={() => handlePageChange(currentPage + 1)}
                     disabled={currentPage === totalPages - 1}
-                    className="h-8 px-3 rounded-none border-slate-200 shadow-none font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:bg-slate-950 hover:text-white transition-all disabled:opacity-40"
+                    className="h-8 px-3 rounded-full border-slate-200 shadow-none font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:bg-slate-950 hover:text-white transition-all disabled:opacity-40"
                   >
                     NEXT
                     <ChevronRight className="h-3.5 w-3.5 ml-1" />

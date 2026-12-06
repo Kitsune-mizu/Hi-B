@@ -213,7 +213,7 @@ function VerifyEmailContent() {
 
           {/* Status Header */}
           <div className="flex items-center gap-3.5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center bg-neutral-50 border border-neutral-200">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-neutral-50 border border-neutral-200">
               {status === "loading" && (
                 <Loader2 className="h-6 w-6 text-neutral-700 animate-spin" />
               )}
@@ -253,7 +253,7 @@ function VerifyEmailContent() {
 
           {/* Timer box for pending state */}
           {status === "pending" && (
-            <div className="bg-neutral-50 border border-neutral-200 p-3.5 flex items-center justify-between">
+            <div className="rounded-lg bg-neutral-50 border border-neutral-200 p-3.5 flex items-center justify-between">
               <div>
                 <p className="font-mono text-[10px] tracking-wider text-neutral-500 uppercase">
                   Time Remaining
@@ -278,7 +278,7 @@ function VerifyEmailContent() {
                     variant="outline"
                     disabled={isResending}
                     onClick={handleResendEmail}
-                    className="w-full h-11 rounded-none border-neutral-300 text-black hover:bg-neutral-50"
+                    className="w-full h-11 rounded-full border-neutral-300 text-black hover:bg-neutral-50"
                   >
                     {isResending ? (
                       <>
@@ -295,7 +295,7 @@ function VerifyEmailContent() {
                 )}
                 <Button
                   variant="ghost"
-                  className="w-full h-10 rounded-none text-neutral-600 hover:text-black"
+                  className="w-full h-10 rounded-full text-neutral-600 hover:text-black"
                   onClick={handleBackToLogin}
                 >
                   {navigatingTo === "/auth/login" ? (
@@ -312,7 +312,7 @@ function VerifyEmailContent() {
 
             {status === "success" && (
               <Link href={loginHref} className="block">
-                <Button className="group relative w-full h-11 rounded-none bg-black text-white font-semibold hover:bg-neutral-800">
+                <Button className="group relative overflow-hidden w-full h-11 rounded-full bg-black text-white font-semibold hover:bg-neutral-800">
                   <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
                   Continue to Login
                 </Button>
@@ -321,7 +321,7 @@ function VerifyEmailContent() {
 
             {status === "failed" && (
               <Button
-                className="group relative w-full h-11 rounded-none bg-black text-white font-semibold hover:bg-neutral-800"
+                className="group relative overflow-hidden w-full h-11 rounded-full bg-black text-white font-semibold hover:bg-neutral-800"
                 onClick={handleBackToLogin}
               >
                 <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
@@ -339,7 +339,7 @@ function VerifyEmailContent() {
             {status === "expired" && (
               <>
                 <Button
-                  className="group relative w-full h-11 rounded-none bg-black text-white font-semibold hover:bg-neutral-800"
+                  className="group relative overflow-hidden w-full h-11 rounded-full bg-black text-white font-semibold hover:bg-neutral-800"
                   onClick={handleSignUpAgain}
                 >
                   <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
@@ -354,7 +354,7 @@ function VerifyEmailContent() {
                 </Button>
                 <Button
                   variant="outline"
-                  className="w-full h-10 rounded-none border-neutral-300 text-black hover:bg-neutral-50"
+                  className="w-full h-10 rounded-full border-neutral-300 text-black hover:bg-neutral-50"
                   onClick={handleBackToLogin}
                 >
                   {navigatingTo === "/auth/login" ? (
@@ -370,7 +370,7 @@ function VerifyEmailContent() {
             )}
 
             {status === "loading" && (
-              <Button disabled className="w-full h-11 rounded-none">
+              <Button disabled className="w-full h-11 rounded-full">
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                 Loading...
               </Button>

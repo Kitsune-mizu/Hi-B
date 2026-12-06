@@ -166,7 +166,7 @@ export function AuthCyberShell({
             transition={{ duration: 0.48, delay: 0.12, ease: CYBER_EASE }}
             className="relative z-10 space-y-4"
           >
-            <div className="inline-flex items-center gap-2 border border-neutral-200 bg-white px-3 py-1.5 text-neutral-700">
+            <div className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-neutral-700">
               {badgeIcon ?? <span className="h-1.5 w-1.5 bg-[#E10600]" />}
               <span className="font-mono text-[10px] tracking-[0.2em] uppercase">
                 {badgeText}

@@ -156,7 +156,7 @@ export default async function CartPage() {
                 <Button
                   asChild
                   variant="outline"
-                  className="h-9 px-5 rounded-xl border-slate-200 bg-white text-slate-800 hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 text-xs font-bold uppercase tracking-wider shadow-2xs"
+                  className="h-9 px-5 rounded-full border-slate-200 bg-white text-slate-800 hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 text-xs font-bold uppercase tracking-wider shadow-2xs"
                 >
                   <Link href="/products">Continue Shopping</Link>
                 </Button>

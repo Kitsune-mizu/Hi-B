@@ -30,7 +30,7 @@ export default function SignUpSuccessPage() {
         </div>
 
         <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center bg-neutral-50 border border-neutral-200">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-neutral-50 border border-neutral-200">
             <MailCheck className="h-6 w-6 text-[#E10600]" />
           </div>
           <div>
@@ -50,7 +50,7 @@ export default function SignUpSuccessPage() {
 
         <div className="space-y-2.5 pt-1">
           <Link href="/auth/login" className="block">
-            <Button className="group relative w-full h-11 rounded-none bg-black text-white font-semibold hover:bg-neutral-800">
+            <Button className="group relative overflow-hidden w-full h-11 rounded-full bg-black text-white font-semibold hover:bg-neutral-800">
               <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
               Back to Sign In
             </Button>
@@ -58,7 +58,7 @@ export default function SignUpSuccessPage() {
           <Link href="/" className="block">
             <Button
               variant="outline"
-              className="w-full h-11 rounded-none border-neutral-300 text-black hover:bg-neutral-50"
+              className="w-full h-11 rounded-full border-neutral-300 text-black hover:bg-neutral-50"
             >
               Continue to Homepage
             </Button>

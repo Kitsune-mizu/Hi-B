@@ -79,7 +79,7 @@ export function AnalyticsDashboard() {
   if (error) {
     return (
       <div className="p-6 lg:p-8">
-        <div className="p-4 bg-red-50/90 text-[#E10600] rounded-none border border-red-200 border-l-4 border-l-[#E10600] font-mono text-xs font-bold uppercase tracking-wider">
+        <div className="p-4 bg-red-50/90 text-[#E10600] rounded-lg border border-red-200 border-l-4 border-l-[#E10600] font-mono text-xs font-bold uppercase tracking-wider">
           SYS.ERR // ANALYTICS TELEMETRY FAILURE: {error}
         </div>
       </div>

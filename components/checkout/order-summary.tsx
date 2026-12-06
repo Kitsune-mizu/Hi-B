@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -79,19 +79,7 @@ export function OrderSummary({
             return (
               <div key={item.id} className="flex gap-4 group">
                 <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-50 border border-slate-100 shadow-sm">
-                  {product.image_url ? (
-                    <Image
-                      src={product.image_url}
-                      alt={product.name}
-                      fill
-                      className="object-cover transition-transform group-hover:scale-110"
-                      sizes="80px"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-neutral-300 font-heading text-xl">
-                      光
-                    </div>
-                  )}
+                  <SafeImage src={product.image_url} alt={product.name} fill className="object-cover transition-transform group-hover:scale-110" sizes="80px" />
                 </div>
                 <div className="flex-1 min-w-0 flex flex-col justify-center">
                   <Link

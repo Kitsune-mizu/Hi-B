@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import { ArrowLeft, Edit } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 import { getAdminProductById } from "@/lib/helpers/admin-product-query";
@@ -48,20 +48,18 @@ export default async function AdminProductPage({
             <CardTitle>Product Information</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-            {product.image_url && (
-              <div>
-                <p className="text-sm font-medium mb-2">Product Image</p>
-                <div className="relative w-full h-96 overflow-hidden rounded-lg">
-                  <Image
-                    src={product.image_url}
-                    alt={product.name}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 66vw"
-                    className="object-cover"
-                  />
-                </div>
+            <div>
+              <p className="text-sm font-medium mb-2">Product Image</p>
+              <div className="relative w-full h-96 overflow-hidden rounded-lg">
+                <SafeImage
+                  src={product.image_url}
+                  alt={product.name}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 66vw"
+                  className="object-cover"
+                />
               </div>
-            )}
+            </div>
 
             {product.description && (
               <div>
