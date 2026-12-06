@@ -1,6 +1,7 @@
 "use client";
 
 import { SafeImage } from "@/components/ui/safe-image";
+import { audiowide } from "@/lib/fonts";
 import { m } from "motion/react";
 import { CyberGridBackdrop, CyberHudLines, HankoStamp } from "@/components/home/neo-tokyo-accents";
 
@@ -129,16 +130,16 @@ export function AboutDan() {
             topChar="光る"
             bottomChar="冒険"
             subLabel="OFFICIAL"
-            className="absolute -right-2 bottom-6 -rotate-6 bg-white/80 backdrop-blur-[1px]"
+            className="absolute -right-2 bottom-6 -rotate-6 bg-white border-red-600 text-red-600 shadow-none"
           />
         </div>
 
         {/* Text Area below the image */}
-        <div className="flex flex-col items-center gap-1 mt-2">
-          <span className="text-2xl font-black text-slate-900 tracking-tight">
+        <div className={`${audiowide.className} flex flex-col items-center gap-1 mt-2`}>
+          <span className={`${audiowide.className} text-2xl text-slate-900 tracking-tight`}>
             光る冒険
           </span>
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-widest">
+          <span className={`${audiowide.className} text-xs text-slate-400 uppercase tracking-widest`}>
             Hikaru Adventure
           </span>
         </div>

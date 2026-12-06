@@ -80,14 +80,9 @@ export function AuthCyberShell({
           <CyberCircuitTopTrace variant="light" />
 
           {/* Top Brand Logo & Telemetry */}
-          <m.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: CYBER_EASE }}
-            className="relative z-10 flex items-center justify-between"
-          >
-            <Link href="/" className="flex items-center gap-3 group">
-              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center bg-black transition-transform duration-300 group-hover:scale-[1.03]">
+          <div className="relative z-10 flex items-center justify-between">
+            <Link href="/" className="flex items-center gap-3">
+              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center bg-black">
                 <span className="text-xl font-bold text-white font-heading">
                   光
                 </span>
@@ -109,7 +104,7 @@ export function AuthCyberShell({
               <span className="font-bold text-[#E10600]">+</span>
               <span>{sectorTag}</span>
             </div>
-          </m.div>
+          </div>
 
           {/* Center/Right Kanji Watermark + Endfield Yellow Node Badge */}
           <div
