@@ -386,7 +386,7 @@ export function RealtimeOrdersTable() {
           const order = row.original;
           return (
             <Badge
-              className={`font-mono text-[9px] font-black uppercase tracking-wider rounded-none px-2 py-0.5 border shadow-none select-none inline-flex items-center ${
+              className={`font-mono text-[9px] font-black uppercase tracking-wider rounded-[4px] px-2 py-0.5 border shadow-none select-none inline-flex items-center ${
                 getOrderStatusColor(order.status)
               }`}
               variant="outline"
@@ -490,17 +490,17 @@ export function RealtimeOrdersTable() {
                   ["delivered", "cancelled", "canceled_request"].includes(order.status)
                 }
               >
-                <SelectTrigger className="w-34 h-8 font-mono text-[10px] font-bold uppercase tracking-wider rounded-lg border-slate-300 bg-white text-slate-800 focus:ring-0 focus:border-[#E10600] shadow-none inline-flex items-center justify-between">
+                <SelectTrigger className="w-34 h-8 font-mono text-[10px] font-bold uppercase tracking-wider rounded-[8px] border-slate-300 bg-white text-slate-800 focus:ring-0 focus:border-[#E10600] shadow-none inline-flex items-center justify-between">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="rounded-lg border-slate-300 shadow-lg">
-                  <SelectItem value="pending" className="font-mono text-xs rounded-none font-medium text-slate-700 cursor-pointer">Pending</SelectItem>
-                  <SelectItem value="processing" className="font-mono text-xs rounded-none font-medium text-slate-700 cursor-pointer">Processing</SelectItem>
-                  <SelectItem value="confirmed" className="font-mono text-xs rounded-none font-medium text-slate-700 cursor-pointer">Confirmed</SelectItem>
-                  <SelectItem value="preparing" className="font-mono text-xs rounded-none font-medium text-slate-700 cursor-pointer">Preparing</SelectItem>
-                  <SelectItem value="shipped" className="font-mono text-xs rounded-none font-medium text-slate-700 cursor-pointer">Shipped</SelectItem>
-                  <SelectItem value="delivered" className="font-mono text-xs rounded-none font-medium text-slate-700 cursor-pointer">Delivered</SelectItem>
-                  <SelectItem value="cancelled" className="font-mono text-xs rounded-none font-bold text-[#E10600] focus:text-[#E10600] focus:bg-red-50 cursor-pointer">
+                <SelectContent className="rounded-[8px] border-slate-200 bg-white p-1 shadow-xl">
+                  <SelectItem value="pending" className="font-mono text-xs rounded-[6px] font-medium text-slate-700 cursor-pointer">Pending</SelectItem>
+                  <SelectItem value="processing" className="font-mono text-xs rounded-[6px] font-medium text-slate-700 cursor-pointer">Processing</SelectItem>
+                  <SelectItem value="confirmed" className="font-mono text-xs rounded-[6px] font-medium text-slate-700 cursor-pointer">Confirmed</SelectItem>
+                  <SelectItem value="preparing" className="font-mono text-xs rounded-[6px] font-medium text-slate-700 cursor-pointer">Preparing</SelectItem>
+                  <SelectItem value="shipped" className="font-mono text-xs rounded-[6px] font-medium text-slate-700 cursor-pointer">Shipped</SelectItem>
+                  <SelectItem value="delivered" className="font-mono text-xs rounded-[6px] font-medium text-slate-700 cursor-pointer">Delivered</SelectItem>
+                  <SelectItem value="cancelled" className="font-mono text-xs rounded-[6px] font-bold text-[#E10600] focus:text-[#E10600] focus:bg-red-50 cursor-pointer">
                     Cancel Order
                   </SelectItem>
                 </SelectContent>
@@ -525,7 +525,7 @@ export function RealtimeOrdersTable() {
               onCheckedChange={(checked) =>
                 table.toggleAllPageRowsSelected(!!checked)
               }
-              className="rounded-none border-slate-400 data-[state=checked]:bg-slate-950 data-[state=checked]:border-slate-950"
+              className="rounded-[4px] border-slate-400 data-[state=checked]:bg-slate-950 data-[state=checked]:border-slate-950"
             />
           ),
           cell: ({ row }) => (
@@ -533,7 +533,7 @@ export function RealtimeOrdersTable() {
               <Checkbox
                 checked={row.getIsSelected()}
                 onCheckedChange={(checked) => row.toggleSelected(!!checked)}
-                className="rounded-none border-slate-400 data-[state=checked]:bg-slate-950 data-[state=checked]:border-slate-950"
+                className="rounded-[4px] border-slate-400 data-[state=checked]:bg-slate-950 data-[state=checked]:border-slate-950"
               />
             </div>
           ),
@@ -601,7 +601,7 @@ export function RealtimeOrdersTable() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, delay: 0.08, ease: CYBER_EASE }}
     >
-      <Card className="relative shadow-2xs border-slate-200/90 rounded-none bg-white/95 overflow-hidden select-none">
+      <Card className="relative shadow-2xs border-slate-200/90 rounded-[8px] bg-white/95 overflow-hidden select-none">
         <m.span
           initial={{ scaleX: 0 }}
           animate={{ scaleX: 1 }}
@@ -613,7 +613,7 @@ export function RealtimeOrdersTable() {
         <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200/80 bg-slate-50/70 pb-3 pt-4 px-5">
           <CardTitle className="text-xs font-black text-slate-950 tracking-wider flex items-center uppercase">
             <span
-              className={`${audiowide.className} bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2.5`}
+              className={`${audiowide.className} rounded-[4px] bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2.5`}
             >
               {filterView === "archive" ? "ARC" : "LIVE"}
             </span>
@@ -697,7 +697,7 @@ export function RealtimeOrdersTable() {
                   }
                   setQuery(event.target.value);
                 }}
-                className="pl-10 pr-9 h-10 font-mono text-xs bg-slate-50/60 border-slate-200 text-slate-900 focus-visible:ring-0 focus-visible:border-[#E10600] rounded-lg shadow-none"
+                className="pl-10 pr-9 h-10 font-mono text-xs bg-slate-50/60 border-slate-200 text-slate-900 focus-visible:ring-0 focus-visible:border-[#E10600] rounded-[8px] shadow-none"
               />
               {query && (
                 <button
@@ -710,7 +710,7 @@ export function RealtimeOrdersTable() {
               )}
             </div>
 
-            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 bg-slate-50 border border-slate-200/90 px-3 py-2 rounded-lg flex items-center gap-2">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 bg-slate-50 border border-slate-200/90 px-3 py-2 rounded-[8px] flex items-center gap-2">
               <span className="h-1.5 w-1.5 bg-[#E10600]" />
               <span>
                 SHOWING <span className="text-slate-950 font-black">{filteredOrders.length}</span> /{" "}
@@ -769,20 +769,20 @@ export function RealtimeOrdersTable() {
                     <TableRow key={i} className="border-b border-slate-100">
                       {filterView === "archive" && (
                         <TableCell className="text-center align-middle h-16">
-                          <Skeleton className="h-4 w-4 rounded-none mx-auto" />
+                          <Skeleton className="h-4 w-4 rounded-[4px] mx-auto" />
                         </TableCell>
                       )}
                       <TableCell className="align-middle h-16 pl-5">
                         <div className="space-y-1.5">
-                          <Skeleton className="h-4 w-24 rounded-none" />
-                          <Skeleton className="h-3 w-16 rounded-none" />
+                          <Skeleton className="h-4 w-24 rounded-[6px]" />
+                          <Skeleton className="h-3 w-16 rounded-[6px]" />
                         </div>
                       </TableCell>
-                      <TableCell className="align-middle h-16"><Skeleton className="h-4 w-20 rounded-none" /></TableCell>
-                      <TableCell className="align-middle h-16"><Skeleton className="h-5 w-28 rounded-none" /></TableCell>
-                      <TableCell className="align-middle h-16"><Skeleton className="h-4 w-16 rounded-none" /></TableCell>
-                      <TableCell className="align-middle h-16"><Skeleton className="h-4 w-24 rounded-none" /></TableCell>
-                      <TableCell className="text-right pr-5 align-middle h-16"><Skeleton className="h-7 w-20 ml-auto rounded-none" /></TableCell>
+                      <TableCell className="align-middle h-16"><Skeleton className="h-4 w-20 rounded-[6px]" /></TableCell>
+                      <TableCell className="align-middle h-16"><Skeleton className="h-5 w-28 rounded-[6px]" /></TableCell>
+                      <TableCell className="align-middle h-16"><Skeleton className="h-4 w-16 rounded-[6px]" /></TableCell>
+                      <TableCell className="align-middle h-16"><Skeleton className="h-4 w-24 rounded-[6px]" /></TableCell>
+                      <TableCell className="text-right pr-5 align-middle h-16"><Skeleton className="h-7 w-20 ml-auto rounded-[6px]" /></TableCell>
                     </TableRow>
                   ))
                 ) : table.getRowModel().rows.length > 0 ? (
@@ -882,7 +882,7 @@ export function RealtimeOrdersTable() {
               }
             }}
           >
-            <AlertDialogContent className="max-w-md w-full bg-white rounded-lg border border-slate-300 shadow-xl p-6 relative overflow-hidden">
+            <AlertDialogContent className="max-w-md w-full bg-white rounded-[8px] border border-slate-300 shadow-xl p-6 overflow-hidden">
               <span className="absolute top-0 left-0 h-[3px] w-24 bg-[#E10600]" />
               <span className="absolute top-0 left-24 h-[3px] w-8 bg-[#FFE600]" />
 
@@ -901,7 +901,7 @@ export function RealtimeOrdersTable() {
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <div className="space-y-4 py-2">
-                    <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-2">
+                    <div className="bg-slate-50 p-4 rounded-[8px] border border-slate-200 space-y-2">
                       <div className="flex justify-between font-mono text-xs font-semibold">
                         <span className="text-slate-400 uppercase tracking-wider">ORDER NO:</span>
                         <span className="text-slate-950 font-bold">
@@ -1037,7 +1037,7 @@ export function RealtimeOrdersTable() {
             <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4 sm:p-6 print:p-0 print:bg-white backdrop-blur-xs select-none">
               <Card
                 id="print-section"
-                className="w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-white shadow-2xl border border-slate-300 rounded-lg flex flex-col relative print:max-h-none print:shadow-none print:w-full print:m-0 print:overflow-visible"
+                className="w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-white shadow-2xl border border-slate-300 rounded-[8px] flex flex-col relative print:max-h-none print:shadow-none print:w-full print:m-0 print:overflow-visible"
               >
                 <span className="absolute top-0 left-0 h-[3px] w-24 bg-[#E10600] no-print" />
                 <span className="absolute top-0 left-24 h-[3px] w-8 bg-[#FFE600] no-print" />
@@ -1103,7 +1103,7 @@ export function RealtimeOrdersTable() {
                         </div>
                         <Badge
                           variant="outline"
-                          className={`font-mono text-[9px] font-black uppercase tracking-wider rounded-none px-2 py-0.5 shadow-none select-none no-print ${getOrderStatusColor(detailOrder.status)}`}
+                          className={`font-mono text-[9px] font-black uppercase tracking-wider rounded-[4px] px-2 py-0.5 shadow-none select-none no-print ${getOrderStatusColor(detailOrder.status)}`}
                         >
                           {detailOrder.status.replace("_", " ")}
                         </Badge>
@@ -1149,7 +1149,7 @@ export function RealtimeOrdersTable() {
                     </div>
 
                     {detailOrder.notes && (
-                      <div className="bg-amber-50/70 border border-amber-300 rounded-lg p-4 mt-4">
+                      <div className="bg-amber-50/70 border border-amber-300 rounded-[8px] p-4 mt-4">
                         <h3 className="font-mono text-[10px] font-black text-amber-800 uppercase tracking-[0.18em] mb-2 flex items-center gap-2">
                           <span className="w-2 h-2 bg-amber-500"></span>
                           ORDER NOTES
@@ -1165,7 +1165,7 @@ export function RealtimeOrdersTable() {
                     <h3 className="font-mono text-[10px] font-black text-slate-400 uppercase tracking-[0.18em] mb-2.5">
                       ORDER SUMMARY
                     </h3>
-                    <div className="rounded-none border border-slate-200 overflow-hidden bg-white shadow-none">
+                    <div className="rounded-[8px] border border-slate-200 overflow-hidden bg-white shadow-none">
                       <Table>
                         <TableHeader className="bg-slate-50/80 border-b border-slate-200">
                           <TableRow className="hover:bg-transparent border-none">
@@ -1225,7 +1225,7 @@ export function RealtimeOrdersTable() {
                   </div>
 
                   {getCancelReasonText(detailOrder.cancel_reason) && (
-                    <div className="mt-6 bg-red-50/70 border border-red-200 rounded-lg p-4 no-print">
+                    <div className="mt-6 bg-red-50/70 border border-red-200 rounded-[8px] p-4 no-print">
                       <h3 className="font-mono text-[10px] font-black text-[#E10600] uppercase tracking-[0.18em] mb-1">
                         CANCELLATION REASON
                       </h3>

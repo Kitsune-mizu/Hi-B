@@ -161,7 +161,7 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
     >
       {/* LEFT SIDE - FORM */}
       <div className="lg:col-span-7 xl:col-span-8 space-y-6">
-        <div className="flex items-center gap-4 p-5 bg-white/95 border border-slate-200/90 relative">
+        <div className="flex items-center gap-4 p-5 rounded-[8px] bg-white/95 border border-slate-200/90 relative overflow-hidden">
           <span className="absolute top-0 left-0 h-[3px] w-16 bg-red-600" />
           <Link href="/admin/products">
             <Button variant="outline" size="icon" className="rounded-full border-slate-300 hover:bg-slate-950 hover:text-white shadow-none">
@@ -170,7 +170,7 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
           </Link>
           <div>
             <div className="flex items-center gap-2.5">
-              <span className={`${audiowide.className} bg-[#FFE600] text-black text-[10px] px-2 py-0.5`}>
+              <span className={`${audiowide.className} rounded-[4px] bg-[#FFE600] text-black text-[10px] px-2 py-0.5`}>
                 {mode === "create" ? "NEW" : "MOD"}
               </span>
               <h1 className="font-heading text-xl sm:text-2xl font-black flex items-center uppercase tracking-tight text-slate-950 leading-none">
@@ -189,11 +189,11 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
 
         <form onSubmit={handleSubmit(onValidSubmit)} className="space-y-6">
           {/* Card 1 */}
-          <Card className="relative shadow-2xs border-slate-200/90 rounded-none overflow-hidden bg-white/95">
+          <Card className="relative shadow-2xs border-slate-200/90 rounded-[8px] overflow-hidden bg-white/95">
             <span className="absolute top-0 left-0 h-[2.5px] w-12 bg-red-600" />
             <CardHeader className="bg-slate-50/70 border-b border-slate-200/80 pb-3">
               <CardTitle className="text-xs font-black text-slate-950 tracking-wider flex items-center uppercase">
-                <span className={`${audiowide.className} bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2`}>01</span>
+                <span className={`${audiowide.className} rounded-[4px] bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2`}>01</span>
                 <Package className="h-4 w-4 text-red-600 mr-1.5 shrink-0" /> BASIC INFORMATION <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">基本情報</span>
               </CardTitle>
             </CardHeader>
@@ -209,31 +209,31 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
                     },
                   })}
                   placeholder="e.g., Alpine Hiking Backpack"
-                  className="bg-slate-50/50 rounded-lg border-slate-200 focus-visible:border-red-600 focus-visible:ring-0"
+                  className="bg-slate-50/50 rounded-[8px] border-slate-200 focus-visible:border-red-600 focus-visible:ring-0"
                 />
                 {errors.name && <p className="text-xs font-mono text-red-600">{errors.name.message}</p>}
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="slug" className="font-mono text-xs font-bold uppercase tracking-wider">Slug (Auto-generated)</Label>
-                <Input id="slug" {...register("slug")} placeholder="alpine-hiking-backpack" disabled className="bg-slate-100 text-slate-500 font-mono text-xs rounded-lg" />
+                <Input id="slug" {...register("slug")} placeholder="alpine-hiking-backpack" disabled className="bg-slate-100 text-slate-500 font-mono text-xs rounded-[8px]" />
                 {errors.slug && <p className="text-xs font-mono text-red-600">{errors.slug.message}</p>}
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="description" className="font-mono text-xs font-bold uppercase tracking-wider">Description <span className="text-red-600">*</span></Label>
-                <Textarea id="description" {...register("description")} placeholder="Write a compelling product description..." rows={4} className="bg-slate-50/50 resize-none rounded-lg border-slate-200 focus-visible:border-red-600 focus-visible:ring-0" />
+                <Textarea id="description" {...register("description")} placeholder="Write a compelling product description..." rows={4} className="bg-slate-50/50 resize-none rounded-[8px] border-slate-200 focus-visible:border-red-600 focus-visible:ring-0" />
                 {errors.description && <p className="text-xs font-mono text-red-600">{errors.description.message}</p>}
               </div>
             </CardContent>
           </Card>
 
           {/* Card 2 */}
-          <Card className="relative shadow-2xs border-slate-200/90 rounded-none overflow-hidden bg-white/95">
+          <Card className="relative shadow-2xs border-slate-200/90 rounded-[8px] overflow-hidden bg-white/95">
             <span className="absolute top-0 left-0 h-[2.5px] w-12 bg-red-600" />
             <CardHeader className="bg-slate-50/70 border-b border-slate-200/80 pb-3">
               <CardTitle className="text-xs font-black text-slate-950 tracking-wider flex items-center uppercase">
-                <span className={`${audiowide.className} bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2`}>02</span>
+                <span className={`${audiowide.className} rounded-[4px] bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2`}>02</span>
                 <Tags className="h-4 w-4 text-red-600 mr-1.5 shrink-0" /> ORGANIZATION <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">分類設定</span>
               </CardTitle>
             </CardHeader>
@@ -242,8 +242,8 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
                 <div className="space-y-2">
                   <Label className="font-mono text-xs font-bold uppercase tracking-wider">Category <span className="text-red-600">*</span></Label>
                   <Select value={matchedCategory} onValueChange={(value) => setValue("category", value, { shouldValidate: true })}>
-                    <SelectTrigger className="bg-slate-50/50 rounded-lg border-slate-200"><SelectValue placeholder="Select category" /></SelectTrigger>
-                    <SelectContent className="rounded-lg">{categories.map((cat) => (<SelectItem key={cat} value={cat} className="rounded-lg">{cat}</SelectItem>))}</SelectContent>
+                    <SelectTrigger className="bg-slate-50/50 rounded-[8px] border-slate-200"><SelectValue placeholder="Select category" /></SelectTrigger>
+                    <SelectContent className="rounded-[8px] border-slate-200 bg-white shadow-xl shadow-slate-900/5 p-1">{categories.map((cat) => (<SelectItem key={cat} value={cat} className="rounded-[6px]">{cat}</SelectItem>))}</SelectContent>
                   </Select>
                   {errors.category && <p className="text-xs font-mono text-red-600">{errors.category.message}</p>}
                 </div>
@@ -251,26 +251,26 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
                 <div className="space-y-2">
                   <Label className="font-mono text-xs font-bold uppercase tracking-wider">Brand <span className="text-red-600">*</span></Label>
                   <Select value={matchedBrand} onValueChange={(value) => setValue("brand", value, { shouldValidate: true })}>
-                    <SelectTrigger className="bg-slate-50/50 rounded-lg border-slate-200"><SelectValue placeholder="Select brand" /></SelectTrigger>
-                    <SelectContent className="rounded-lg">{brands.map((brand) => (<SelectItem key={brand} value={brand} className="rounded-lg">{brand}</SelectItem>))}</SelectContent>
+                    <SelectTrigger className="bg-slate-50/50 rounded-[8px] border-slate-200"><SelectValue placeholder="Select brand" /></SelectTrigger>
+                    <SelectContent className="rounded-[8px] border-slate-200 bg-white shadow-xl shadow-slate-900/5 p-1">{brands.map((brand) => (<SelectItem key={brand} value={brand} className="rounded-[6px]">{brand}</SelectItem>))}</SelectContent>
                   </Select>
                   {errors.brand && <p className="text-xs font-mono text-red-600">{errors.brand.message}</p>}
                 </div>
 
                 <div className="space-y-2 sm:col-span-2">
                   <Label htmlFor="tags" className="font-mono text-xs font-bold uppercase tracking-wider">Tags</Label>
-                  <Input id="tags" {...register("tags")} placeholder="e.g., outdoor, hiking, premium (comma separated)" className="bg-slate-50/50 rounded-lg border-slate-200" />
+                  <Input id="tags" {...register("tags")} placeholder="e.g., outdoor, hiking, premium (comma separated)" className="bg-slate-50/50 rounded-[8px] border-slate-200" />
                 </div>
               </div>
             </CardContent>
           </Card>
 
           {/* Card 3 */}
-          <Card className="relative shadow-2xs border-slate-200/90 rounded-none overflow-hidden bg-white/95">
+          <Card className="relative shadow-2xs border-slate-200/90 rounded-[8px] overflow-hidden bg-white/95">
             <span className="absolute top-0 left-0 h-[2.5px] w-12 bg-red-600" />
             <CardHeader className="bg-slate-50/70 border-b border-slate-200/80 pb-3">
               <CardTitle className="text-xs font-black text-slate-950 tracking-wider flex items-center uppercase">
-                <span className={`${audiowide.className} bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2`}>03</span>
+                <span className={`${audiowide.className} rounded-[4px] bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2`}>03</span>
                 <DollarSign className="h-4 w-4 text-red-600 mr-1.5 shrink-0" /> PRICING &amp; INVENTORY <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">価格と在庫</span>
               </CardTitle>
             </CardHeader>
@@ -279,8 +279,8 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
                 <div className="space-y-2">
                   <Label htmlFor="price" className="font-mono text-xs font-bold uppercase tracking-wider">Regular Price (USD) <span className="text-red-600">*</span></Label>
                   <div className="relative">
-                    <span className="absolute left-3 top-2.5 font-mono text-slate-500">$</span>
-                    <Input id="price" type="number" step="0.01" min="0" {...register("price")} placeholder="0.00" className="pl-7 font-mono bg-slate-50/50 rounded-lg border-slate-200" />
+                    <span className="pointer-events-none absolute inset-y-0 left-0 flex w-8 items-center justify-center font-mono text-sm text-slate-500">$</span>
+                    <Input id="price" type="number" step="0.01" min="0" {...register("price")} placeholder="0.00" className="pl-8 font-mono bg-slate-50/50 rounded-[8px] border-slate-200" />
                   </div>
                   {errors.price && <p className="text-xs font-mono text-red-600">{errors.price.message}</p>}
                 </div>
@@ -288,15 +288,15 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
                 <div className="space-y-2">
                   <Label htmlFor="discount_price" className="font-mono text-xs font-bold uppercase tracking-wider">Sale Price (USD)</Label>
                   <div className="relative">
-                    <span className="absolute left-3 top-2.5 font-mono text-slate-500">$</span>
-                    <Input id="discount_price" type="number" step="0.01" min="0" {...register("discount_price")} placeholder="0.00" className="pl-7 font-mono bg-slate-50/50 rounded-lg border-slate-200" />
+                    <span className="pointer-events-none absolute inset-y-0 left-0 flex w-8 items-center justify-center font-mono text-sm text-slate-500">$</span>
+                    <Input id="discount_price" type="number" step="0.01" min="0" {...register("discount_price")} placeholder="0.00" className="pl-8 font-mono bg-slate-50/50 rounded-[8px] border-slate-200" />
                   </div>
                   {errors.discount_price && <p className="text-xs font-mono text-red-600">{errors.discount_price.message}</p>}
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="stock" className="font-mono text-xs font-bold uppercase tracking-wider">Stock Quantity <span className="text-red-600">*</span></Label>
-                  <Input id="stock" type="number" min="0" {...register("stock")} placeholder="0" className="font-mono bg-slate-50/50 rounded-lg border-slate-200" />
+                  <Input id="stock" type="number" min="0" {...register("stock")} placeholder="0" className="font-mono bg-slate-50/50 rounded-[8px] border-slate-200" />
                   {errors.stock && <p className="text-xs font-mono text-red-600">{errors.stock.message}</p>}
                 </div>
               </div>
@@ -304,21 +304,21 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
           </Card>
 
           {/* Card 4 */}
-          <Card className="relative shadow-2xs border-slate-200/90 rounded-none overflow-hidden bg-white/95">
+          <Card className="relative shadow-2xs border-slate-200/90 rounded-[8px] overflow-hidden bg-white/95">
             <span className="absolute top-0 left-0 h-[2.5px] w-12 bg-red-600" />
             <CardHeader className="bg-slate-50/70 border-b border-slate-200/80 pb-3">
               <CardTitle className="text-xs font-black text-slate-950 tracking-wider flex items-center uppercase">
-                <span className={`${audiowide.className} bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2`}>04</span>
+                <span className={`${audiowide.className} rounded-[4px] bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2`}>04</span>
                 <ImageIcon className="h-4 w-4 text-red-600 mr-1.5 shrink-0" /> PRODUCT MEDIA <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">メディア管理</span>
               </CardTitle>
               <CardDescription className="font-mono text-[11px]">Upload image files directly (max 5MB) or paste external URLs.</CardDescription>
             </CardHeader>
             <CardContent className="pt-6 space-y-4">
               {formData.image_urls.map((url, index) => (
-                <div key={index} className="flex flex-col sm:flex-row gap-4 items-start bg-slate-50 p-4 rounded-lg border border-slate-200/80">
+                <div key={index} className="flex flex-col sm:flex-row gap-4 items-start bg-slate-50 p-4 rounded-[8px] border border-slate-200/80">
                   <div className="flex-1 w-full space-y-2.5">
                     <div className="flex gap-2">
-                      <Input type="url" value={url} onChange={(e) => handleImageUrlChange(index, e.target.value)} placeholder="https://example.com/image.jpg" className="bg-white rounded-lg font-mono text-xs" />
+                      <Input type="url" value={url} onChange={(e) => handleImageUrlChange(index, e.target.value)} placeholder="https://example.com/image.jpg" className="bg-white rounded-[8px] font-mono text-xs" />
                       <input ref={(el) => { fileInputRefs.current[index] = el; }} type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="hidden" onChange={(e) => handleImageFileUpload(index, e.target.files?.[0])} />
                       <Button type="button" variant="outline" disabled={uploadingIndex === index} onClick={() => fileInputRefs.current[index]?.click()} className="shrink-0 gap-1.5 bg-white rounded-full font-mono text-xs uppercase">
                         {uploadingIndex === index ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
@@ -332,11 +332,11 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
                     </div>
                   </div>
                   {url ? (
-                    <div className="relative w-20 h-20 shrink-0 rounded-none overflow-hidden bg-white border border-slate-200">
+                    <div className="relative w-20 h-20 shrink-0 rounded-[8px] overflow-hidden bg-white border border-slate-200">
                       <SafeImage src={url} alt={`Preview ${index + 1}`} fill className="object-cover" sizes="80px" quality={75} unoptimized />
                     </div>
                   ) : (
-                    <div className="w-20 h-20 shrink-0 rounded-none bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center text-slate-400">
+                    <div className="w-20 h-20 shrink-0 rounded-[8px] bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center text-slate-400">
                       <ImageIcon className="h-6 w-6 opacity-50" />
                     </div>
                   )}
@@ -349,11 +349,11 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
           </Card>
 
           {/* Card 5 */}
-          <Card className="relative shadow-2xs border-slate-200/90 rounded-none overflow-hidden bg-white/95">
+          <Card className="relative shadow-2xs border-slate-200/90 rounded-[8px] overflow-hidden bg-white/95">
             <span className="absolute top-0 left-0 h-[2.5px] w-12 bg-red-600" />
             <CardHeader className="bg-slate-50/70 border-b border-slate-200/80 pb-3">
               <CardTitle className="text-xs font-black text-slate-950 tracking-wider flex items-center uppercase">
-                <span className={`${audiowide.className} bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2`}>05</span>
+                <span className={`${audiowide.className} rounded-[4px] bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2`}>05</span>
                 TAX &amp; PAYMENT SETTINGS <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">税金と決済方法</span>
               </CardTitle>
             </CardHeader>
@@ -361,16 +361,16 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
               <div className="space-y-2">
                 <Label htmlFor="tax_rate" className="font-mono text-xs font-bold uppercase tracking-wider">Tax Rate (%)</Label>
                 <div className="relative max-w-xs">
-                  <Input id="tax_rate" type="number" min="0" max="100" step="0.01" {...register("tax_rate")} placeholder="0.00" className="pr-8 font-mono bg-slate-50/50 rounded-lg" />
-                  <span className="absolute right-3 top-2.5 font-mono text-slate-500">%</span>
+                  <Input id="tax_rate" type="number" min="0" max="100" step="0.01" {...register("tax_rate")} placeholder="0.00" className="pr-8 font-mono bg-slate-50/50 rounded-[8px]" />
+                  <span className="pointer-events-none absolute inset-y-0 right-0 flex w-8 items-center justify-center font-mono text-sm text-slate-500">%</span>
                 </div>
               </div>
 
               <div className="space-y-3">
                 <Label className="font-mono text-xs font-bold uppercase tracking-wider">Payment Methods Available</Label>
-                <div className="grid gap-3 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                <div className="grid gap-3 p-4 bg-slate-50 rounded-[8px] border border-slate-200">
                   <div className="flex items-center space-x-3">
-                    <Checkbox id="payment_card" checked={formData.payment_methods.includes("card")} onCheckedChange={() => handlePaymentMethodToggle("card")} className="rounded-lg" />
+                    <Checkbox id="payment_card" checked={formData.payment_methods.includes("card")} onCheckedChange={() => handlePaymentMethodToggle("card")} className="rounded-[4px]" />
                     <Label htmlFor="payment_card" className="font-semibold cursor-pointer flex-1">
                       Credit/Debit Card
                       <span className="block text-xs text-slate-500 font-normal mt-0.5">Accept Visa, Mastercard, etc.</span>
@@ -378,7 +378,7 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
                   </div>
                   <div className="h-px bg-slate-200 w-full" />
                   <div className="flex items-center space-x-3">
-                    <Checkbox id="payment_cod" checked={formData.payment_methods.includes("cod")} onCheckedChange={() => handlePaymentMethodToggle("cod")} className="rounded-lg" />
+                    <Checkbox id="payment_cod" checked={formData.payment_methods.includes("cod")} onCheckedChange={() => handlePaymentMethodToggle("cod")} className="rounded-[4px]" />
                     <Label htmlFor="payment_cod" className="font-semibold cursor-pointer flex-1">
                       Cash on Delivery (COD)
                       <span className="block text-xs text-slate-500 font-normal mt-0.5">Allow customers to pay upon receipt.</span>
@@ -403,11 +403,11 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
 
       {/* RIGHT SIDE - LIVE PREVIEW */}
       <div className="lg:col-span-5 xl:col-span-4 sticky top-20 h-fit">
-        <Card className="relative shadow-2xs border-slate-200/90 rounded-none overflow-hidden bg-white/95">
+        <Card className="relative shadow-2xs border-slate-200/90 rounded-[8px] overflow-hidden bg-white/95">
           <span className="absolute top-0 left-0 h-[3px] w-16 bg-red-600" />
           <CardHeader className="bg-slate-50/70 border-b border-slate-200/80 pb-3">
             <CardTitle className="text-xs font-black text-slate-950 tracking-wider flex items-center uppercase">
-              <span className={`${audiowide.className} bg-[#FFE600] text-black text-[9px] px-1.5 py-0.5 mr-2`}>HUD</span>
+              <span className={`${audiowide.className} rounded-[4px] bg-[#FFE600] text-black text-[9px] px-1.5 py-0.5 mr-2`}>HUD</span>
               <ShoppingCart className="h-4 w-4 text-red-600 mr-1.5" /> PRODUCT PREVIEW <span className="text-red-600 mx-1.5 font-bold normal-case">/</span> <span className="normal-case font-bold text-slate-500">プレビュー</span>
             </CardTitle>
           </CardHeader>
@@ -418,8 +418,8 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
               const currentImage = validImages[safeIndex] || null;
 
               return currentImage ? (
-                <div className="relative aspect-square rounded-none overflow-hidden bg-slate-100 border border-slate-200">
-                  <SafeImage src={currentImage} alt={`${formData.name || "Product"} ${safeIndex + 1}`} fill className="object-cover" sizes="400px" quality={75} unoptimized />
+                <div className="relative aspect-square rounded-[8px] overflow-hidden bg-slate-100 border border-slate-200">
+                  <SafeImage src={currentImage} alt={`${formData.name || "Product"} ${safeIndex + 1}`} fill loading="eager" priority className="object-cover" sizes="400px" quality={75} unoptimized />
                   {validImages.length > 1 && (
                     <>
                       <button type="button" onClick={() => setCurrentImageIndex((prev) => (prev === 0 ? validImages.length - 1 : prev - 1))} className="absolute left-2 top-1/2 -translate-y-1/2 bg-slate-950/75 hover:bg-red-600 text-white p-2 rounded-full transition-colors">
@@ -432,7 +432,7 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
                   )}
                 </div>
               ) : (
-                <div className="aspect-square rounded-none bg-slate-50 border border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400 gap-2">
+                <div className="aspect-square rounded-[8px] bg-slate-50 border border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400 gap-2">
                   <ImageIcon className="h-8 w-8 opacity-40" />
                   <p className="font-mono text-xs uppercase tracking-wider">NO VISUAL FEED</p>
                 </div>
@@ -463,11 +463,11 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
 
               <div>
                 {parseInt(formData.stock || "0", 10) === 0 ? (
-                  <Badge variant="outline" className="rounded-none font-mono text-[10px] uppercase bg-red-50 text-red-600 border-red-200">OUT OF STOCK</Badge>
+                  <Badge variant="outline" className="rounded-[6px] font-mono text-[10px] uppercase bg-red-50 text-red-600 border-red-200">OUT OF STOCK</Badge>
                 ) : parseInt(formData.stock || "0", 10) <= 5 ? (
-                  <Badge variant="outline" className="rounded-none font-mono text-[10px] uppercase bg-[#FFE600] text-black border-amber-400">LOW STOCK // {formData.stock} LEFT</Badge>
+                  <Badge variant="outline" className="rounded-[6px] font-mono text-[10px] uppercase bg-[#FFE600] text-black border-amber-400">LOW STOCK // {formData.stock} LEFT</Badge>
                 ) : (
-                  <Badge variant="outline" className="rounded-none font-mono text-[10px] uppercase bg-emerald-50 text-emerald-700 border-emerald-200">IN STOCK</Badge>
+                  <Badge variant="outline" className="rounded-[6px] font-mono text-[10px] uppercase bg-emerald-50 text-emerald-700 border-emerald-200">IN STOCK</Badge>
                 )}
               </div>
 
@@ -485,7 +485,7 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
                       <Badge
                         key={`${tag}-${idx}`}
                         variant="outline"
-                        className="rounded-none font-mono text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 border-slate-300 text-slate-700 bg-slate-50"
+                        className="rounded-[6px] font-mono text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 border-slate-300 text-slate-700 bg-slate-50"
                       >
                         #{tag}
                       </Badge>

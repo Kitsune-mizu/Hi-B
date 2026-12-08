@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { audiowide } from "@/lib/fonts";
@@ -58,7 +58,7 @@ export function LowStockAlerts() {
       <CardHeader className="bg-amber-50/60 border-b border-amber-200/70 pb-3 pt-4 px-5 flex flex-row items-center justify-between">
         <CardTitle className="text-xs font-black text-slate-950 tracking-wider flex items-center uppercase">
           <span
-            className={`${audiowide.className} bg-[#FFE600] text-black text-[9px] px-1.5 py-0.5 mr-2.5`}
+            className={`${audiowide.className} rounded-[4px] bg-[#FFE600] text-black text-[9px] px-1.5 py-0.5 mr-2.5`}
           >
             WARN
           </span>
@@ -111,7 +111,7 @@ export function LowStockAlerts() {
                     {product.name}
                   </span>
                 </div>
-                <span className="text-[10px] font-black font-mono text-amber-800 bg-[#FFE600]/80 border border-amber-400/60 px-2.5 py-0.5 shrink-0 uppercase tracking-wider">
+                <span className="rounded-[6px] text-[10px] font-black font-mono text-amber-800 bg-[#FFE600]/80 border border-amber-400/60 px-2.5 py-0.5 shrink-0 uppercase tracking-wider">
                   {String(product.stock).padStart(2, "0")} LEFT
                 </span>
               </div>

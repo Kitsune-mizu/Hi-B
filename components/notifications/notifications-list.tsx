@@ -30,7 +30,7 @@ import { Inbox, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
 
-export function NotificationsList() {
+export function NotificationsList({ userRole = "customer" }: { userRole?: string }) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isPending, startTransition] = useTransition();
@@ -245,7 +245,20 @@ export function NotificationsList() {
   return (
     <div className="space-y-4">
       <AlertDialog open={showClearConfirm} onOpenChange={setShowClearConfirm}>
-        <AlertDialogContent className="max-w-md w-full bg-white rounded-2xl border border-slate-200/80 shadow-xl p-6 relative overflow-hidden">
+        <AlertDialogContent
+          className={cn(
+            "max-w-md w-full bg-white shadow-xl p-6 overflow-hidden",
+            userRole === "admin"
+              ? "rounded-[8px] border border-slate-300"
+              : "rounded-2xl border border-slate-200/80"
+          )}
+        >
+          {userRole === "admin" && (
+            <>
+              <span className="absolute top-0 left-0 h-[3px] w-24 bg-[#E10600]" />
+              <span className="absolute top-0 left-24 h-[3px] w-8 bg-[#FFE600]" />
+            </>
+          )}
           <AlertDialogHeader>
             <AlertDialogTitle className="text-sm font-black text-slate-950 tracking-tight flex items-center uppercase">
               CLEAR ALL NOTIFICATIONS{" "}
@@ -319,7 +332,7 @@ export function NotificationsList() {
             <NotificationItem
               key={notification.id}
               notification={notification}
-              userRole="customer"
+              userRole={userRole}
               onMarkAsRead={handleMarkAsRead}
               onDelete={handleDelete}
             />

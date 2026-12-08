@@ -160,7 +160,7 @@ export function CustomersManagement() {
           return (
             <div className="text-center">
               <Badge
-                className={`font-mono text-[11px] font-black rounded-none px-2 py-0.5 shadow-none select-none ${
+                className={`font-mono text-[11px] font-black rounded-[4px] px-2 py-0.5 shadow-none select-none ${
                   count > 0
                     ? "bg-slate-950 text-[#FFE600] border-slate-950"
                     : "bg-slate-100 text-slate-500 border-slate-200"
@@ -253,7 +253,7 @@ export function CustomersManagement() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, delay: 0.08, ease: CYBER_EASE }}
       >
-        <Card className="relative shadow-2xs border-slate-200/90 rounded-none overflow-hidden bg-white/95">
+        <Card className="relative shadow-2xs border-slate-200/90 rounded-[8px] overflow-hidden bg-white/95">
           <m.span
             initial={{ scaleX: 0 }}
             animate={{ scaleX: 1 }}
@@ -265,7 +265,7 @@ export function CustomersManagement() {
           <CardHeader className="bg-slate-50/70 border-b border-slate-200/80 pb-3 pt-4 px-5 space-y-4 md:space-y-0 md:flex md:flex-row md:items-center md:justify-between">
             <CardTitle className="text-xs font-black text-slate-950 tracking-wider flex items-center uppercase">
               <span
-                className={`${audiowide.className} bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2.5`}
+                className={`${audiowide.className} rounded-[4px] bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2.5`}
               >
                 DIR
               </span>
@@ -282,7 +282,7 @@ export function CustomersManagement() {
                 placeholder="QUERY DIRECTORY // NAME OR EMAIL..."
                 value={search}
                 onChange={handleSearchChange}
-                className="pl-10 pr-9 h-10 rounded-lg border-slate-200 bg-white text-slate-900 font-mono text-xs focus-visible:ring-0 focus-visible:border-[#E10600] shadow-none"
+                className="pl-10 pr-9 h-10 rounded-[8px] border-slate-200 bg-white text-slate-900 font-mono text-xs focus-visible:ring-0 focus-visible:border-[#E10600] shadow-none"
               />
               {search && (
                 <button
@@ -298,7 +298,7 @@ export function CustomersManagement() {
 
           <CardContent className="p-0">
             {error && (
-              <div className="m-4 p-3 bg-red-50 border border-red-200 font-mono text-xs font-bold uppercase tracking-wider text-[#E10600] rounded-lg">
+              <div className="m-4 p-3 bg-red-50 border border-red-200 font-mono text-xs font-bold uppercase tracking-wider text-[#E10600] rounded-[8px]">
                 SYS.ERR // {error}
               </div>
             )}
@@ -350,12 +350,12 @@ export function CustomersManagement() {
                   {isLoading ? (
                     Array.from({ length: 5 }).map((_, i) => (
                       <TableRow key={i} className="border-b border-slate-100">
-                        <TableCell className="pl-5"><Skeleton className="h-4 w-28 rounded-none" /></TableCell>
-                        <TableCell><Skeleton className="h-4 w-40 rounded-none" /></TableCell>
-                        <TableCell><Skeleton className="h-4 w-24 rounded-none" /></TableCell>
-                        <TableCell><Skeleton className="h-5 w-10 mx-auto rounded-none" /></TableCell>
-                        <TableCell><Skeleton className="h-4 w-24 rounded-none" /></TableCell>
-                        <TableCell className="pr-5"><Skeleton className="h-8 w-28 ml-auto rounded-none" /></TableCell>
+                        <TableCell className="pl-5"><Skeleton className="h-4 w-28 rounded-[6px]" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-40 rounded-[6px]" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-24 rounded-[6px]" /></TableCell>
+                        <TableCell><Skeleton className="h-5 w-10 mx-auto rounded-[6px]" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-24 rounded-[6px]" /></TableCell>
+                        <TableCell className="pr-5"><Skeleton className="h-8 w-28 ml-auto rounded-[6px]" /></TableCell>
                       </TableRow>
                     ))
                   ) : table.getRowModel().rows.length > 0 ? (

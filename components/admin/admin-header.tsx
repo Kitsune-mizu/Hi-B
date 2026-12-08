@@ -66,20 +66,20 @@ export function AdminHeader({ user }: AdminHeaderProps) {
           </div>
 
           <div className="flex items-center gap-3 sm:gap-4">
-            <div className="hidden sm:inline-flex items-center gap-2 bg-slate-50 border border-slate-200/90 px-3 py-1.5 relative select-none">
+            <div className="hidden sm:inline-flex items-center gap-2 rounded-[8px] bg-slate-50 border border-slate-200/90 px-3 py-1.5 relative select-none">
               <m.span
                 initial={{ opacity: 0, x: -3, y: -3 }}
                 animate={{ opacity: 1, x: 0, y: 0 }}
                 transition={{ duration: 0.4, ease: CYBER_EASE }}
-                className="absolute -top-0.5 -left-0.5 h-1.5 w-1.5 border-t border-l border-[#E10600]"
+                className="absolute top-1 left-1 h-1.5 w-1.5 rounded-tl-xs border-t border-l border-[#E10600]"
               />
               <m.span
                 initial={{ opacity: 0, x: 3, y: 3 }}
                 animate={{ opacity: 1, x: 0, y: 0 }}
                 transition={{ duration: 0.4, ease: CYBER_EASE }}
-                className="absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 border-b border-r border-slate-400"
+                className="absolute bottom-1 right-1 h-1.5 w-1.5 rounded-br-xs border-b border-r border-slate-400"
               />
-              <span className={`${audiowide.className} bg-[#FFE600] text-black text-[9px] px-1.5 py-0.5 leading-none tracking-widest`}>
+              <span className={`${audiowide.className} rounded-[4px] bg-[#FFE600] text-black text-[9px] px-1.5 py-0.5 leading-none tracking-widest`}>
                 01
               </span>
               <ShieldCheck className="h-3.5 w-3.5 text-[#E10600]" />
@@ -97,10 +97,10 @@ export function AdminHeader({ user }: AdminHeaderProps) {
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="ghost"
-                    className="group relative overflow-hidden flex items-center gap-2.5 px-3 hover:bg-slate-100/80 data-[state=open]:bg-slate-100 text-slate-900 transition-colors h-11 rounded-full border border-transparent hover:border-slate-200/80"
+                    className="group relative overflow-hidden flex items-center gap-2.5 px-3 hover:bg-slate-100/80 data-[state=open]:bg-slate-100 text-slate-900 transition-colors h-11 rounded-[8px] border border-transparent hover:border-slate-200/80"
                   >
                     <span className="absolute bottom-0 left-0 h-[2px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
-                    <div className="relative h-8 w-8 bg-slate-950 flex items-center justify-center text-white text-xs font-mono font-bold shrink-0">
+                    <div className="relative h-8 w-8 rounded-[6px] overflow-hidden bg-slate-950 flex items-center justify-center text-white text-xs font-mono font-bold shrink-0">
                       <span className="absolute top-0 right-0 h-1.5 w-1.5 bg-[#E10600]" />
                       {userInitial}
                     </div>
@@ -115,11 +115,11 @@ export function AdminHeader({ user }: AdminHeaderProps) {
                 <DropdownMenuContent
                   align="end"
                   sideOffset={8}
-                  className="w-60 p-2 rounded-lg bg-white/95 backdrop-blur-md border border-slate-200 shadow-xl shadow-slate-900/5"
+                  className="w-60 p-2 rounded-[8px] bg-white/95 backdrop-blur-md border border-slate-200 shadow-xl shadow-slate-900/5"
                 >
-                  <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-slate-50 border border-slate-200/80 mb-1.5 relative">
+                  <div className="flex items-center gap-3 px-3 py-2.5 rounded-[8px] bg-slate-50 border border-slate-200/80 mb-1.5 relative">
                     <span className="absolute top-0 left-0 h-[2px] w-8 bg-[#E10600]" />
-                    <div className="h-9 w-9 bg-slate-950 flex items-center justify-center text-white text-xs font-mono font-bold shrink-0">
+                    <div className="h-9 w-9 rounded-[6px] bg-slate-950 flex items-center justify-center text-white text-xs font-mono font-bold shrink-0">
                       {userInitial}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -127,7 +127,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
                       <p className="text-[9px] font-mono text-slate-500 font-semibold uppercase tracking-[0.2em] mt-0.5">CLEARANCE // LV.MAX</p>
                     </div>
                   </div>
-                  <LogoutDropdownItem className="text-[#E10600] focus:bg-red-50 focus:text-[#E10600] rounded-none cursor-pointer flex gap-2.5 items-center px-3 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors [&_svg]:!text-[#E10600]" />
+                  <LogoutDropdownItem className="text-[#E10600] focus:bg-red-50 focus:text-[#E10600] rounded-[6px] cursor-pointer flex gap-2.5 items-center px-3 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors [&_svg]:!text-[#E10600]" />
                 </DropdownMenuContent>
               </DropdownMenu>
             )}

@@ -117,7 +117,7 @@ export function AdminSidebar() {
           <span className="h-4 w-1 bg-[#E10600] block shrink-0" />
           HIKARU SYSTEM
         </h2>
-        <div className="mt-2.5 flex items-center justify-between border border-slate-200/90 bg-white px-2.5 py-1.5">
+        <div className="mt-2.5 flex items-center justify-between rounded-md border border-slate-200/90 bg-white px-2.5 py-1.5">
           <span className="flex items-center gap-1.5 font-mono text-[9px] font-bold tracking-[0.18em] text-slate-400 uppercase">
             <span className="h-1.5 w-1.5 bg-[#E10600] animate-pulse" />
             SYS.CLK

@@ -225,7 +225,7 @@ export function NotificationCenter({
                     : "hover:bg-slate-200/75 active:bg-slate-200"
                 )
               : cn(
-                  "rounded-none border border-transparent",
+                  "rounded-[8px] border border-transparent",
                   isOpen
                     ? "bg-slate-200/90 border-slate-300 text-slate-950"
                     : "hover:bg-slate-200/75 hover:border-slate-300/80 active:bg-slate-200"
@@ -244,7 +244,7 @@ export function NotificationCenter({
               className={
                 roundedTrigger
                   ? "absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center px-1 rounded-full bg-red-600 text-[10px] font-bold text-white border-2 border-white shadow-sm"
-                  : "absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center px-1 rounded-none bg-[#E10600] font-mono text-[10px] font-black text-white border border-white shadow-xs"
+                  : "absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center px-1 rounded-[6px] bg-[#E10600] font-mono text-[10px] font-black text-white border border-white shadow-xs"
               }
             >
               {headerUnreadCount > 99 ? "99+" : headerUnreadCount}
@@ -256,7 +256,12 @@ export function NotificationCenter({
       <Sheet open={isOpen} onOpenChange={setIsOpen}>
         <SheetContent
           aria-describedby={undefined}
-          className="w-full sm:max-w-md flex flex-col p-0 border-l border-slate-200/80 bg-white shadow-xl overflow-hidden rounded-l-2xl [&>button]:z-30 [&>button]:rounded-full"
+          className={cn(
+            "w-full sm:max-w-md flex flex-col p-0 border-l border-slate-200/80 bg-white shadow-xl overflow-hidden [&>button]:z-30",
+            userRole === "admin"
+              ? "rounded-l-[8px] [&>button]:rounded-[6px]"
+              : "rounded-l-2xl [&>button]:rounded-full"
+          )}
         >
           <div className="relative flex flex-1 min-h-0 flex-col p-6 overflow-hidden bg-white">
             <SheetHeader className="border-b border-slate-200/80 pb-4 flex-shrink-0">
@@ -266,7 +271,7 @@ export function NotificationCenter({
                   SYS // ALERT-LOG
                 </span>
                 <span
-                  className={`${audiowide.className} inline-flex items-center rounded bg-[#FFE600] px-1.5 py-0.5 text-[8px] tracking-wider text-slate-950 uppercase`}
+                  className={`${audiowide.className} inline-flex items-center ${userRole === "admin" ? "rounded-[4px]" : "rounded"} bg-[#FFE600] px-1.5 py-0.5 text-[8px] tracking-wider text-slate-950 uppercase`}
                 >
                   LIVE
                 </span>
@@ -282,7 +287,7 @@ export function NotificationCenter({
                       通知
                     </span>
                     {userRole === "admin" && (
-                      <Badge className="bg-slate-950 text-[#FFE600] rounded-full font-mono text-[9px] font-black uppercase px-2 py-0.5 tracking-wide ml-2 border-none">
+                      <Badge className="bg-slate-950 text-[#FFE600] rounded-[4px] font-mono text-[9px] font-black uppercase px-2 py-0.5 tracking-wide ml-2 border-none">
                         ADMIN
                       </Badge>
                     )}

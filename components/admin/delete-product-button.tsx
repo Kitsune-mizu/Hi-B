@@ -53,19 +53,19 @@ export function DeleteProductButton({ productId, productName, onDeleteSuccess }:
     <>
       <button
         onClick={() => setIsOpen(true)}
-        className="text-red-600 hover:text-red-700 transition-colors flex gap-2 items-center w-full"
+        className="text-[#E10600] hover:text-[#E10600] transition-colors flex gap-2.5 items-center w-full text-left cursor-pointer"
       >
-        <Trash2 className="h-3.5 w-3.5" />
+        <Trash2 className="h-3.5 w-3.5 text-[#E10600] shrink-0" />
         <span>Delete Product</span>
       </button>
 
       <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
-        <AlertDialogContent className="max-w-md w-full bg-white rounded-lg border border-slate-300 shadow-xl p-6 relative overflow-hidden">
+        <AlertDialogContent className="max-w-md w-full bg-white rounded-[8px] border border-slate-300 shadow-xl p-6 overflow-hidden">
           <span className="absolute top-0 left-0 h-[3px] w-24 bg-red-600" />
           <span className="absolute top-0 left-24 h-[3px] w-8 bg-[#FFE600]" />
           <AlertDialogHeader>
             <AlertDialogTitle className="text-base font-black text-slate-950 tracking-tight flex items-center uppercase">
-              <span className={`${audiowide.className} bg-[#FFE600] text-black text-[9px] px-1.5 py-0.5 mr-2`}>
+              <span className={`${audiowide.className} rounded-[4px] bg-[#FFE600] text-black text-[9px] px-1.5 py-0.5 mr-2`}>
                 DEL
               </span>
               DELETE PRODUCT <span className="text-red-600 mx-1.5 font-bold normal-case">/</span>

@@ -105,7 +105,7 @@ export function ProductFilters({ onSearch, onSort, onFilter, isLoading }: Produc
             value={searchQuery}
             onChange={(e) => handleSearch(e.target.value)}
             disabled={isLoading}
-            className="pl-10 pr-10 bg-slate-50/50 border-slate-200 text-slate-900 font-mono text-xs focus-visible:ring-0 focus-visible:border-red-600 shadow-none rounded-lg h-11"
+            className="pl-10 pr-10 bg-slate-50/50 border-slate-200 text-slate-900 font-mono text-xs focus-visible:ring-0 focus-visible:border-[#E10600] shadow-none rounded-[8px] h-11"
           />
           {searchQuery && (
             <button
@@ -140,18 +140,18 @@ export function ProductFilters({ onSearch, onSort, onFilter, isLoading }: Produc
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden"
           >
-            <div className="p-5 border-t border-slate-200/80 bg-slate-50/70 space-y-5 mx-2 mb-2 relative">
+            <div className="p-5 rounded-[8px] border border-slate-200/80 bg-slate-50/70 space-y-5 mx-2 mb-2 relative overflow-hidden">
               <span className="absolute top-0 left-0 h-[2px] w-12 bg-red-600" />
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="space-y-1.5">
                   <label className="font-mono text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em]">SORT ORDER</label>
                   <Select value={sortValue} onValueChange={handleSort} disabled={isLoading}>
-                    <SelectTrigger className="bg-white rounded-lg shadow-none border-slate-200 font-mono text-xs font-semibold h-10 text-slate-800">
+                    <SelectTrigger className="bg-white rounded-[8px] shadow-none border-slate-200 hover:border-slate-300 focus:border-[#E10600] font-mono text-xs font-semibold h-10 text-slate-800">
                       <SelectValue placeholder="Sort..." />
                     </SelectTrigger>
-                    <SelectContent className="rounded-lg border-slate-200 shadow-lg">
+                    <SelectContent className="rounded-[8px] border-slate-200 bg-white shadow-xl shadow-slate-900/5 p-1">
                       {SORT_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value} className="rounded-none font-mono text-xs cursor-pointer">
+                        <SelectItem key={option.value} value={option.value} className="rounded-[6px] font-mono text-xs cursor-pointer text-slate-700 focus:bg-slate-100 focus:text-slate-950">
                           {option.label}
                         </SelectItem>
                       ))}
@@ -162,13 +162,13 @@ export function ProductFilters({ onSearch, onSort, onFilter, isLoading }: Produc
                 <div className="space-y-1.5">
                   <label className="font-mono text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em]">CATEGORY</label>
                   <Select value={category} onValueChange={setCategory} disabled={isLoading}>
-                    <SelectTrigger className="bg-white rounded-lg shadow-none border-slate-200 font-mono text-xs font-semibold h-10 text-slate-800">
+                    <SelectTrigger className="bg-white rounded-[8px] shadow-none border-slate-200 hover:border-slate-300 focus:border-[#E10600] font-mono text-xs font-semibold h-10 text-slate-800">
                       <SelectValue placeholder="All Categories" />
                     </SelectTrigger>
-                    <SelectContent className="rounded-lg border-slate-200 shadow-lg max-h-60">
-                      <SelectItem value="all" className="rounded-none font-mono text-xs cursor-pointer">All Categories</SelectItem>
+                    <SelectContent className="rounded-[8px] border-slate-200 bg-white shadow-xl shadow-slate-900/5 p-1 max-h-60">
+                      <SelectItem value="all" className="rounded-[6px] font-mono text-xs cursor-pointer text-slate-700 focus:bg-slate-100 focus:text-slate-950">All Categories</SelectItem>
                       {CATEGORY_OPTIONS.map((cat) => (
-                        <SelectItem key={cat} value={cat} className="rounded-none font-mono text-xs cursor-pointer">{cat}</SelectItem>
+                        <SelectItem key={cat} value={cat} className="rounded-[6px] font-mono text-xs cursor-pointer text-slate-700 focus:bg-slate-100 focus:text-slate-950">{cat}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -177,14 +177,14 @@ export function ProductFilters({ onSearch, onSort, onFilter, isLoading }: Produc
                 <div className="space-y-1.5">
                   <label className="font-mono text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em]">STOCK LEVEL</label>
                   <Select value={stockFilter} onValueChange={setStockFilter} disabled={isLoading}>
-                    <SelectTrigger className="bg-white rounded-lg shadow-none border-slate-200 font-mono text-xs font-semibold h-10 text-slate-800">
+                    <SelectTrigger className="bg-white rounded-[8px] shadow-none border-slate-200 hover:border-slate-300 focus:border-[#E10600] font-mono text-xs font-semibold h-10 text-slate-800">
                       <SelectValue placeholder="All Stock" />
                     </SelectTrigger>
-                    <SelectContent className="rounded-lg border-slate-200 shadow-lg">
-                      <SelectItem value="all" className="rounded-none font-mono text-xs cursor-pointer">All Stock</SelectItem>
-                      <SelectItem value="in-stock" className="rounded-none font-mono text-xs cursor-pointer">In Stock</SelectItem>
-                      <SelectItem value="low-stock" className="rounded-none font-mono text-xs cursor-pointer">Low Stock (&lt; 5)</SelectItem>
-                      <SelectItem value="out-of-stock" className="rounded-none font-mono text-xs cursor-pointer">Out of Stock</SelectItem>
+                    <SelectContent className="rounded-[8px] border-slate-200 bg-white shadow-xl shadow-slate-900/5 p-1">
+                      <SelectItem value="all" className="rounded-[6px] font-mono text-xs cursor-pointer text-slate-700 focus:bg-slate-100 focus:text-slate-950">All Stock</SelectItem>
+                      <SelectItem value="in-stock" className="rounded-[6px] font-mono text-xs cursor-pointer text-slate-700 focus:bg-slate-100 focus:text-slate-950">In Stock</SelectItem>
+                      <SelectItem value="low-stock" className="rounded-[6px] font-mono text-xs cursor-pointer text-slate-700 focus:bg-slate-100 focus:text-slate-950">Low Stock (&lt; 5)</SelectItem>
+                      <SelectItem value="out-of-stock" className="rounded-[6px] font-mono text-xs cursor-pointer text-slate-700 focus:bg-slate-100 focus:text-slate-950">Out of Stock</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -192,13 +192,13 @@ export function ProductFilters({ onSearch, onSort, onFilter, isLoading }: Produc
                 <div className="space-y-1.5">
                   <label className="font-mono text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em]">PRICE TIER</label>
                   <Select value={discountFilter} onValueChange={setDiscountFilter} disabled={isLoading}>
-                    <SelectTrigger className="bg-white rounded-lg shadow-none border-slate-200 font-mono text-xs font-semibold h-10 text-slate-800">
+                    <SelectTrigger className="bg-white rounded-[8px] shadow-none border-slate-200 hover:border-slate-300 focus:border-[#E10600] font-mono text-xs font-semibold h-10 text-slate-800">
                       <SelectValue placeholder="All Products" />
                     </SelectTrigger>
-                    <SelectContent className="rounded-lg border-slate-200 shadow-lg">
-                      <SelectItem value="all" className="rounded-none font-mono text-xs cursor-pointer">All Products</SelectItem>
-                      <SelectItem value="on-sale" className="rounded-none font-mono text-xs cursor-pointer">On Sale / Discounted</SelectItem>
-                      <SelectItem value="regular-price" className="rounded-none font-mono text-xs cursor-pointer">Regular Price Only</SelectItem>
+                    <SelectContent className="rounded-[8px] border-slate-200 bg-white shadow-xl shadow-slate-900/5 p-1">
+                      <SelectItem value="all" className="rounded-[6px] font-mono text-xs cursor-pointer text-slate-700 focus:bg-slate-100 focus:text-slate-950">All Products</SelectItem>
+                      <SelectItem value="on-sale" className="rounded-[6px] font-mono text-xs cursor-pointer text-slate-700 focus:bg-slate-100 focus:text-slate-950">On Sale / Discounted</SelectItem>
+                      <SelectItem value="regular-price" className="rounded-[6px] font-mono text-xs cursor-pointer text-slate-700 focus:bg-slate-100 focus:text-slate-950">Regular Price Only</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

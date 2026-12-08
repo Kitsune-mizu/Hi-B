@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { audiowide } from "@/lib/fonts";
@@ -81,8 +81,8 @@ export function DashboardStats() {
                   <CardTitle className="text-[11px] font-black text-slate-900 uppercase tracking-wider">{item.title}</CardTitle>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className={`${audiowide.className} text-[9px] px-1.5 py-0.5 border ${item.badgeBg}`}>{item.node}</span>
-                  <div className="p-2 bg-white border border-slate-200/80 group-hover:border-red-600/40 transition-colors">
+                  <span className={`${audiowide.className} h-8 w-8 inline-flex items-center justify-center rounded-[6px] text-[10px] leading-none border ${item.badgeBg}`}>{item.node}</span>
+                  <div className="h-8 w-8 inline-flex items-center justify-center rounded-[6px] bg-white border border-slate-200/80 group-hover:border-red-600/40 transition-colors">
                     <Icon className={`h-4 w-4 ${item.accent}`} />
                   </div>
                 </div>

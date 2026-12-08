@@ -135,7 +135,7 @@ export function NotificationItem({
       exit={{ opacity: 0, x: 16 }}
       transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
-        "group relative overflow-hidden p-4 rounded-2xl border transition-all duration-300 hover:border-slate-300 hover:shadow-sm",
+        "group relative overflow-hidden p-4 border transition-all duration-300 hover:border-slate-300 hover:shadow-sm", userRole === "admin" ? "rounded-[8px]" : "rounded-2xl",
         notification.read_status
           ? "bg-slate-50/70 border-slate-200/80 opacity-75 shadow-none hover:opacity-100"
           : "bg-white border-slate-200 shadow-2xs"
@@ -145,7 +145,7 @@ export function NotificationItem({
         <div className="flex items-start gap-3 flex-1 min-w-0">
           <div
             className={cn(
-              "p-2 rounded-xl border shrink-0 hidden sm:flex items-center justify-center",
+              "p-2 border shrink-0 hidden sm:flex items-center justify-center", userRole === "admin" ? "rounded-[6px]" : "rounded-xl",
               config.color
             )}
           >

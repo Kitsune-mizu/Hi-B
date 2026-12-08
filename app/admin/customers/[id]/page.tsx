@@ -102,7 +102,7 @@ export default async function CustomerDetailPage({
       />
 
       {/* Endfield Profile Header Banner */}
-      <section className="relative overflow-hidden border border-slate-200/90 bg-white/95 p-6 shadow-2xs">
+      <section className="relative overflow-hidden rounded-[8px] border border-slate-200/90 bg-white/95 p-6 shadow-2xs">
         <span className="absolute -top-[0.5px] left-0 h-[3px] w-24 bg-[#E10600]" />
         <span className="absolute top-2.5 left-3 font-mono text-[10px] font-bold text-[#E10600]">+</span>
         <span className="absolute bottom-2 right-3 font-mono text-[10px] font-bold text-slate-400">+</span>
@@ -113,7 +113,7 @@ export default async function CustomerDetailPage({
               <Button
                 variant="outline"
                 size="icon"
-                className="h-10 w-10 rounded-none border-slate-300 bg-white text-slate-700 hover:bg-slate-950 hover:text-white hover:border-slate-950 transition-all shadow-none shrink-0"
+                className="h-10 w-10 rounded-[8px] border-slate-300 bg-white text-slate-700 hover:bg-slate-950 hover:text-white hover:border-slate-950 transition-all shadow-none shrink-0"
               >
                 <ArrowLeft className="h-4 w-4" />
               </Button>
@@ -127,7 +127,7 @@ export default async function CustomerDetailPage({
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <span className={`${audiowide.className} bg-[#FFE600] px-2.5 py-1 text-xs tracking-[0.2em] text-black leading-none`}>
+                <span className={`${audiowide.className} rounded-[4px] bg-[#FFE600] px-2.5 py-1 text-xs tracking-[0.2em] text-black leading-none`}>
                   ID
                 </span>
                 <h1 className="font-heading text-2xl sm:text-3xl font-black uppercase tracking-tight text-slate-950 flex items-center leading-none">
@@ -156,11 +156,11 @@ export default async function CustomerDetailPage({
       {/* Customer Info Cards Layout */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Personal Information */}
-        <Card className="relative shadow-2xs border-slate-200/90 rounded-none overflow-hidden bg-white/95">
+        <Card className="relative shadow-2xs border-slate-200/90 rounded-[8px] overflow-hidden bg-white/95">
           <span className="absolute top-0 left-0 h-[3px] w-16 bg-[#E10600]" />
           <CardHeader className="bg-slate-50/70 border-b border-slate-200/80 pb-3 pt-4 px-5">
             <CardTitle className="text-xs font-black text-slate-950 tracking-wider flex items-center uppercase">
-              <span className={`${audiowide.className} bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2.5`}>
+              <span className={`${audiowide.className} rounded-[4px] bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2.5`}>
                 BIO
               </span>
               <User className="h-4 w-4 text-[#E10600] mr-2 shrink-0" />
@@ -170,7 +170,7 @@ export default async function CustomerDetailPage({
           </CardHeader>
           <CardContent className="space-y-4 pt-5 px-5 pb-6">
             <div className="flex items-center gap-3.5">
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-none shrink-0">
+              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-[6px] shrink-0">
                 <Mail className="h-4 w-4 text-[#E10600]" />
               </div>
               <div>
@@ -184,7 +184,7 @@ export default async function CustomerDetailPage({
             </div>
             {customer.phone && (
               <div className="flex items-center gap-3.5">
-                <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-none shrink-0">
+                <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-[6px] shrink-0">
                   <Phone className="h-4 w-4 text-[#E10600]" />
                 </div>
                 <div>
@@ -199,7 +199,7 @@ export default async function CustomerDetailPage({
             )}
             {customer.address && (
               <div className="flex items-start gap-3.5">
-                <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-none shrink-0 mt-0.5">
+                <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-[6px] shrink-0 mt-0.5">
                   <MapPin className="h-4 w-4 text-[#E10600]" />
                 </div>
                 <div>
@@ -216,11 +216,11 @@ export default async function CustomerDetailPage({
         </Card>
 
         {/* Account Details */}
-        <Card className="relative shadow-2xs border-slate-200/90 rounded-none overflow-hidden bg-white/95">
+        <Card className="relative shadow-2xs border-slate-200/90 rounded-[8px] overflow-hidden bg-white/95">
           <span className="absolute top-0 left-0 h-[3px] w-16 bg-[#E10600]" />
           <CardHeader className="bg-slate-50/70 border-b border-slate-200/80 pb-3 pt-4 px-5">
             <CardTitle className="text-xs font-black text-slate-950 tracking-wider flex items-center uppercase">
-              <span className={`${audiowide.className} bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2.5`}>
+              <span className={`${audiowide.className} rounded-[4px] bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2.5`}>
                 ACC
               </span>
               <ShoppingBag className="h-4 w-4 text-[#E10600] mr-2 shrink-0" />
@@ -235,7 +235,7 @@ export default async function CustomerDetailPage({
               </span>
               <Badge
                 variant={customer.role === "admin" ? "default" : "secondary"}
-                className={`font-mono text-[9px] font-black uppercase tracking-wider rounded-none px-2 py-0.5 shadow-none border ${
+                className={`font-mono text-[9px] font-black uppercase tracking-wider rounded-[4px] px-2 py-0.5 shadow-none border ${
                   customer.role === "admin"
                     ? "bg-slate-950 text-[#FFE600] border-slate-950"
                     : "bg-slate-100 text-slate-800 border-slate-300"
@@ -273,11 +273,11 @@ export default async function CustomerDetailPage({
 
       {/* Orders History Table */}
       {orders && orders.length > 0 && (
-        <Card className="relative shadow-2xs border-slate-200/90 rounded-none overflow-hidden bg-white/95">
+        <Card className="relative shadow-2xs border-slate-200/90 rounded-[8px] overflow-hidden bg-white/95">
           <span className="absolute top-0 left-0 h-[3px] w-20 bg-[#E10600]" />
           <CardHeader className="bg-slate-50/70 border-b border-slate-200/80 pb-3 pt-4 px-5">
             <CardTitle className="text-xs font-black text-slate-950 tracking-wider flex items-center uppercase">
-              <span className={`${audiowide.className} bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2.5`}>
+              <span className={`${audiowide.className} rounded-[4px] bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2.5`}>
                 LOG
               </span>
               <History className="h-4 w-4 text-[#E10600] mr-2 shrink-0" />
@@ -332,7 +332,7 @@ export default async function CustomerDetailPage({
                       <TableCell className="pr-5">
                         <Badge
                           variant="outline"
-                          className={`font-mono text-[9px] font-black uppercase tracking-wider rounded-none px-2 py-0.5 border shadow-none select-none inline-flex items-center ${
+                          className={`font-mono text-[9px] font-black uppercase tracking-wider rounded-[4px] px-2 py-0.5 border shadow-none select-none inline-flex items-center ${
                             statusColors[order.status] || "bg-slate-100"
                           }`}
                         >

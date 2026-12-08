@@ -85,6 +85,11 @@ export async function updateSession(
       return supabaseResponse;
     }
 
+    if (routePath.startsWith("/api/")) {
+      supabaseResponse.headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
+      return supabaseResponse;
+    }
+
     const requiresUserRecord =
       routePath.startsWith("/admin") ||
       routePath.startsWith("/panel") ||
@@ -141,7 +146,11 @@ export async function updateSession(
     let isTransientAuthOutage = false;
 
     try {
-      const result = await supabase.auth.getUser();
+      let result = await supabase.auth.getUser();
+      if (result.error && classifyError(result.error).isTransient) {
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        result = await supabase.auth.getUser();
+      }
       user = result.data.user;
       const userError = result.error;
 

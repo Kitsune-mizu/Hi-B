@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -61,7 +61,7 @@ export function RecentOrders() {
       <CardHeader className="bg-slate-50/70 border-b border-slate-200/80 pb-3 pt-4 px-5 flex flex-row items-center justify-between">
         <CardTitle className="text-xs font-black text-slate-950 tracking-wider flex items-center uppercase">
           <span
-            className={`${audiowide.className} bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2.5`}
+            className={`${audiowide.className} rounded-[4px] bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2.5`}
           >
             LOG
           </span>

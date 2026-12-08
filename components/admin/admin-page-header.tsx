@@ -65,7 +65,7 @@ export function AdminPageHeader({
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: CYBER_EASE }}
-      className="relative overflow-hidden border border-slate-200/90 bg-white/95 p-6 shadow-2xs"
+      className="relative overflow-hidden rounded-[8px] border border-slate-200/90 bg-white/95 p-6 shadow-2xs"
     >
       <CyberHudLines code={hudCode} japaneseTag={hudJapaneseTag} hideBottomLeft />
       <m.span
@@ -94,7 +94,7 @@ export function AdminPageHeader({
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <span
-              className={`${audiowide.className} bg-[#FFE600] px-2.5 py-1 text-xs tracking-[0.2em] text-black leading-none`}
+              className={`${audiowide.className} rounded-[6px] bg-[#FFE600] px-2.5 py-1 text-xs tracking-[0.2em] text-black leading-none`}
             >
               {sectorNumber}
             </span>

@@ -147,7 +147,7 @@ export function ProductsTable({ products }: ProductsTableProps) {
           return (
             <Badge
               variant="outline"
-              className={`font-mono text-[11px] font-black rounded-none px-2 py-0.5 shadow-none select-none ${
+              className={`font-mono text-[11px] font-black rounded-[6px] px-2.5 py-0.5 shadow-none select-none ${
                 stock === 0
                   ? "bg-red-50 text-[#E10600] border-red-200"
                   : stock < 5
@@ -169,7 +169,7 @@ export function ProductsTable({ products }: ProductsTableProps) {
           return (
             <Badge
               variant="outline"
-              className={`font-mono text-[9px] font-black uppercase tracking-wider rounded-none px-2 py-0.5 shadow-none select-none ${
+              className={`font-mono text-[9px] font-black uppercase tracking-wider rounded-[6px] px-2.5 py-0.5 shadow-none select-none ${
                 inStock ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-100 text-slate-500 border-slate-200"
               }`}
             >
@@ -192,24 +192,24 @@ export function ProductsTable({ products }: ProductsTableProps) {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 rounded-full border border-slate-200 text-slate-500 hover:bg-slate-950 hover:text-white hover:border-slate-950 transition-all shadow-none"
+                    className="h-8 w-8 rounded-[8px] border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-950 hover:border-slate-300 data-[state=open]:bg-slate-100 data-[state=open]:text-slate-950 data-[state=open]:border-slate-300 transition-colors shadow-none"
                   >
                     <MoreVertical className="h-3.5 w-3.5" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-44 rounded-lg border-slate-200 shadow-lg p-1 bg-white">
+                <DropdownMenuContent align="end" className="w-48 rounded-[8px] border border-slate-200 bg-white/95 backdrop-blur-md p-1.5 shadow-xl shadow-slate-900/5 space-y-1">
                   <DropdownMenuItem
                     asChild
-                    className="cursor-pointer font-mono font-bold text-[11px] uppercase tracking-wider text-slate-700 rounded-none p-2 focus:bg-slate-950 focus:text-white transition-colors"
+                    className="cursor-pointer font-mono font-bold text-[11px] uppercase tracking-wider text-slate-800 rounded-[6px] px-2.5 py-2 focus:bg-slate-100 focus:text-slate-950 transition-colors [&_svg]:!text-slate-700"
                   >
-                    <Link href={`/admin/products/${product.id}/edit`} className="flex gap-2 items-center">
-                      <Edit className="h-3.5 w-3.5 text-[#E10600]" />
+                    <Link href={`/admin/products/${product.id}/edit`} className="flex gap-2.5 items-center w-full">
+                      <Edit className="h-3.5 w-3.5 text-slate-700 shrink-0" />
                       <span>Edit Product</span>
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     asChild
-                    className="cursor-pointer font-mono font-bold text-[11px] uppercase tracking-wider text-[#E10600] rounded-none p-2 focus:text-[#E10600] focus:bg-red-50"
+                    className="cursor-pointer font-mono font-bold text-[11px] uppercase tracking-wider text-[#E10600] rounded-[6px] px-2.5 py-2 focus:bg-red-50 focus:text-[#E10600] transition-colors [&_svg]:!text-[#E10600]"
                     onSelect={(e) => e.preventDefault()}
                   >
                     <div className="w-full">
@@ -275,7 +275,7 @@ export function ProductsTable({ products }: ProductsTableProps) {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.42, delay: 0.06, ease: CYBER_EASE }}
-        className="bg-white p-1 rounded-none shadow-2xs border border-slate-200/90 relative"
+        className="bg-white p-1 rounded-[8px] shadow-2xs border border-slate-200/90 relative overflow-hidden"
       >
         <m.span
           initial={{ scaleX: 0 }}
@@ -297,7 +297,7 @@ export function ProductsTable({ products }: ProductsTableProps) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, delay: 0.12, ease: CYBER_EASE }}
       >
-        <Card className="relative shadow-2xs border-slate-200/90 rounded-none bg-white/95 overflow-hidden">
+        <Card className="relative shadow-2xs border-slate-200/90 rounded-[8px] bg-white/95 overflow-hidden">
           <m.span
             initial={{ scaleX: 0 }}
             animate={{ scaleX: 1 }}
@@ -307,7 +307,7 @@ export function ProductsTable({ products }: ProductsTableProps) {
           />
           <CardHeader className="bg-slate-50/70 border-b border-slate-200/80 pb-3 pt-4 px-5 flex flex-row items-center justify-between">
             <CardTitle className="text-xs font-black text-slate-950 tracking-wider flex items-center uppercase">
-              <span className={`${audiowide.className} bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2.5`}>
+              <span className={`${audiowide.className} rounded-[4px] bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2.5`}>
                 INV
               </span>
               <Package className="h-4 w-4 text-[#E10600] mr-2 shrink-0" />

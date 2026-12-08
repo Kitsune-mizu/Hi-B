@@ -21,7 +21,7 @@ export default function AdminDashboard() {
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: CYBER_EASE }}
-        className="relative overflow-hidden border border-slate-200/90 bg-white/95 p-6 lg:p-8 shadow-2xs"
+        className="relative overflow-hidden rounded-[8px] border border-slate-200/90 bg-white/95 p-6 lg:p-8 shadow-2xs"
       >
         <CyberHudLines code="CMD // 35.6762°N" japaneseTag="管理司令室" hideBottomLeft />
 
@@ -54,7 +54,7 @@ export default function AdminDashboard() {
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <span className={`${audiowide.className} bg-[#FFE600] px-2.5 py-1 text-xs sm:text-sm tracking-[0.2em] text-black leading-none select-none`}>
+              <span className={`${audiowide.className} rounded-[6px] bg-[#FFE600] px-2.5 py-1 text-xs sm:text-sm tracking-[0.2em] text-black leading-none select-none`}>
                 01
               </span>
               <h1 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-950 flex items-center uppercase">
@@ -83,14 +83,14 @@ export default function AdminDashboard() {
               </span>
             </div>
 
-            <div className="relative flex items-center justify-center px-3.5 py-1.5 border border-slate-200/80 bg-slate-50/60">
+            <div className="relative flex items-center justify-center rounded-[8px] px-3.5 py-1.5 border border-slate-200/80 bg-slate-50/60">
               <m.div
                 animate={{ rotate: 360 }}
                 transition={{ duration: 48, repeat: Infinity, ease: "linear" }}
                 className="absolute h-20 w-20 rounded-full border border-dashed border-slate-300/70"
               />
-              <span className="absolute -top-1 -left-1 h-2 w-2 border-t-2 border-l-2 border-[#E10600]/80" />
-              <span className="absolute -bottom-1 -right-1 h-2 w-2 border-b-2 border-r-2 border-slate-400/70" />
+              <span className="absolute top-1 left-1 h-2 w-2 rounded-tl-xs border-t-2 border-l-2 border-[#E10600]/80" />
+              <span className="absolute bottom-1 right-1 h-2 w-2 rounded-br-xs border-b-2 border-r-2 border-slate-400/70" />
               <span className="relative block text-4xl font-black text-slate-300/80 leading-none tracking-tighter">統括</span>
             </div>
 
@@ -101,7 +101,7 @@ export default function AdminDashboard() {
 
       <Suspense
         fallback={
-          <div className="flex flex-col items-center justify-center p-16 bg-white border border-slate-200/80 min-h-[300px] relative">
+          <div className="flex flex-col items-center justify-center rounded-[8px] overflow-hidden p-16 bg-white border border-slate-200/80 min-h-[300px] relative">
             <span className="absolute top-0 left-0 h-[2px] w-14 bg-[#E10600]" />
             <Loader2 className="h-6 w-6 animate-spin text-[#E10600] mb-3" />
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400">

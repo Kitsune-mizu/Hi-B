@@ -2,6 +2,77 @@
 
 import { NextResponse } from "next/server";
 import { requireAdminApiSession } from "@/lib/supabase/admin-auth";
+import { createAdminClient } from "@/lib/supabase/server";
+
+interface StatsPayload {
+  productsCount: number;
+  ordersCount: number;
+  cancelledOrdersCount: number;
+  cancelledByAdminCount: number;
+  unreadNotificationsCount: number;
+  totalRevenue: number;
+  lowStockCount: number;
+}
+
+const STATS_TTL_MS = 15_000;
+let cachedStats: { userId: string; expiresAt: number; data: StatsPayload } | null = null;
+let inflightStats: { userId: string; promise: Promise<StatsPayload> } | null = null;
+
+async function computeDashboardStats(userId: string): Promise<StatsPayload> {
+  const adminSupabase = createAdminClient();
+
+  const [
+    { count: productsCount },
+    { count: allOrdersCount },
+    { count: cancelledOrdersCount },
+    { count: cancelledByAdminCount },
+    { count: unreadNotificationsCount },
+    { data: deliveredOrdersData },
+    { count: lowStockCount },
+  ] = await Promise.all([
+    adminSupabase.from("products").select("id", { count: "exact", head: true }),
+    adminSupabase.from("orders").select("id", { count: "exact", head: true }),
+    adminSupabase
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "canceled_request"),
+    adminSupabase
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "cancelled"),
+    adminSupabase
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("read_status", false),
+    adminSupabase
+      .from("orders")
+      .select("total_price")
+      .eq("status", "delivered")
+      .limit(1000),
+    adminSupabase
+      .from("products")
+      .select("id", { count: "exact", head: true })
+      .lt("stock", 10)
+      .gt("stock", 0),
+  ]);
+
+  const totalRevenue =
+    deliveredOrdersData?.reduce(
+      (sum, order) => sum + (order.total_price || 0),
+      0,
+    ) || 0;
+
+  return {
+    productsCount: productsCount || 0,
+    ordersCount: allOrdersCount || 0,
+    cancelledOrdersCount: cancelledOrdersCount || 0,
+    cancelledByAdminCount: cancelledByAdminCount || 0,
+    unreadNotificationsCount: unreadNotificationsCount || 0,
+    totalRevenue,
+    lowStockCount: lowStockCount || 0,
+  };
+}
 
 export async function GET() {
   try {
@@ -11,64 +82,30 @@ export async function GET() {
       return auth.response;
     }
 
-    const { supabase, user } = auth;
+    const userId = auth.user.id;
+    const now = Date.now();
 
-    // Fetch all stats in parallel with limits to prevent heavy queries
-    const [
-      { count: productsCount },
-      { count: allOrdersCount },
-      { count: cancelledOrdersCount },      // Cancelled by Customer (canceled_request)
-      { count: cancelledByAdminCount },     // Cancelled by Admin (cancelled)
-      { count: unreadNotificationsCount },
-      { data: deliveredOrdersData },
-      { data: lowStockData },
-    ] = await Promise.all([
-      supabase.from("products").select("id", { count: "exact", head: true }),
-      supabase.from("orders").select("id", { count: "exact", head: true }),
-      supabase
-        .from("orders")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "canceled_request"), // Customer request
-      supabase
-        .from("orders")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "cancelled"),        // Admin decision
-      supabase
-        .from("notifications")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", user.id)
-        .eq("read_status", false),
-      supabase
-        .from("orders")
-        .select("total_price")
-        .eq("status", "delivered")
-        .limit(1000), // Limit to prevent huge aggregations
-      supabase
-        .from("products")
-        .select("id, name, stock")
-        .lt("stock", 10)
-        .gt("stock", 0)
-        .limit(100),
-    ]);
+    if (cachedStats && cachedStats.userId === userId && cachedStats.expiresAt > now) {
+      return NextResponse.json(cachedStats.data);
+    }
 
-    // Calculate totals
-    const totalRevenue =
-      deliveredOrdersData?.reduce(
-        (sum, order) => sum + (order.total_price || 0),
-        0,
-      ) || 0;
+    if (inflightStats && inflightStats.userId === userId) {
+      const data = await inflightStats.promise;
+      return NextResponse.json(data);
+    }
 
-    const lowStockCount = lowStockData?.length || 0;
+    const promise = computeDashboardStats(userId);
+    inflightStats = { userId, promise };
 
-    return NextResponse.json({
-      productsCount: productsCount || 0,
-      ordersCount: allOrdersCount || 0,
-      cancelledOrdersCount: cancelledOrdersCount || 0,
-      cancelledByAdminCount: cancelledByAdminCount || 0,
-      unreadNotificationsCount: unreadNotificationsCount || 0,
-      totalRevenue,
-      lowStockCount,
-    });
+    try {
+      const data = await promise;
+      cachedStats = { userId, expiresAt: Date.now() + STATS_TTL_MS, data };
+      return NextResponse.json(data);
+    } finally {
+      if (inflightStats?.promise === promise) {
+        inflightStats = null;
+      }
+    }
   } catch (error) {
     console.error("Dashboard stats error:", error);
     return NextResponse.json(

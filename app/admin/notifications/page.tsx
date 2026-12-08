@@ -35,7 +35,7 @@ export default function AdminNotificationsPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, delay: 0.08, ease: CYBER_EASE }}
       >
-        <Card className="relative shadow-2xs border-slate-200/90 rounded-none overflow-hidden bg-white/95">
+        <Card className="relative shadow-2xs border-slate-200/90 rounded-[8px] overflow-hidden bg-white/95">
           <m.span
             initial={{ scaleX: 0 }}
             animate={{ scaleX: 1 }}
@@ -47,7 +47,7 @@ export default function AdminNotificationsPage() {
           <CardHeader className="bg-slate-50/70 border-b border-slate-200/80 pb-3 pt-4 px-5">
             <CardTitle className="text-xs font-black text-slate-950 tracking-wider flex items-center uppercase">
               <span
-                className={`${audiowide.className} bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2.5`}
+                className={`${audiowide.className} rounded-[4px] bg-slate-950 text-[#FFE600] text-[9px] px-1.5 py-0.5 mr-2.5`}
               >
                 LOG
               </span>
@@ -58,7 +58,7 @@ export default function AdminNotificationsPage() {
           </CardHeader>
 
           <CardContent className="p-4 sm:p-6 bg-white">
-            <NotificationsList />
+            <NotificationsList userRole="admin" />
           </CardContent>
         </Card>
       </m.div>
