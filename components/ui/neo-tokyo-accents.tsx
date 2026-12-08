@@ -109,6 +109,7 @@ interface CyberHudLinesProps {
   japaneseTag?: string;
   className?: string;
   hideBottomLeft?: boolean;
+  hideVerticalRail?: boolean;
 }
 
 export function CyberHudLines({
@@ -116,6 +117,7 @@ export function CyberHudLines({
   japaneseTag = "新東京装備",
   className,
   hideBottomLeft = false,
+  hideVerticalRail = false,
 }: CyberHudLinesProps) {
   return (
     <div
@@ -245,7 +247,7 @@ export function CyberHudLines({
       )}
 
       {/* Vertical Edge Telemetry Rail */}
-      <m.div
+      {!hideVerticalRail && (<m.div
         initial={{ opacity: 0, x: 6 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.5, delay: 0.2, ease: CYBER_EASE }}
@@ -260,7 +262,7 @@ export function CyberHudLines({
           {japaneseTag}
         </span>
         <span className="h-10 w-px bg-gradient-to-t from-transparent via-slate-300/70 to-red-600/50" />
-      </m.div>
+      </m.div>)}
     </div>
   );
 }

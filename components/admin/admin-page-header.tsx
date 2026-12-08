@@ -67,7 +67,7 @@ export function AdminPageHeader({
       transition={{ duration: 0.45, ease: CYBER_EASE }}
       className="relative overflow-hidden rounded-[8px] border border-slate-200/90 bg-white/95 p-6 shadow-2xs"
     >
-      <CyberHudLines code={hudCode} japaneseTag={hudJapaneseTag} hideBottomLeft />
+      <CyberHudLines code={hudCode} japaneseTag={hudJapaneseTag} hideBottomLeft hideVerticalRail />
       <m.span
         initial={{ scaleX: 0 }}
         animate={{ scaleX: 1 }}
@@ -110,7 +110,7 @@ export function AdminPageHeader({
           </p>
         </div>
 
-        <div className={action ? "flex items-center gap-4" : "hidden md:flex items-center gap-4 pr-4"}>
+        <div className={action ? "flex items-center gap-4" : "hidden md:flex items-center gap-4"}>
           {(statusLabel || logLabel) && (
             <div className="hidden md:flex flex-col items-end gap-1">
               {statusLabel && (

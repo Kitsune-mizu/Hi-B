@@ -13,7 +13,9 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) redirect("/auth/login");
 
   const userRole = await getTrustedUserRole(supabase, user.id).catch((error) => {
@@ -36,10 +38,10 @@ export default async function AdminLayout({
         <AdminSidebar />
         <main className="flex-1 min-w-0 relative bg-white min-h-[calc(100vh-4rem)]">
           <CyberGridBackdrop dense className="opacity-80" />
-          <Suspense fallback={null}><AdminTransitionLoader /></Suspense>
-          <div className="relative z-10 max-w-[1600px] mx-auto">
-            {children}
-          </div>
+          <Suspense fallback={null}>
+            <AdminTransitionLoader />
+          </Suspense>
+          <div className="relative z-10 max-w-[1600px] mx-auto">{children}</div>
         </main>
       </div>
     </div>

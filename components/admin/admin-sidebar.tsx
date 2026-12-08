@@ -23,13 +23,13 @@ import { createClient } from "@/lib/supabase/client";
 const CYBER_EASE = [0.22, 1, 0.36, 1] as const;
 
 const navItems = [
-  { code: "01", icon: LayoutDashboard, label: "Dashboard", jp: "管理画面", href: "/admin/dashboard" },
-  { code: "02", icon: Package, label: "Products", jp: "製品", href: "/admin/products" },
-  { code: "03", icon: ShoppingCart, label: "Orders", jp: "注文", href: "/admin/orders" },
-  { code: "04", icon: Users, label: "Customers", jp: "顧客", href: "/admin/customers" },
-  { code: "05", icon: Bell, label: "Notifications", jp: "通知", href: "/admin/notifications" },
-  { code: "06", icon: BarChart3, label: "Analytics", jp: "分析", href: "/admin/analytics" },
-  { code: "07", icon: Settings, label: "Settings", jp: "設定", href: "/admin/settings" },
+  { code: "01", icon: LayoutDashboard, label: "Dashboard", jp: "\u7ba1\u7406\u753b\u9762", href: "/admin/dashboard" },
+  { code: "02", icon: Package, label: "Products", jp: "\u88fd\u54c1", href: "/admin/products" },
+  { code: "03", icon: ShoppingCart, label: "Orders", jp: "\u6ce8\u6587", href: "/admin/orders" },
+  { code: "04", icon: Users, label: "Customers", jp: "\u9867\u5ba2", href: "/admin/customers" },
+  { code: "05", icon: Bell, label: "Notifications", jp: "\u901a\u77e5", href: "/admin/notifications" },
+  { code: "06", icon: BarChart3, label: "Analytics", jp: "\u5206\u6790", href: "/admin/analytics" },
+  { code: "07", icon: Settings, label: "Settings", jp: "\u8a2d\u5b9a", href: "/admin/settings" },
 ];
 
 export function AdminSidebar() {
@@ -99,40 +99,73 @@ export function AdminSidebar() {
       {/* Vertical Structural Guide Line */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-2 w-px bg-slate-100" />
 
-      <div className="flex-shrink-0 p-5 pb-4 border-b border-slate-200/80 relative bg-slate-50/50">
-        <m.div
-          initial={{ scaleX: 0 }}
-          animate={{ scaleX: 1 }}
-          transition={{ duration: 0.55, ease: CYBER_EASE }}
-          style={{ originX: 0 }}
-          className="absolute top-0 left-0 h-[2px] w-16 bg-[#E10600]"
-        />
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="font-mono text-[9px] tracking-[0.26em] text-slate-400 uppercase">
-            CMD {"//"} NAV-SYS
-          </span>
-          <span className="font-mono text-[10px] font-bold text-[#E10600]">+</span>
+      {/* Upgraded Hikaru System Header Module */}
+      <div className="flex-shrink-0 p-4 border-b border-slate-200/80 relative bg-gradient-to-b from-slate-50/90 to-white">
+        <div className="absolute top-0 left-0 right-0 flex h-[2px]">
+          <m.div
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: 0.55, ease: CYBER_EASE }}
+            style={{ originX: 0 }}
+            className="h-full w-20 bg-[#E10600]"
+          />
+          <m.div
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: 0.4, delay: 0.12, ease: CYBER_EASE }}
+            style={{ originX: 0 }}
+            className="h-full w-6 bg-[#FFE600]"
+          />
         </div>
-        <h2 className={`${audiowide.className} text-base italic uppercase tracking-[0.12em] text-slate-950 flex items-center gap-2 leading-tight`}>
-          <span className="h-4 w-1 bg-[#E10600] block shrink-0" />
-          HIKARU SYSTEM
-        </h2>
-        <div className="mt-2.5 flex items-center justify-between rounded-md border border-slate-200/90 bg-white px-2.5 py-1.5">
-          <span className="flex items-center gap-1.5 font-mono text-[9px] font-bold tracking-[0.18em] text-slate-400 uppercase">
-            <span className="h-1.5 w-1.5 bg-[#E10600] animate-pulse" />
-            SYS.CLK
-          </span>
+
+        <div className="rounded-[8px] border border-slate-200/90 bg-white/95 p-3.5 shadow-2xs relative overflow-hidden">
           <span
-            className={`${audiowide.className} tabular-nums text-xs tracking-[0.14em] text-slate-900 leading-none`}
-          >
-            {digitalClock}
-          </span>
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1.5 right-1.5 h-2 w-2 border-t border-r border-slate-300"
+          />
+
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="font-mono text-[9px] font-bold tracking-[0.22em] text-slate-400 uppercase">
+              CMD {"//"} NAV-SYS
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-[4px] border border-emerald-200 bg-emerald-50/80 px-1.5 py-0.5 font-mono text-[8px] font-black tracking-wider text-emerald-700 uppercase">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              ONLINE
+            </span>
+          </div>
+
+          <div className="flex items-start gap-2.5">
+            <span className="mt-0.5 h-7 w-1 rounded-[2px] bg-[#E10600] shrink-0" />
+            <div className="min-w-0">
+              <h2
+                className={`${audiowide.className} text-[15px] italic uppercase tracking-[0.11em] text-slate-950 leading-none`}
+              >
+                HIKARU SYSTEM
+              </h2>
+              <p className="text-[10px] font-mono text-slate-500 font-semibold mt-1.5 uppercase tracking-[0.16em] truncate">
+                {"\u5149\u308b\u5192\u967a"} {"//"} STORE OPS
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-3 flex items-center justify-between rounded-[6px] border border-slate-200/90 bg-slate-50/80 px-2.5 py-1.5">
+            <div className="flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-[1px] bg-[#E10600]" />
+              <span className="font-mono text-[9px] font-bold tracking-[0.18em] text-slate-500 uppercase">
+                SYS.CLK
+              </span>
+            </div>
+            <span
+              suppressHydrationWarning
+              className={`${audiowide.className} tabular-nums text-xs tracking-[0.14em] text-slate-900 leading-none`}
+            >
+              {digitalClock}
+            </span>
+          </div>
         </div>
-        <p className="text-[10px] font-mono text-slate-400 font-medium mt-2 uppercase tracking-[0.18em]">
-          光る冒険 {"//"} STORE OPS
-        </p>
       </div>
 
+      {/* Navigation Items (Non-Capsule, No Red Line on Hover) */}
       <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 space-y-1.5">
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -143,24 +176,24 @@ export function AdminSidebar() {
               <Button
                 variant="ghost"
                 className={cn(
-                  "w-full justify-between h-11 px-4 rounded-full transition-colors duration-200 group relative border overflow-hidden",
+                  "w-full justify-between h-11 px-3.5 rounded-[8px] transition-colors duration-200 group relative border overflow-hidden",
                   isActive
                     ? "bg-slate-100/95 hover:bg-slate-100 text-slate-950 hover:text-slate-950 border-slate-300/90 shadow-2xs"
-                    : "bg-transparent text-slate-600 border-transparent hover:bg-slate-50 hover:border-slate-200/80 hover:text-slate-950"
+                    : "bg-transparent text-slate-600 border-transparent hover:bg-slate-50/90 hover:border-slate-200/90 hover:text-slate-950"
                 )}
               >
-                {isActive ? (
-                  <span className="absolute left-0 top-0 bottom-0 w-1 bg-[#E10600]" />
-                ) : (
-                  <span className="absolute bottom-0 left-0 h-[2px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
+                {isActive && (
+                  <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-[2px] bg-[#E10600]" />
                 )}
 
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span
                     className={cn(
                       audiowide.className,
-                      "text-[9px] px-1 py-0.5 leading-none tracking-wider transition-colors shrink-0",
-                      isActive ? "bg-[#FFE600] text-black" : "bg-slate-100 text-slate-400 group-hover:text-slate-700"
+                      "rounded-[4px] text-[9px] px-1.5 py-0.5 leading-none tracking-wider transition-colors shrink-0",
+                      isActive
+                        ? "bg-[#FFE600] text-slate-950"
+                        : "bg-slate-100 text-slate-500 group-hover:bg-slate-200/80 group-hover:text-slate-800"
                     )}
                   >
                     {item.code}
@@ -168,23 +201,37 @@ export function AdminSidebar() {
                   <Icon
                     className={cn(
                       "h-3.5 w-3.5 shrink-0 transition-colors",
-                      isActive ? "text-[#E10600]" : "text-slate-400 group-hover:text-[#E10600]"
+                      isActive ? "text-[#E10600]" : "text-slate-400 group-hover:text-slate-700"
                     )}
                   />
-                  <span className="font-bold text-xs uppercase tracking-wider truncate">{item.label}</span>
-                  <span className={cn("text-[10px] font-normal ml-0.5 shrink-0", isActive ? "text-slate-500" : "text-slate-400/75")}>
+                  <span className="font-bold text-xs uppercase tracking-wider truncate">
+                    {item.label}
+                  </span>
+                  <span
+                    className={cn(
+                      "text-[10px] font-normal ml-0.5 shrink-0",
+                      isActive ? "text-slate-500" : "text-slate-400/75"
+                    )}
+                  >
                     {item.jp}
                   </span>
                 </div>
 
                 {item.href === "/admin/dashboard" && cancelledCount !== null && cancelledCount > 0 && (
-                  <span className={cn("px-1.5 py-0.5 font-mono text-[9px] font-black tracking-tight shrink-0", isActive ? "bg-[#E10600] text-white" : "bg-red-50 border border-red-200 text-[#E10600]")}>
+                  <span
+                    className={cn(
+                      "rounded-[4px] px-1.5 py-0.5 font-mono text-[9px] font-black tracking-tight shrink-0",
+                      isActive
+                        ? "bg-[#E10600] text-white"
+                        : "bg-red-50 border border-red-200 text-[#E10600]"
+                    )}
+                  >
                     {cancelledCount}
                   </span>
                 )}
 
                 {item.href === "/admin/notifications" && unreadNotificationsCount && unreadNotificationsCount > 0 ? (
-                  <span className="h-2 w-2 bg-[#E10600] animate-pulse shrink-0" />
+                  <span className="h-2 w-2 rounded-full bg-[#E10600] animate-pulse shrink-0" />
                 ) : null}
               </Button>
             </Link>
@@ -192,13 +239,19 @@ export function AdminSidebar() {
         })}
       </nav>
 
+      {/* Bottom Footer Stamp */}
       <div className="p-4 border-t border-slate-200/80 mt-auto bg-slate-50/40 flex items-center justify-between relative">
         <span className="absolute -top-[7px] left-2 font-mono text-[10px] text-slate-400">+</span>
         <div>
           <p className="font-mono text-[9px] tracking-[0.22em] text-slate-400 uppercase">SECTOR.01 {"//"} ADMIN</p>
           <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-600 mt-0.5">HIKARU BOUKEN</p>
         </div>
-        <HankoStamp topChar="光冒" bottomChar="認証" variant="slate" className="scale-75 origin-right" />
+        <HankoStamp
+          topChar={"\u5149\u5192"}
+          bottomChar={"\u8a8d\u8a3c"}
+          variant="slate"
+          className="scale-75 origin-right"
+        />
       </div>
     </aside>
   );

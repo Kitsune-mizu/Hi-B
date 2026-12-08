@@ -23,7 +23,7 @@ export default function AdminDashboard() {
         transition={{ duration: 0.45, ease: CYBER_EASE }}
         className="relative overflow-hidden rounded-[8px] border border-slate-200/90 bg-white/95 p-6 lg:p-8 shadow-2xs"
       >
-        <CyberHudLines code="CMD // 35.6762°N" japaneseTag="管理司令室" hideBottomLeft />
+        <CyberHudLines code="CMD // 35.6762°N" japaneseTag="管理司令室" hideBottomLeft hideVerticalRail />
 
         {/* Top Architectural Guide Line & Animated Red Bar */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-slate-200">

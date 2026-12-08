@@ -32,6 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { AdminCornerTicks, AdminPageHeader } from "@/components/admin/admin-page-header";
+import { HudDateRangePicker } from "@/components/admin/hud-date-range-picker";
 import {
   TrendingUp,
   TrendingDown,
@@ -397,33 +398,18 @@ export function AnalyticsDashboard() {
               </SelectContent>
             </Select>
 
-            {/* Custom Date Range Picker */}
+            {/* Custom HUD Date Range Picker */}
             {preset === "custom" && (
-              <div className="flex flex-wrap items-center gap-2.5 rounded-[6px] border border-slate-200 bg-slate-50/80 px-3 py-1.5">
-                <input
-                  type="date"
-                  value={customFrom}
-                  max={customTo}
-                  onChange={(e) => setCustomFrom(e.target.value)}
-                  className="h-7 rounded-[6px] border border-slate-200 bg-white px-2.5 font-mono text-[11px] font-bold text-slate-800 focus:border-[#E10600] focus:outline-none"
-                />
-                <span className="font-mono text-[10px] font-bold text-slate-400">TO</span>
-                <input
-                  type="date"
-                  value={customTo}
-                  min={customFrom}
-                  onChange={(e) => setCustomTo(e.target.value)}
-                  className="h-7 rounded-[6px] border border-slate-200 bg-white px-2.5 font-mono text-[11px] font-bold text-slate-800 focus:border-[#E10600] focus:outline-none"
-                />
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => setAppliedCustom({ from: customFrom, to: customTo })}
-                  className="h-7 rounded-[6px] bg-slate-700 px-3 font-mono text-[10px] font-bold uppercase tracking-wider text-white hover:bg-[#E10600] transition-colors shadow-none"
-                >
-                  APPLY
-                </Button>
-              </div>
+              <HudDateRangePicker
+                from={appliedCustom.from}
+                to={appliedCustom.to}
+                defaultOpen={true}
+                onApply={(range) => {
+                  setCustomFrom(range.from);
+                  setCustomTo(range.to);
+                  setAppliedCustom(range);
+                }}
+              />
             )}
           </div>
 
@@ -464,17 +450,17 @@ export function AnalyticsDashboard() {
               size="sm"
               onClick={() => void fetchAnalytics(true)}
               disabled={isLoading || isRefreshing}
-              className="h-9 rounded-[6px] border-slate-200 bg-white px-3.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-700 hover:border-slate-400 hover:bg-slate-100 hover:text-slate-950 transition-all shadow-none inline-flex items-center justify-center gap-2"
+              className="h-9 rounded-[6px] border-slate-200 bg-white px-3.5 font-mono text-[10px] font-bold uppercase text-slate-700 hover:border-slate-400 hover:bg-slate-100 hover:text-slate-950 transition-all shadow-none inline-flex items-center justify-center"
             >
-              <span className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center">
+              <span className="inline-flex items-center justify-center gap-1.5 leading-none">
                 <RefreshCw
                   className={cn(
-                    "h-3.5 w-3.5 origin-center",
+                    "h-3.5 w-3.5 shrink-0 block",
                     isRefreshing && "animate-spin",
                   )}
                 />
+                <span className="leading-none tracking-wider -mr-[0.05em]">SYNC</span>
               </span>
-              <span className="leading-none">SYNC</span>
             </Button>
           </div>
         </div>

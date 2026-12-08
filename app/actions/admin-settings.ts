@@ -1,0 +1,654 @@
+"use server";
+
+import { headers } from "next/headers";
+import { revalidatePath } from "next/cache";
+import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
+import { getTrustedUserRole } from "@/lib/supabase/user-role";
+import { createAdminClient } from "@/lib/supabase/server";
+import {
+  extractClientIpFromHeaders,
+  extractSessionIdFromAccessToken,
+  parseSessionDevice,
+  type SessionDeviceType,
+} from "@/lib/account/session-device";
+
+const SESSION_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
+
+export interface AdminSessionRecord {
+  id: string;
+  slotNumber: number;
+  sessionId: string | null;
+  userId: string;
+  adminName: string;
+  adminEmail: string;
+  deviceLabel: string;
+  deviceType: SessionDeviceType;
+  browser: string;
+  os: string;
+  ipAddress: string;
+  signedInAt: string;
+  lastActiveAt: string;
+  isCurrent: boolean;
+  isOwnAccount: boolean;
+}
+
+export interface AdminLoginAuditEntry {
+  id: string;
+  userId: string;
+  adminName: string;
+  adminEmail: string;
+  deviceLabel: string;
+  deviceType: SessionDeviceType;
+  os: string;
+  ipAddress: string;
+  createdAt: string;
+  isOwnAccount: boolean;
+}
+
+export interface AdminSettingsTelemetry {
+  currentAdmin: {
+    id: string;
+    name: string;
+    email: string;
+    slotNumber: number;
+    lastSignInAt: string | null;
+    lastSignInDevice: string;
+  };
+  sessions: AdminSessionRecord[];
+  loginHistory: AdminLoginAuditEntry[];
+  serverTime: string;
+}
+
+function normalizeDeviceType(value: unknown): SessionDeviceType {
+  if (value === "mobile" || value === "tablet" || value === "desktop") {
+    return value;
+  }
+  return "desktop";
+}
+
+function formatNetworkIp(rawIp: string | null | undefined): string {
+  const cleaned = typeof rawIp === "string" ? rawIp.trim() : "";
+  if (
+    !cleaned ||
+    cleaned === "::1" ||
+    cleaned === "127.0.0.1" ||
+    cleaned === "::ffff:127.0.0.1"
+  ) {
+    return "127.0.0.1 (LOCALHOST)";
+  }
+  return cleaned.replace(/^::ffff:/i, "");
+}
+
+function getSafeAdminClient() {
+  try {
+    return createAdminClient();
+  } catch {
+    return null;
+  }
+}
+
+async function ensureAdminSession() {
+  const auth = await getAuthenticatedUserSession();
+  if (!auth.ok || !auth.user.email) {
+    return {
+      ok: false as const,
+      error: "Admin session expired. Please sign in again.",
+    };
+  }
+
+  const role = await getTrustedUserRole(auth.supabase, auth.user.id).catch(
+    () => null,
+  );
+  if (role !== "admin") {
+    return {
+      ok: false as const,
+      error: "Access denied. Administrator privileges are required.",
+    };
+  }
+
+  return {
+    ok: true as const,
+    supabase: auth.supabase,
+    user: auth.user,
+    email: auth.user.email,
+  };
+}
+
+export async function recordAdminSessionHeartbeat(): Promise<void> {
+  try {
+    const session = await ensureAdminSession();
+    if (!session.ok) return;
+
+    const admin = getSafeAdminClient();
+    if (!admin) return;
+
+    const [{ data: sessionData }, { data: profile }, headerStore] =
+      await Promise.all([
+        session.supabase.auth.getSession(),
+        admin
+          .from("users")
+          .select("name")
+          .eq("id", session.user.id)
+          .maybeSingle(),
+        headers(),
+      ]);
+
+    const sessionId = extractSessionIdFromAccessToken(
+      sessionData.session?.access_token,
+    );
+    const userAgent = headerStore.get("user-agent") || "";
+    const ipAddress = extractClientIpFromHeaders(headerStore);
+    const parsed = parseSessionDevice(userAgent);
+    const adminName =
+      (typeof profile?.name === "string" && profile.name.trim()) ||
+      (typeof session.user.user_metadata?.name === "string" &&
+        session.user.user_metadata.name.trim()) ||
+      session.email.split("@")[0];
+
+    const { data: recentLogs } = await admin
+      .from("auth_logs")
+      .select("id, metadata, created_at")
+      .eq("user_id", session.user.id)
+      .eq("activity_type", "session_heartbeat")
+      .order("created_at", { ascending: false })
+      .limit(12);
+
+    const tenMinutesAgo = Date.now() - 10 * 60_000;
+    const alreadyFresh = (recentLogs || []).some((row) => {
+      const meta = (row.metadata as Record<string, unknown> | null) || {};
+      const rowSessionId =
+        typeof meta.sessionId === "string" ? meta.sessionId : null;
+      const rowLabel =
+        typeof meta.deviceLabel === "string" ? meta.deviceLabel : null;
+      const sameDevice = sessionId
+        ? rowSessionId === sessionId
+        : rowLabel === parsed.label;
+      return sameDevice && Date.parse(row.created_at) > tenMinutesAgo;
+    });
+
+    if (alreadyFresh) return;
+
+    await admin.from("auth_logs").insert({
+      user_id: session.user.id,
+      email: session.email,
+      activity_type: "session_heartbeat",
+      metadata: {
+        role: "admin",
+        adminName,
+        sessionId,
+        deviceLabel: parsed.label,
+        deviceType: parsed.deviceType,
+        browser: parsed.browser,
+        os: parsed.os,
+        userAgent,
+        ipAddress,
+        signedInAt: session.user.last_sign_in_at || new Date().toISOString(),
+      },
+    });
+  } catch {
+    // Non-blocking telemetry
+  }
+}
+
+export async function getAdminSettingsTelemetry(): Promise<{
+  success: boolean;
+  data?: AdminSettingsTelemetry;
+  error?: string;
+}> {
+  const session = await ensureAdminSession();
+  if (!session.ok) {
+    return { success: false, error: session.error };
+  }
+
+  await recordAdminSessionHeartbeat();
+
+  const admin = getSafeAdminClient();
+  if (!admin) {
+    return {
+      success: false,
+      error: "Security telemetry service is currently unavailable.",
+    };
+  }
+
+  const [{ data: sessionData }, headerStore, { data: adminUsers }] =
+    await Promise.all([
+      session.supabase.auth.getSession(),
+      headers(),
+      admin.from("users").select("id, name, email, role").eq("role", "admin"),
+    ]);
+
+  const currentSessionId = extractSessionIdFromAccessToken(
+    sessionData.session?.access_token,
+  );
+  const currentUserAgent = headerStore.get("user-agent") || "";
+  const currentParsed = parseSessionDevice(currentUserAgent);
+  const currentIp = formatNetworkIp(extractClientIpFromHeaders(headerStore));
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+
+  const adminMap = new Map<string, { name: string; email: string }>();
+  (adminUsers || []).forEach((u: any) => {
+    adminMap.set(u.id, {
+      name:
+        (typeof u.name === "string" && u.name.trim()) ||
+        (typeof u.email === "string" ? u.email.split("@")[0] : "Administrator"),
+      email: typeof u.email === "string" ? u.email : "",
+    });
+  });
+
+  const currentAdminInfo = adminMap.get(session.user.id) || {
+    name:
+      (typeof session.user.user_metadata?.name === "string" &&
+        session.user.user_metadata.name.trim()) ||
+      session.email.split("@")[0],
+    email: session.email,
+  };
+
+  const adminIds = Array.from(new Set([session.user.id, ...adminMap.keys()]));
+
+  const [sessionLogsRes, loginHistoryRes] = await Promise.all([
+    admin
+      .from("auth_logs")
+      .select("id, user_id, email, activity_type, metadata, created_at")
+      .in("user_id", adminIds)
+      .in("activity_type", [
+        "session_heartbeat",
+        "session_signed_out",
+        "session_revoke_others",
+      ])
+      .order("created_at", { ascending: false })
+      .limit(120),
+    admin
+      .from("login_history")
+      .select("*")
+      .in("user_id", adminIds)
+      .order("created_at", { ascending: false })
+      .limit(20),
+  ]);
+
+  const sessionLogs = sessionLogsRes.data || [];
+  const loginRows = (loginHistoryRes.data || []) as Record<string, unknown>[];
+
+  const userRevokeCutoff = new Map<string, number>();
+  const signedOutSessionIds = new Set<string>();
+  const signedOutDeviceCutoff = new Map<string, number>();
+
+  for (const log of sessionLogs) {
+    const meta = (log.metadata as Record<string, unknown> | null) || {};
+    const logTime = Date.parse(log.created_at);
+    const uid = String(log.user_id || "");
+
+    if (log.activity_type === "session_revoke_others" && uid) {
+      const prev = userRevokeCutoff.get(uid) || 0;
+      if (logTime > prev) {
+        userRevokeCutoff.set(uid, logTime);
+      }
+    }
+
+    if (log.activity_type === "session_signed_out") {
+      const sid = typeof meta.sessionId === "string" ? meta.sessionId : null;
+      if (sid) {
+        signedOutSessionIds.add(sid);
+      }
+      const dLabel =
+        typeof meta.deviceLabel === "string" ? meta.deviceLabel : "";
+      if (uid && dLabel && Number.isFinite(logTime)) {
+        const key = `${uid}:${dLabel}`;
+        const prev = signedOutDeviceCutoff.get(key) || 0;
+        if (logTime > prev) {
+          signedOutDeviceCutoff.set(key, logTime);
+        }
+      }
+    }
+  }
+
+  const rawSessionsMap = new Map<string, Omit<AdminSessionRecord, "slotNumber">>();
+
+  const currentKey = currentSessionId || `current:${session.user.id}`;
+  rawSessionsMap.set(currentKey, {
+    id: currentKey,
+    sessionId: currentSessionId,
+    userId: session.user.id,
+    adminName: currentAdminInfo.name,
+    adminEmail: currentAdminInfo.email,
+    deviceLabel: currentParsed.label,
+    deviceType: currentParsed.deviceType,
+    browser: currentParsed.browser,
+    os: currentParsed.os,
+    ipAddress: currentIp,
+    signedInAt: session.user.last_sign_in_at || nowIso,
+    lastActiveAt: nowIso,
+    isCurrent: true,
+    isOwnAccount: true,
+  });
+
+  for (const log of sessionLogs) {
+    if (log.activity_type !== "session_heartbeat") continue;
+    const uid = String(log.user_id || "");
+    if (!uid) continue;
+
+    const logTime = Date.parse(log.created_at);
+    const minValid = Math.max(
+      userRevokeCutoff.get(uid) || 0,
+      nowMs - SESSION_WINDOW_MS,
+    );
+    if (!Number.isFinite(logTime) || logTime < minValid) continue;
+
+    const meta = (log.metadata as Record<string, unknown> | null) || {};
+    const sid = typeof meta.sessionId === "string" ? meta.sessionId : null;
+
+    if (sid && (sid === currentSessionId || signedOutSessionIds.has(sid))) {
+      continue;
+    }
+
+    const rawUa = typeof meta.userAgent === "string" ? meta.userAgent : "";
+    const parsed = rawUa
+      ? parseSessionDevice(rawUa)
+      : {
+          label:
+            typeof meta.deviceLabel === "string"
+              ? meta.deviceLabel
+              : "Desktop Browser",
+          deviceType: normalizeDeviceType(meta.deviceType),
+          browser: typeof meta.browser === "string" ? meta.browser : "Browser",
+          os: typeof meta.os === "string" ? meta.os : "Unknown OS",
+        };
+
+    const deviceCutoff = signedOutDeviceCutoff.get(`${uid}:${parsed.label}`) || 0;
+    if (!sid && logTime <= deviceCutoff) {
+      continue;
+    }
+
+    if (
+      !sid &&
+      uid === session.user.id &&
+      parsed.label === currentParsed.label &&
+      parsed.os === currentParsed.os
+    ) {
+      continue;
+    }
+
+    const dedupeKey = sid || `hb:${uid}:${parsed.label}:${parsed.os}`;
+    if (rawSessionsMap.has(dedupeKey)) continue;
+
+    const owner = adminMap.get(uid) || {
+      name:
+        (typeof meta.adminName === "string" && meta.adminName) ||
+        (typeof log.email === "string"
+          ? log.email.split("@")[0]
+          : "Administrator"),
+      email: typeof log.email === "string" ? log.email : "",
+    };
+
+    rawSessionsMap.set(dedupeKey, {
+      id: dedupeKey,
+      sessionId: sid,
+      userId: uid,
+      adminName: owner.name,
+      adminEmail: owner.email,
+      deviceLabel: parsed.label,
+      deviceType: parsed.deviceType,
+      browser: parsed.browser,
+      os: parsed.os,
+      ipAddress: formatNetworkIp(
+        typeof meta.ipAddress === "string" ? meta.ipAddress : null,
+      ),
+      signedInAt:
+        typeof meta.signedInAt === "string" && meta.signedInAt
+          ? meta.signedInAt
+          : log.created_at,
+      lastActiveAt: log.created_at,
+      isCurrent: false,
+      isOwnAccount: uid === session.user.id,
+    });
+  }
+
+  for (const row of loginRows) {
+    const uid = typeof row.user_id === "string" ? row.user_id : "";
+    const createdAt = typeof row.created_at === "string" ? row.created_at : "";
+    if (!uid || !createdAt) continue;
+
+    const rowTime = Date.parse(createdAt);
+    const minValid = Math.max(
+      userRevokeCutoff.get(uid) || 0,
+      nowMs - SESSION_WINDOW_MS,
+    );
+    if (!Number.isFinite(rowTime) || rowTime < minValid) continue;
+
+    const ua = typeof row.user_agent === "string" ? row.user_agent : "";
+    if (!ua.trim()) continue;
+
+    const parsed = parseSessionDevice(ua);
+    const deviceCutoff = signedOutDeviceCutoff.get(`${uid}:${parsed.label}`) || 0;
+    if (rowTime <= deviceCutoff) continue;
+
+    const alreadyExists = Array.from(rawSessionsMap.values()).some(
+      (s) =>
+        s.userId === uid &&
+        s.deviceLabel === parsed.label &&
+        s.os === parsed.os,
+    );
+    if (alreadyExists) continue;
+
+    const owner = adminMap.get(uid) || {
+      name: "Administrator",
+      email: "",
+    };
+
+    const fallbackId =
+      typeof row.id === "string"
+        ? `login:${row.id}`
+        : `login:${uid}:${parsed.label}:${createdAt}`;
+
+    rawSessionsMap.set(fallbackId, {
+      id: fallbackId,
+      sessionId: null,
+      userId: uid,
+      adminName: owner.name,
+      adminEmail: owner.email,
+      deviceLabel: parsed.label,
+      deviceType: parsed.deviceType,
+      browser: parsed.browser,
+      os: parsed.os,
+      ipAddress: formatNetworkIp(
+        typeof row.ip_address === "string" ? row.ip_address : null,
+      ),
+      signedInAt: createdAt,
+      lastActiveAt: createdAt,
+      isCurrent: false,
+      isOwnAccount: uid === session.user.id,
+    });
+  }
+
+  // Urutkan berdasarkan waktu login paling awal (earliest login = NO. 01, dst.)
+  // Jika admin NO. 01 keluar, admin NO. 02 otomatis naik menjadi NO. 01.
+  const chronologicallySorted = Array.from(rawSessionsMap.values()).sort((a, b) => {
+    const timeA = Date.parse(a.signedInAt) || 0;
+    const timeB = Date.parse(b.signedInAt) || 0;
+    if (timeA !== timeB) return timeA - timeB;
+    return a.id.localeCompare(b.id);
+  });
+
+  const sessions: AdminSessionRecord[] = chronologicallySorted.map((item, index) => ({
+    ...item,
+    slotNumber: index + 1,
+  }));
+
+  const currentSessionRecord =
+    sessions.find((s) => s.isCurrent) || sessions[0];
+  const currentSlotNumber = currentSessionRecord?.slotNumber ?? 1;
+
+  const loginHistory: AdminLoginAuditEntry[] = loginRows.map((row, idx) => {
+    const uid = typeof row.user_id === "string" ? row.user_id : session.user.id;
+    const ua = typeof row.user_agent === "string" ? row.user_agent : "";
+    const parsed = ua.trim()
+      ? parseSessionDevice(ua)
+      : {
+          label: "Desktop Browser",
+          deviceType: "desktop" as SessionDeviceType,
+          browser: "Browser",
+          os: "Unknown OS",
+        };
+    const owner = adminMap.get(uid) || {
+      name: "Administrator",
+      email: "",
+    };
+
+    return {
+      id: typeof row.id === "string" ? row.id : `audit-${idx}`,
+      userId: uid,
+      adminName: owner.name,
+      adminEmail: owner.email,
+      deviceLabel: parsed.label,
+      deviceType: parsed.deviceType,
+      os: parsed.os,
+      ipAddress: formatNetworkIp(
+        typeof row.ip_address === "string" ? row.ip_address : null,
+      ),
+      createdAt:
+        typeof row.created_at === "string" ? row.created_at : nowIso,
+      isOwnAccount: uid === session.user.id,
+    };
+  });
+
+  const ownLatestLogin = loginHistory.find((item) => item.isOwnAccount);
+
+  return {
+    success: true,
+    data: {
+      currentAdmin: {
+        id: session.user.id,
+        name: currentAdminInfo.name,
+        email: currentAdminInfo.email,
+        slotNumber: currentSlotNumber,
+        lastSignInAt: session.user.last_sign_in_at || null,
+        lastSignInDevice: ownLatestLogin?.deviceLabel || currentParsed.label,
+      },
+      sessions,
+      loginHistory,
+      serverTime: nowIso,
+    },
+  };
+}
+
+export async function revokeAdminOtherSessions(): Promise<{
+  success: boolean;
+  error?: string;
+}> {
+  const session = await ensureAdminSession();
+  if (!session.ok) {
+    return { success: false, error: session.error };
+  }
+
+  const [{ data: sessionData }, headerStore] = await Promise.all([
+    session.supabase.auth.getSession(),
+    headers(),
+  ]);
+  const keepSessionId = extractSessionIdFromAccessToken(
+    sessionData.session?.access_token,
+  );
+  const parsed = parseSessionDevice(headerStore.get("user-agent") || "");
+
+  const { error } = await session.supabase.auth.signOut({ scope: "others" });
+  if (error) {
+    return {
+      success: false,
+      error: "Failed to sign out other device sessions. Please try again.",
+    };
+  }
+
+  const admin = getSafeAdminClient();
+  if (admin) {
+    await admin.from("auth_logs").insert({
+      user_id: session.user.id,
+      email: session.email,
+      activity_type: "session_revoke_others",
+      metadata: {
+        role: "admin",
+        scope: "others",
+        keepSessionId,
+        keepDeviceLabel: parsed.label,
+      },
+    });
+  }
+
+  revalidatePath("/admin/settings");
+  revalidatePath("/admin", "layout");
+  return { success: true };
+}
+
+export async function revokeSingleAdminSession(
+  targetSessionId: string | null,
+  targetUserId: string,
+  targetDeviceLabel: string,
+): Promise<{
+  success: boolean;
+  error?: string;
+}> {
+  const session = await ensureAdminSession();
+  if (!session.ok) {
+    return { success: false, error: session.error };
+  }
+
+  const admin = getSafeAdminClient();
+  if (!admin) {
+    return { success: false, error: "Security service is unavailable." };
+  }
+
+  await admin.from("auth_logs").insert({
+    user_id: targetUserId || session.user.id,
+    email: session.email,
+    activity_type: "session_signed_out",
+    metadata: {
+      role: "admin",
+      sessionId: targetSessionId,
+      deviceLabel: targetDeviceLabel,
+      revokedBy: session.user.id,
+    },
+  });
+
+  revalidatePath("/admin/settings");
+  revalidatePath("/admin", "layout");
+  return { success: true };
+}
+
+export async function signOutCurrentAdminSession(): Promise<{
+  success: boolean;
+  error?: string;
+}> {
+  const session = await ensureAdminSession();
+  if (!session.ok) {
+    return { success: false, error: session.error };
+  }
+
+  const [{ data: sessionData }, headerStore] = await Promise.all([
+    session.supabase.auth.getSession(),
+    headers(),
+  ]);
+  const sessionId = extractSessionIdFromAccessToken(
+    sessionData.session?.access_token,
+  );
+  const parsed = parseSessionDevice(headerStore.get("user-agent") || "");
+
+  const admin = getSafeAdminClient();
+  if (admin) {
+    await admin.from("auth_logs").insert({
+      user_id: session.user.id,
+      email: session.email,
+      activity_type: "session_signed_out",
+      metadata: {
+        role: "admin",
+        sessionId,
+        deviceLabel: parsed.label,
+      },
+    });
+  }
+
+  const { error } = await session.supabase.auth.signOut();
+  if (error) {
+    return { success: false, error: "Failed to sign out of current session." };
+  }
+
+  revalidatePath("/admin", "layout");
+  return { success: true };
+}
