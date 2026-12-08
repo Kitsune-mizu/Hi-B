@@ -85,10 +85,12 @@ export function HudDateRangePicker({
   const containerRef = useRef<HTMLDivElement>(null);
   const todayIso = useMemo(() => toIsoDate(new Date()), []);
 
-  useEffect(() => {
+  const [prevRange, setPrevRange] = useState<{ from: string; to: string }>({ from, to });
+  if (prevRange.from !== from || prevRange.to !== to) {
+    setPrevRange({ from, to });
     setDraftFrom(from);
     setDraftTo(to);
-  }, [from, to]);
+  }
 
   useEffect(() => {
     if (!open) return;

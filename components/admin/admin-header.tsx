@@ -82,7 +82,9 @@ export function AdminHeader({
       signal: heartbeatController.signal,
     }).catch(() => {});
 
-    void syncSlotOrder();
+    queueMicrotask(() => {
+      void syncSlotOrder();
+    });
 
     const channel =
       typeof BroadcastChannel !== "undefined"
@@ -103,7 +105,9 @@ export function AdminHeader({
           setActiveCount(data.activeCount);
         }
         if (data?.refresh) {
-          void syncSlotOrder();
+          queueMicrotask(() => {
+      void syncSlotOrder();
+    });
         }
       };
     }
@@ -123,7 +127,9 @@ export function AdminHeader({
 
     const handleResume = () => {
       if (document.visibilityState === "visible") {
-        void syncSlotOrder();
+        queueMicrotask(() => {
+      void syncSlotOrder();
+    });
       }
     };
 
@@ -132,7 +138,9 @@ export function AdminHeader({
     document.addEventListener("visibilitychange", handleResume);
 
     const interval = window.setInterval(() => {
+      queueMicrotask(() => {
       void syncSlotOrder();
+    });
     }, POLL_INTERVAL_MS);
 
     return () => {

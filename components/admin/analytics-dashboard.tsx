@@ -216,21 +216,29 @@ export function AnalyticsDashboard() {
   );
 
   useEffect(() => {
-    void fetchAnalytics(false);
+    queueMicrotask(() => {
+      void fetchAnalytics(false);
+    });
   }, [fetchAnalytics]);
 
-  const timeline = analytics?.timeline ?? [];
+  const timeline = useMemo(() => analytics?.timeline ?? [], [analytics?.timeline]);
 
-  const enrichedTimeline = useMemo(() => {
-    let runningCustomers = 0;
-    return timeline.map((pt) => {
-      runningCustomers += pt.customers;
-      return {
-        ...pt,
-        cumulativeCustomers: runningCustomers,
-      };
-    });
-  }, [timeline]);
+  const enrichedTimeline = useMemo(
+    () =>
+      timeline.reduce<Array<(typeof timeline)[number] & { cumulativeCustomers: number }>>(
+        (acc, pt) => [
+          ...acc,
+          {
+            ...pt,
+            cumulativeCustomers:
+              (acc.length > 0 ? acc[acc.length - 1].cumulativeCustomers : 0) +
+              pt.customers,
+          },
+        ],
+        [],
+      ),
+    [timeline],
+  );
 
   const labelByKey = useMemo(() => {
     const map = new Map<string, { label: string; fullLabel: string }>();

@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { unstable_cache } from "next/cache";
+import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { getTrustedUserRole } from "@/lib/supabase/user-role";
 import { redirect } from "next/navigation";
 import { WifiOff } from "lucide-react";
@@ -34,12 +35,89 @@ function isNextControlFlowError(error: unknown): boolean {
   );
 }
 
+const getCachedFeaturedProducts = unstable_cache(
+  async () => {
+    const admin = createAdminClient();
+    const { data, error } = await admin
+      .from("products")
+      .select(`
+        id,
+        name,
+        slug,
+        description,
+        brand,
+        category,
+        price,
+        discount_price,
+        stock,
+        image_url,
+        image_urls,
+        tags,
+        tax_rate,
+        payment_methods,
+        created_at,
+        updated_at
+      `)
+      .order("created_at", { ascending: false })
+      .limit(8);
+
+    if (error) throw error;
+    return data || [];
+  },
+  ["home-featured-products-v1"],
+  { revalidate: 60, tags: ["products"] },
+);
+
 export default async function HomePage() {
   let cartCount = 0;
   let products: any[] = [];
   let catalogNotice: string | null = null;
+
   try {
     const supabase = await createClient();
+
+    // Jalankan query produk unggulan secara paralel sejak awal tanpa menunggu auth
+    const featuredProductsPromise = retryIdempotentOperation(
+      async () => {
+        try {
+          return await getCachedFeaturedProducts();
+        } catch {
+          const { data, error } = await supabase
+            .from("products")
+            .select(`
+              id,
+              name,
+              slug,
+              description,
+              brand,
+              category,
+              price,
+              discount_price,
+              stock,
+              image_url,
+              image_urls,
+              tags,
+              tax_rate,
+              payment_methods,
+              created_at,
+              updated_at
+            `)
+            .order("created_at", { ascending: false })
+            .limit(8);
+
+          if (error) throw error;
+          return data || [];
+        }
+      },
+      {
+        idempotent: true,
+        maxAttempts: 2,
+        baseDelayMs: 150,
+      },
+    ).then(
+      (data) => ({ data, error: null as null }),
+      (error: unknown) => ({ data: null, error }),
+    );
 
     // Get current user safely (degrade to guest view if auth service is temporarily unreachable)
     let authUser = null;
@@ -68,84 +146,40 @@ export default async function HomePage() {
       });
     }
 
-    // Route decisions use the database profile as the only role authority.
     if (authUser) {
-      let trustedRole: string | null = null;
+      // Jalankan pengecekan role & jumlah keranjang secara paralel
+      const [roleResult, cartResult] = await Promise.allSettled([
+        getTrustedUserRole(supabase, authUser.id),
+        supabase
+          .from("cart")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", authUser.id),
+      ]);
 
-      try {
-        trustedRole = await getTrustedUserRole(supabase, authUser.id);
-      } catch (profileException) {
-        logClassifiedError(profileException, {
+      if (roleResult.status === "fulfilled") {
+        if (roleResult.value === "admin") {
+          redirect("/admin/dashboard");
+        }
+      } else {
+        logClassifiedError(roleResult.reason, {
           context: "home-page:profile_role_exception",
         });
       }
 
-      if (trustedRole === "admin") {
-        redirect("/admin/dashboard");
-      }
-
-
-    }
-
-    if (authUser) {
-      // Get cart count safely
-      try {
-        const { count, error: cartError } = await supabase
-          .from("cart")
-          .select("id", { count: "exact", head: true })
-          .eq("user_id", authUser.id);
-
-        if (cartError) {
-          logClassifiedError(cartError, {
+      if (cartResult.status === "fulfilled") {
+        if (cartResult.value.error) {
+          logClassifiedError(cartResult.value.error, {
             context: "home-page:cart_count",
           });
         } else {
-          cartCount = count || 0;
+          cartCount = cartResult.value.count || 0;
         }
-      } catch (cartException) {
-        logClassifiedError(cartException, {
+      } else {
+        logClassifiedError(cartResult.reason, {
           context: "home-page:cart_count_exception",
         });
       }
     }
-
-    const featuredProductsPromise = retryIdempotentOperation(
-      async () => {
-        const { data, error } = await supabase
-          .from("products")
-          .select(`
-            id,
-            name,
-            slug,
-            description,
-            brand,
-            category,
-            price,
-            discount_price,
-            stock,
-            image_url,
-            image_urls,
-            tags,
-            tax_rate,
-            payment_methods,
-            created_at,
-            updated_at
-          `)
-          .order("created_at", { ascending: false })
-          .limit(8);
-
-        if (error) throw error;
-        return data || [];
-      },
-      {
-        idempotent: true,
-        maxAttempts: 2,
-        baseDelayMs: 200,
-      },
-    ).then(
-      (data) => ({ data, error: null as null }),
-      (error: unknown) => ({ data: null, error }),
-    );
 
     const featuredResult = await featuredProductsPromise;
     if (featuredResult.error) {

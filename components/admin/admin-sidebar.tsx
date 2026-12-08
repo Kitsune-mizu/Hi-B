@@ -12,6 +12,7 @@ import {
   Users,
   Bell,
   BarChart3,
+  Activity,
   Settings,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ const navItems = [
   { code: "05", icon: Bell, label: "Notifications", jp: "\u901a\u77e5", href: "/admin/notifications" },
   { code: "06", icon: BarChart3, label: "Analytics", jp: "\u5206\u6790", href: "/admin/analytics" },
   { code: "07", icon: Settings, label: "Settings", jp: "\u8a2d\u5b9a", href: "/admin/settings" },
+  { code: "08", icon: Activity, label: "Monitoring", jp: "\u76e3\u8996", href: "/admin/monitoring" },
 ];
 
 export function AdminSidebar() {

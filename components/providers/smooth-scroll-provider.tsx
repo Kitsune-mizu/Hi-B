@@ -15,12 +15,16 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
   useEffect(() => {
     if (prefersReducedMotion) return;
 
+    const ref = lenisRef;
     function update({ timestamp }: { timestamp: number }) {
-      lenisRef.current?.lenis?.raf(timestamp);
+      ref.current?.lenis?.raf(timestamp);
     }
 
     frame.setup(update, true);
-    return () => cancelFrame(update);
+    return () => {
+      cancelFrame(update);
+      ref.current?.lenis?.destroy();
+    };
   }, [prefersReducedMotion]);
 
   if (prefersReducedMotion) {
@@ -34,7 +38,7 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
       options={{
         autoRaf: false,
         lerp: 0.1,
-        duration: 1.1,
+        duration: 1.05,
         smoothWheel: true,
         allowNestedScroll: true,
         prevent: (node) =>
