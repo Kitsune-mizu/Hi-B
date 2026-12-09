@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="https://readme-typing-svg.demolab.com?font=Audiowide&weight=700&size=32&duration=3200&pause=1000&color=E10600&center=true&vCenter=true&width=780&height=65&lines=HIKARU+BOUKEN+(%E5%85%89%E3%82%8B%E5%86%92%E9%99%BA);TECHNICAL+OUTDOOR+E-COMMERCE;NEO-TOKYO+HUD+%26+OBSERVABILITY" alt="Hikaru Bouken Animated Header" />
+<img src="public/images/hikaru-header-logo.svg" alt="Hikaru Bouken" width="380" />
 
-**Platform E-Commerce Modern untuk Peralatan Petualangan Luar Ruangan**
+**Platform E-Commerce Modern**
 
 [![Next.js](https://img.shields.io/badge/Next.js_16.5-000000?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React_19.2-0F172A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
@@ -191,3 +191,13 @@ Proyek ini dilengkapi **85 test cases** terverifikasi di dalam direktori `tests/
 | `tests/profile-redesign-regressions.test.ts` | Alur profil, manajemen alamat, metode pembayaran, & lockout keamanan |
 | `tests/architecture-regressions.test.ts` | Pencegahan duplikasi provider, validasi webhook Stripe, CSP, & guard `server-only` |
 | `tests/catalog-domain-regressions.test.ts` | Sanitasi pencarian PostgREST, filter harga, diskon efektif, & status pesanan kanonik |
+
+---
+
+<div align="center">
+
+<img src="public/images/hikaru-logo-calligraphy.png" alt="Hikaru Bouken Calligraphy Logo" width="220" />
+
+**HIKARU BOUKEN // 光る冒険**
+
+</div>
