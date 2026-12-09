@@ -7,14 +7,16 @@ export default function AdminMonitoringPage() {
   return (
     <div className="p-6 lg:p-10 space-y-8">
       <AdminPageHeader
+        hudCode="MON // SECTOR.07"
+        hudJapaneseTag="システム監視"
+        eyebrow="OBSERVABILITY"
         sectorNumber="07"
-        code="SYS.07 // TELEMETRY"
-        tag="OBSERVABILITY"
         title="System Monitoring"
         japaneseTitle="システム監視"
-        description="Real-time runtime health, distributed span latency, and observability stack status across Sentry, OpenTelemetry, Jaeger, Prometheus, and Grafana."
-        stampTop="監視"
-        stampBottom="稼働"
+        subtitle="Real-time runtime health, distributed span latency, and observability stack status across Sentry, OpenTelemetry, Jaeger, Prometheus, and Grafana."
+        stampTopChar="監視"
+        stampBottomChar="稼働"
+        stampSubLabel="MON.07"
       />
       <MonitoringDashboard />
     </div>
