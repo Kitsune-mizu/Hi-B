@@ -7,7 +7,8 @@ export default function AdminMonitoringPage() {
   return (
     <div className="p-6 lg:p-10 space-y-8">
       <AdminPageHeader
-        code="SYS.08 // TELEMETRY"
+        sectorNumber="07"
+        code="SYS.07 // TELEMETRY"
         tag="OBSERVABILITY"
         title="System Monitoring"
         japaneseTitle="システム監視"

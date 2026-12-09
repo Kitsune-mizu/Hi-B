@@ -1,5 +1,6 @@
 "use server";
 
+import { sanitizeLogData } from "@/lib/errors/error-logger";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { USER_ROLES } from "@/lib/constants";
@@ -25,16 +26,55 @@ export type PasswordChangeResult = {
   returnTo?: string;
 };
 
+function isTransientNetworkAuthError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const errObj = error as {
+    message?: unknown;
+    code?: unknown;
+    cause?: { code?: unknown; message?: unknown };
+  };
+  const msg = typeof errObj.message === "string" ? errObj.message.toLowerCase() : "";
+  const code = typeof errObj.code === "string" ? errObj.code : "";
+  const causeCode = typeof errObj.cause?.code === "string" ? errObj.cause.code : "";
+  return (
+    msg.includes("fetch failed") ||
+    msg.includes("timeout") ||
+    msg.includes("econnreset") ||
+    msg.includes("econnrefused") ||
+    code === "UND_ERR_CONNECT_TIMEOUT" ||
+    causeCode === "UND_ERR_CONNECT_TIMEOUT"
+  );
+}
+
 function logAuthError(context: string, error: unknown, additionalData?: Record<string, unknown>) {
   const errObj = error as { message?: string; code?: string } | null;
-  if (errObj?.message === "Auth session missing!") {
+  const msg = errObj?.message ?? "";
+  const code = errObj?.code ?? "";
+
+  if (
+    msg === "Auth session missing!" ||
+    msg === "Admin accessing customer login" ||
+    msg === "Non-admin accessing admin panel" ||
+    msg === "Email not verified" ||
+    msg.includes("Invalid login credentials") ||
+    msg.includes("Email not confirmed") ||
+    msg.includes("Refresh Token Not Found") ||
+    msg.includes("Invalid Refresh Token") ||
+    code === "refresh_token_not_found" ||
+    isTransientNetworkAuthError(error)
+  ) {
     return;
   }
 
+  const safeMessage = typeof msg === "string" ? sanitizeLogData(msg) : undefined;
+  const safeAdditional = additionalData
+    ? (sanitizeLogData(additionalData) as Record<string, unknown>)
+    : undefined;
+
   console.error(`[AuthError][${context}]`, {
-    message: errObj?.message,
+    message: safeMessage,
     code: errObj?.code,
-    additionalData,
+    additionalData: safeAdditional,
   });
 }
 

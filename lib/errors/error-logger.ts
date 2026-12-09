@@ -40,10 +40,13 @@ export interface SafePublicErrorResponse {
 }
 
 const SENSITIVE_KEY_PATTERN =
-  /pass(word|phrase)?|secret|token|cookie|auth(orization)?|api[-_]?key|service[-_]?role|session|credential|ssn|card|cvv|email|phone|address|street|subdistrict|district/i;
+  /pass(word|phrase|wd)?|pw|secret|token|cookie|auth(orization)?|api[-_]?key|service[-_]?role|session|credential|ssn|card|cvv|email|phone|address|street|subdistrict|district|otp|pin/i;
 
 const JWT_PATTERN = /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g;
 const BEARER_PATTERN = /Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi;
+const EMAIL_PATTERN = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+const SECRET_KV_PATTERN =
+  /\b(password|passwd|pw|secret|token|refresh_token|access_token|api_key)\b(\s*[:=]\s*)(["']?)[^\s,;}"']+\3/gi;
 const INTERNAL_ENDPOINT_PATTERN =
   /(?:https?:\/\/)?(?:127\.0\.0\.1|localhost|0\.0\.0\.0|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})(?::\d+)?/gi;
 
@@ -57,7 +60,9 @@ function getRuntimeEnvironment(): string {
 function sanitizeString(value: string, redactInternalEndpoints = false): string {
   let sanitized = value
     .replace(BEARER_PATTERN, "Bearer [REDACTED]")
-    .replace(JWT_PATTERN, "[REDACTED_JWT]");
+    .replace(JWT_PATTERN, "[REDACTED_JWT]")
+    .replace(EMAIL_PATTERN, "[REDACTED_EMAIL]")
+    .replace(SECRET_KV_PATTERN, "$1$2$3[REDACTED]$3");
 
   if (redactInternalEndpoints) {
     sanitized = sanitized.replace(INTERNAL_ENDPOINT_PATTERN, "[INTERNAL_ENDPOINT]");

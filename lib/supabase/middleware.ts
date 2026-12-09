@@ -19,6 +19,31 @@ function hasSupabaseSessionCookie(request: NextRequest): boolean {
     );
 }
 
+function isStaleRefreshTokenError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const errObj = error as { code?: unknown; message?: unknown };
+  const code = typeof errObj.code === "string" ? errObj.code.toLowerCase() : "";
+  const msg = typeof errObj.message === "string" ? errObj.message.toLowerCase() : "";
+  return (
+    code === "refresh_token_not_found" ||
+    code === "session_not_found" ||
+    msg.includes("refresh token not found") ||
+    msg.includes("invalid refresh token")
+  );
+}
+
+function clearStaleSupabaseCookies(
+  request: NextRequest,
+  response: NextResponse,
+): void {
+  for (const cookie of request.cookies.getAll()) {
+    if (cookie.name.startsWith("sb-") && cookie.name.includes("-auth-token")) {
+      request.cookies.delete(cookie.name);
+      response.cookies.delete(cookie.name);
+    }
+  }
+}
+
 export interface UpdateSessionOptions {
   requestHeaders?: Headers;
 }
@@ -103,28 +128,36 @@ export async function updateSession(
       try {
         const { error: claimsError } = await supabase.auth.getClaims();
         if (claimsError) {
-          const classified = classifyError(claimsError);
-          if (classified.isTransient) {
-            claimsTransientError = true;
-          } else if (
-            classified.code !== "SESSION_EXPIRED" &&
-            classified.code !== "UNAUTHENTICATED"
-          ) {
-            logClassifiedError(claimsError, {
-              context: "middleware:getClaims",
-              metadata: { pathname: routePath },
-            });
+          if (isStaleRefreshTokenError(claimsError)) {
+            clearStaleSupabaseCookies(request, supabaseResponse);
+          } else {
+            const classified = classifyError(claimsError);
+            if (classified.isTransient) {
+              claimsTransientError = true;
+            } else if (
+              classified.code !== "SESSION_EXPIRED" &&
+              classified.code !== "UNAUTHENTICATED"
+            ) {
+              logClassifiedError(claimsError, {
+                context: "middleware:getClaims",
+                metadata: { pathname: routePath },
+              });
+            }
           }
         }
       } catch (claimsException) {
-        const classified = classifyError(claimsException);
-        if (classified.isTransient) {
-          claimsTransientError = true;
+        if (isStaleRefreshTokenError(claimsException)) {
+          clearStaleSupabaseCookies(request, supabaseResponse);
         } else {
-          logClassifiedError(claimsException, {
-            context: "middleware:getClaims_exception",
-            metadata: { pathname: routePath },
-          });
+          const classified = classifyError(claimsException);
+          if (classified.isTransient) {
+            claimsTransientError = true;
+          } else {
+            logClassifiedError(claimsException, {
+              context: "middleware:getClaims_exception",
+              metadata: { pathname: routePath },
+            });
+          }
         }
       }
 
@@ -155,44 +188,56 @@ export async function updateSession(
       const userError = result.error;
 
       if (userError) {
-        const classified = classifyError(userError);
-
-        if (classified.isTransient) {
-          isTransientAuthOutage = true;
-          logClassifiedError(userError, {
-            context: "middleware:getUser",
-            metadata: { pathname: request.nextUrl.pathname },
-          });
-        } else if (
-          classified.code !== "SESSION_EXPIRED" &&
-          classified.code !== "UNAUTHENTICATED"
-        ) {
-          logClassifiedError(userError, {
-            context: "middleware:getUser",
-            metadata: { pathname: request.nextUrl.pathname },
-          });
-        }
-
-        if (classified.code === "SESSION_EXPIRED") {
+        if (isStaleRefreshTokenError(userError)) {
+          clearStaleSupabaseCookies(request, supabaseResponse);
           user = null;
+        } else {
+          const classified = classifyError(userError);
+
+          if (classified.isTransient) {
+            isTransientAuthOutage = true;
+            logClassifiedError(userError, {
+              context: "middleware:getUser",
+              metadata: { pathname: request.nextUrl.pathname },
+            });
+          } else if (
+            classified.code !== "SESSION_EXPIRED" &&
+            classified.code !== "UNAUTHENTICATED"
+          ) {
+            logClassifiedError(userError, {
+              context: "middleware:getUser",
+              metadata: { pathname: request.nextUrl.pathname },
+            });
+          }
+
+          if (classified.code === "SESSION_EXPIRED") {
+            clearStaleSupabaseCookies(request, supabaseResponse);
+            user = null;
+          }
         }
       }
     } catch (error) {
-      const classified = classifyError(error);
-
-      if (classified.isTransient) {
-        isTransientAuthOutage = true;
-        logClassifiedError(error, {
-          context: "middleware:getUser_exception",
-          metadata: { pathname: request.nextUrl.pathname },
-        });
-      } else if (classified.code === "SESSION_EXPIRED") {
+      if (isStaleRefreshTokenError(error)) {
+        clearStaleSupabaseCookies(request, supabaseResponse);
         user = null;
       } else {
-        logClassifiedError(error, {
-          context: "middleware:getUser_exception",
-          metadata: { pathname: request.nextUrl.pathname },
-        });
+        const classified = classifyError(error);
+
+        if (classified.isTransient) {
+          isTransientAuthOutage = true;
+          logClassifiedError(error, {
+            context: "middleware:getUser_exception",
+            metadata: { pathname: request.nextUrl.pathname },
+          });
+        } else if (classified.code === "SESSION_EXPIRED") {
+          clearStaleSupabaseCookies(request, supabaseResponse);
+          user = null;
+        } else {
+          logClassifiedError(error, {
+            context: "middleware:getUser_exception",
+            metadata: { pathname: request.nextUrl.pathname },
+          });
+        }
       }
     }
 

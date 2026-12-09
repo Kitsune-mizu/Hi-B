@@ -23,7 +23,7 @@ export default async function AdminSettingsPage() {
         hudCode="SYS // SECTOR.07"
         hudJapaneseTag={"\u30b7\u30b9\u30c6\u30e0\u8a2d\u5b9a"}
         eyebrow="CONFIGURATION // SYSTEM PARAMETERS"
-        sectorNumber="07"
+        sectorNumber="08"
         title="SETTINGS"
         japaneseTitle={"\u30b7\u30b9\u30c6\u30e0\u8a2d\u5b9a\u30bb\u30f3\u30bf\u30fc"}
         subtitle="ADMINISTRATOR CREDENTIALS & ACTIVE SESSION TELEMETRY // ACCESS CONTROL"
@@ -31,7 +31,7 @@ export default async function AdminSettingsPage() {
         logLabel={"CONFIG.LOG // \u7ba1\u7406\u8a2d\u5b9a"}
         stampTopChar={"\u8a2d\u5b9a"}
         stampBottomChar={"\u7ba1\u7406"}
-        stampSubLabel="SYS.07"
+        stampSubLabel="SYS.08"
       />
 
       <AdminSettingsContent initialData={telemetryResult.data} />

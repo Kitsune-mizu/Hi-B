@@ -30,8 +30,8 @@ const navItems = [
   { code: "04", icon: Users, label: "Customers", jp: "\u9867\u5ba2", href: "/admin/customers" },
   { code: "05", icon: Bell, label: "Notifications", jp: "\u901a\u77e5", href: "/admin/notifications" },
   { code: "06", icon: BarChart3, label: "Analytics", jp: "\u5206\u6790", href: "/admin/analytics" },
-  { code: "07", icon: Settings, label: "Settings", jp: "\u8a2d\u5b9a", href: "/admin/settings" },
-  { code: "08", icon: Activity, label: "Monitoring", jp: "\u76e3\u8996", href: "/admin/monitoring" },
+  { code: "07", icon: Activity, label: "Monitoring", jp: "\u76e3\u8996", href: "/admin/monitoring" },
+  { code: "08", icon: Settings, label: "Settings", jp: "\u8a2d\u5b9a", href: "/admin/settings" },
 ];
 
 export function AdminSidebar() {
