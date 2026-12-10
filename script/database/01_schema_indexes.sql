@@ -415,7 +415,6 @@ create index if not exists idx_users_province on public.users(province);
 -- PRODUCTS
 -- =====================================================
 
-create index if not exists idx_products_category        on public.products(category);
 create index if not exists idx_products_brand           on public.products(brand);
 create index if not exists idx_products_price           on public.products(price);
 create index if not exists idx_products_stock           on public.products(stock);
@@ -429,7 +428,6 @@ create index if not exists products_active_category_idx on public.products(is_ac
 -- ORDERS
 -- =====================================================
 
-create index if not exists idx_orders_user_id      on public.orders(user_id);
 create index if not exists idx_orders_status       on public.orders(status);
 create index if not exists idx_orders_created      on public.orders(created_at);
 create index if not exists idx_orders_user_status  on public.orders(user_id, status);
@@ -442,7 +440,6 @@ create index if not exists orders_status_created_idx on public.orders(status, cr
 -- =====================================================
 
 create index if not exists idx_order_items_order_product on public.order_items(order_id, product_id);
-create index if not exists order_items_order_id_idx      on public.order_items(order_id);
 create index if not exists order_items_product_id_idx    on public.order_items(product_id);
 
 -- =====================================================
@@ -498,7 +495,6 @@ create index if not exists payment_methods_user_created_idx    on public.payment
 -- NOTIFICATIONS
 -- =====================================================
 
-create index if not exists idx_notifications_user_id           on public.notifications(user_id);
 create index if not exists idx_notifications_read_status       on public.notifications(read_status);
 create index if not exists idx_notifications_user_read_created on public.notifications(user_id, read_status, created_at desc);
 create index if not exists idx_notifications_user_type_created on public.notifications(user_id, type, created_at desc);
@@ -538,7 +534,6 @@ create index if not exists login_history_user_created_idx on public.login_histor
 -- PASSWORD HISTORY
 -- =====================================================
 
-create index if not exists idx_password_history_user_id    on public.password_history(user_id);
 create index if not exists idx_password_history_created_at on public.password_history(created_at desc);
 create index if not exists password_history_user_created_idx on public.password_history(user_id, created_at desc);
 
