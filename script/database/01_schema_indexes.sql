@@ -505,7 +505,6 @@ create index if not exists idx_notifications_user_type_created on public.notific
 create index if not exists idx_notifications_read_created      on public.notifications(read_status, created_at desc);
 create index if not exists idx_notifications_unread            on public.notifications(user_id, created_at) where read_status = false;
 create index if not exists notifications_user_created_idx      on public.notifications(user_id, created_at desc);
-create index if not exists notifications_user_unread_idx       on public.notifications(user_id, created_at desc) where not read_status;
 
 -- =====================================================
 -- AUTH LOGS
@@ -514,7 +513,6 @@ create index if not exists notifications_user_unread_idx       on public.notific
 create index if not exists idx_auth_logs_user_id          on public.auth_logs(user_id);
 create index if not exists idx_auth_logs_email            on public.auth_logs(email);
 create index if not exists idx_auth_logs_activity_type    on public.auth_logs(activity_type);
-create index if not exists idx_auth_logs_created          on public.auth_logs(created_at);
 create index if not exists idx_auth_logs_email_created    on public.auth_logs(email, created_at desc);
 create index if not exists idx_auth_logs_activity_created on public.auth_logs(activity_type, created_at desc);
 create index if not exists auth_logs_created_idx          on public.auth_logs(created_at desc);
@@ -525,7 +523,6 @@ create index if not exists auth_logs_created_idx          on public.auth_logs(cr
 
 create index if not exists idx_admin_audit_admin_id  on public.admin_audit_log(admin_id);
 create index if not exists idx_admin_audit_action    on public.admin_audit_log(action);
-create index if not exists idx_admin_audit_created   on public.admin_audit_log(created_at);
 create index if not exists admin_audit_log_created_idx on public.admin_audit_log(created_at desc);
 create index if not exists admin_audit_log_target_idx  on public.admin_audit_log(target_user_id, created_at desc);
 
