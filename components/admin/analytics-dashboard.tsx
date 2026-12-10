@@ -45,7 +45,12 @@ import {
   CalendarRange,
   PieChart as PieChartIcon,
   BarChart3,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Loader2,
 } from "lucide-react";
+import { toast } from "sonner";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -187,6 +192,56 @@ export function AnalyticsDashboard() {
     from: customFrom,
     to: customTo,
   });
+  const [exportType, setExportType] = useState<
+    "transactions" | "products" | "customers" | "inventory"
+  >("transactions");
+  const [exportingFormat, setExportingFormat] = useState<"csv" | "xlsx" | "pdf" | null>(
+    null,
+  );
+
+  const handleExportReport = useCallback(
+    async (format: "csv" | "xlsx" | "pdf") => {
+      setExportingFormat(format);
+      try {
+        const params = new URLSearchParams({
+          type: exportType,
+          format,
+          preset,
+        });
+        if (preset === "custom") {
+          params.set("from", appliedCustom.from);
+          params.set("to", appliedCustom.to);
+        }
+
+        const res = await fetch(`/api/admin/analytics/export?${params.toString()}`);
+        if (!res.ok) {
+          const errJson = await res.json().catch(() => null);
+          throw new Error(errJson?.error || "Failed to generate report");
+        }
+
+        const blob = await res.blob();
+        const disposition = res.headers.get("Content-Disposition") || "";
+        const filenameMatch = disposition.match(/filename="([^"]+)"/);
+        const filename = filenameMatch?.[1] || `hibi-${exportType}.${format}`;
+
+        const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = objectUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(objectUrl);
+
+        toast.success(`Exported ${exportType} report as ${format.toUpperCase()}`);
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Report export failed");
+      } finally {
+        setExportingFormat(null);
+      }
+    },
+    [exportType, preset, appliedCustom],
+  );
 
   const fetchAnalytics = useCallback(
     async (manual = false) => {
@@ -470,6 +525,70 @@ export function AnalyticsDashboard() {
                 <span className="leading-none tracking-wider -mr-[0.05em]">SYNC</span>
               </span>
             </Button>
+          </div>
+        </div>
+
+        {/* Report Export Bar (CSV / XLSX / PDF) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span
+              className={`${audiowide.className} rounded-[4px] bg-slate-950 px-2 py-0.5 text-[9px] tracking-wider text-[#FFE600]`}
+            >
+              EXPORT
+            </span>
+            <Download className="h-3.5 w-3.5 text-[#E10600]" />
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              DATASET:
+            </span>
+            <Select
+              value={exportType}
+              onValueChange={(val) =>
+                setExportType(val as "transactions" | "products" | "customers" | "inventory")
+              }
+            >
+              <SelectTrigger className="h-8 w-[180px] rounded-[6px] border-slate-200 bg-slate-50/70 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-800 shadow-none">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="transactions" className="font-mono text-xs uppercase">
+                  Transactions
+                </SelectItem>
+                <SelectItem value="products" className="font-mono text-xs uppercase">
+                  Products Sales
+                </SelectItem>
+                <SelectItem value="customers" className="font-mono text-xs uppercase">
+                  Customers (Masked)
+                </SelectItem>
+                <SelectItem value="inventory" className="font-mono text-xs uppercase">
+                  Inventory &amp; Stock
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {(["csv", "xlsx", "pdf"] as const).map((fmt) => (
+              <Button
+                key={fmt}
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={exportingFormat !== null}
+                onClick={() => void handleExportReport(fmt)}
+                className="h-8 rounded-[6px] border-slate-200 bg-white px-3 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-700 hover:border-[#E10600] hover:text-[#E10600]"
+              >
+                {exportingFormat === fmt ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                ) : fmt === "xlsx" ? (
+                  <FileSpreadsheet className="h-3.5 w-3.5 mr-1.5 text-emerald-600" />
+                ) : fmt === "pdf" ? (
+                  <FileText className="h-3.5 w-3.5 mr-1.5 text-[#E10600]" />
+                ) : (
+                  <Download className="h-3.5 w-3.5 mr-1.5 text-slate-500" />
+                )}
+                {fmt.toUpperCase()}
+              </Button>
+            ))}
           </div>
         </div>
       </m.div>

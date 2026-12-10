@@ -1,8 +1,9 @@
-﻿import { createAdminClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/server";
 import { requireAdminApiSession } from "@/lib/supabase/admin-auth";
 import { NextResponse, NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
 import { buildProductInsertPayload } from "@/lib/helpers/product-payload";
+import { recordInventoryMovementSafely } from "@/lib/helpers/inventory-ledger";
 
 export async function POST(request: NextRequest) {
   try {
@@ -36,6 +37,17 @@ export async function POST(request: NextRequest) {
         { error: error.message },
         { status: 400 },
       );
+    }
+
+    if (data && data.stock > 0) {
+      await recordInventoryMovementSafely(adminSupabase, {
+        productId: data.id,
+        stockBefore: 0,
+        stockAfter: data.stock,
+        movementType: "initial_stock",
+        reason: "Initial catalog product creation",
+        actorId: auth.user.id,
+      });
     }
 
     revalidatePath("/products");

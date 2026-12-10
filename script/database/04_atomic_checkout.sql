@@ -78,6 +78,8 @@ declare
   v_order_id uuid;
   v_existing_order record;
   v_deleted_count bigint;
+  v_stock_before integer;
+  v_stock_after integer;
 begin
   if v_user_id is null then
     raise exception using errcode = '42501', message = 'Authentication required';
@@ -305,11 +307,34 @@ begin
        set stock = stock - v_order_item.quantity,
            updated_at = now()
      where id = v_order_item.product_id
-       and stock >= v_order_item.quantity;
+       and stock >= v_order_item.quantity
+     returning stock + v_order_item.quantity, stock
+       into v_stock_before, v_stock_after;
 
     if not found then
       raise exception using errcode = 'P0001', message = 'Stock changed while placing the order';
     end if;
+
+    insert into public.inventory_movements (
+      product_id,
+      quantity_delta,
+      stock_before,
+      stock_after,
+      movement_type,
+      reason,
+      reference_id,
+      actor_id
+    )
+    values (
+      v_order_item.product_id,
+      -v_order_item.quantity,
+      v_stock_before,
+      v_stock_after,
+      'checkout_deduction',
+      format('Order checkout #%s', p_order_number),
+      v_order_id::text,
+      v_user_id
+    );
   end loop;
 
   delete from public.cart as c
@@ -398,6 +423,8 @@ set search_path = pg_catalog, pg_temp
 as $$
 declare
   v_item record;
+  v_stock_before integer;
+  v_stock_after integer;
 begin
   if old.status = 'canceled_request'
      and new.status = 'cancelled'
@@ -414,7 +441,32 @@ begin
       update public.products as p
          set stock = p.stock + v_item.quantity::integer,
              updated_at = now()
-       where p.id = v_item.product_id;
+       where p.id = v_item.product_id
+       returning stock - v_item.quantity::integer, stock
+         into v_stock_before, v_stock_after;
+
+      if found then
+        insert into public.inventory_movements (
+          product_id,
+          quantity_delta,
+          stock_before,
+          stock_after,
+          movement_type,
+          reason,
+          reference_id,
+          actor_id
+        )
+        values (
+          v_item.product_id,
+          v_item.quantity::integer,
+          v_stock_before,
+          v_stock_after,
+          'cancellation_restore',
+          format('Order cancellation approved #%s', old.order_number),
+          old.id::text,
+          auth.uid()
+        );
+      end if;
     end loop;
 
     new.stock_restored_at := now();

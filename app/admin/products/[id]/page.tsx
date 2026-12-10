@@ -7,6 +7,7 @@ import { SafeImage } from "@/components/ui/safe-image";
 import { ArrowLeft, Edit } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 import { getAdminProductById } from "@/lib/helpers/admin-product-query";
+import { InventoryLedgerPanel } from "@/components/admin/inventory-ledger-panel";
 
 export default async function AdminProductPage({
   params,
@@ -163,6 +164,11 @@ export default async function AdminProductPage({
           </Card>
         </div>
       </div>
+
+      <InventoryLedgerPanel
+        products={[{ id: product.id, name: product.name, stock: product.stock }]}
+        fixedProductId={product.id}
+      />
     </div>
   );
 }

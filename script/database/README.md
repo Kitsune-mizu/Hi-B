@@ -34,6 +34,12 @@ Konfigurasi publication Realtime digabung ke `03_rls_grants.sql`; checkout atomi
 - `password_history`
 - `auth_logs`
 - `admin_audit_log`
+- `inventory_movements`
+- `inventory_alert_settings`
+- `inventory_alert_states`
+- `payment_transactions`
+- `integration_jobs`
+- `integration_dead_letter_queue`
 
 View `saved_payment_methods` bukan tabel terpisah; view itu memediasi akses ke `payment_methods`.
 

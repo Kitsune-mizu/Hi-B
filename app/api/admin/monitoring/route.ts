@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { getTrustedUserRole } from "@/lib/supabase/user-role";
+import { getIntegrationQueueSnapshot } from "@/lib/resilience/job-queue";
+import { getAllCircuitBreakerSnapshots } from "@/lib/resilience/circuit-breaker";
 
 export const dynamic = "force-dynamic";
 
@@ -62,26 +64,31 @@ export async function GET(request: NextRequest) {
   let recentErrorCount = 0;
   let recentOrdersCount = 0;
   let activeProductsCount = 0;
+  let queueSnapshot = { available: false, pendingCount: 0, deadLetterCount: 0, unresolvedDlq: [] as unknown[] };
 
   try {
     const admin = createAdminClient();
     const dbStart = performance.now();
-    const [productsRes, ordersRes, logsRes] = await Promise.all([
+    const [productsRes, ordersRes, logsRes, queueRes] = await Promise.all([
       admin.from("products").select("id", { count: "exact", head: true }),
       admin.from("orders").select("id", { count: "exact", head: true }),
       admin
         .from("auth_logs")
         .select("id", { count: "exact", head: true })
         .ilike("activity_type", "%error%"),
+      getIntegrationQueueSnapshot(admin),
     ]);
     dbLatencyMs = Math.max(1, Math.round(performance.now() - dbStart));
     dbHealthy = !productsRes.error;
     activeProductsCount = productsRes.count || 0;
     recentOrdersCount = ordersRes.count || 0;
     recentErrorCount = logsRes.count || 0;
+    queueSnapshot = queueRes;
   } catch {
     dbHealthy = false;
   }
+
+  const circuitBreakers = getAllCircuitBreakerSnapshots();
 
   const mem = process.memoryUsage();
   const heapUsedMb = Math.round((mem.heapUsed / 1024 / 1024) * 10) / 10;
@@ -132,6 +139,12 @@ export async function GET(request: NextRequest) {
       "# HELP hibi_orders_total Total orders recorded",
       "# TYPE hibi_orders_total counter",
       `hibi_orders_total ${recentOrdersCount}`,
+      "# HELP hibi_integration_jobs_pending Pending integration queue jobs",
+      "# TYPE hibi_integration_jobs_pending gauge",
+      `hibi_integration_jobs_pending ${queueSnapshot.pendingCount}`,
+      "# HELP hibi_integration_dlq_unresolved Unresolved dead letter queue items",
+      "# TYPE hibi_integration_dlq_unresolved gauge",
+      `hibi_integration_dlq_unresolved ${queueSnapshot.deadLetterCount}`,
     ].join("\n");
 
     return new NextResponse(promLines + "\n", {
@@ -165,6 +178,14 @@ export async function GET(request: NextRequest) {
           activeProductsCount,
           recentOrdersCount,
           recentErrorCount,
+          pendingJobsCount: queueSnapshot.pendingCount,
+          deadLetterQueueCount: queueSnapshot.deadLetterCount,
+        },
+        resilience: {
+          queueAvailable: queueSnapshot.available,
+          pendingJobsCount: queueSnapshot.pendingCount,
+          deadLetterQueueCount: queueSnapshot.deadLetterCount,
+          circuitBreakers,
         },
         integrations: [
           {

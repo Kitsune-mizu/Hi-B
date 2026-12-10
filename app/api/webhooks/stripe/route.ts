@@ -1,6 +1,8 @@
-﻿import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/server";
+import { markOrderPaidIdempotently } from "@/lib/payments/reconciliation";
+import { isMissingRelationError } from "@/lib/helpers/inventory-ledger";
 
 function verifyStripeSignature(
   payload: string,
@@ -70,11 +72,14 @@ export async function POST(request: NextRequest) {
     }
 
     const event = JSON.parse(rawBody) as {
+      id?: string;
       type?: string;
       data?: {
         object?: {
+          id?: string;
           client_reference_id?: string;
           payment_status?: string;
+          payment_intent?: string | { id?: string } | null;
           metadata?: {
             order_id?: string;
             order_number?: string;
@@ -84,34 +89,39 @@ export async function POST(request: NextRequest) {
       };
     };
 
-    if (event.type === "checkout.session.completed") {
-      const session = event.data?.object;
-      const orderId = session?.metadata?.order_id || session?.client_reference_id;
+    const session = event.data?.object;
+    const orderId = session?.metadata?.order_id || session?.client_reference_id;
+    const sessionId = session?.id || null;
+    const paymentIntentId =
+      typeof session?.payment_intent === "string"
+        ? session.payment_intent
+        : session?.payment_intent?.id || null;
 
+    if (event.type === "checkout.session.completed") {
       if (orderId && session?.payment_status === "paid") {
         const adminSupabase = createAdminClient();
+        await markOrderPaidIdempotently(adminSupabase, {
+          orderId,
+          sessionId,
+          paymentIntentId,
+          eventId: event.id || null,
+          source: "webhook",
+        });
+      }
+    } else if (event.type === "checkout.session.expired" && sessionId) {
+      const adminSupabase = createAdminClient();
+      const { error } = await adminSupabase
+        .from("payment_transactions")
+        .update({
+          status: "expired",
+          last_event_id: event.id || null,
+          reconciled_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq("provider_session_id", sessionId);
 
-        const { data: updatedOrder } = await adminSupabase
-          .from("orders")
-          .update({
-            status: "confirmed",
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", orderId)
-          .eq("status", "pending")
-          .select("id, user_id, order_number")
-          .maybeSingle();
-
-        if (updatedOrder?.user_id) {
-          await adminSupabase.from("notifications").insert({
-            user_id: updatedOrder.user_id,
-            title: "Payment Confirmed",
-            message: `Your card payment for order #${updatedOrder.order_number} has been confirmed.`,
-            type: "order",
-            is_read: false,
-            link: `/account/orders/${updatedOrder.id}`,
-          });
-        }
+      if (error && !isMissingRelationError(error)) {
+        console.error("[STRIPE WEBHOOK] Failed updating expired session:", error);
       }
     }
 

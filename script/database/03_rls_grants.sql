@@ -35,7 +35,13 @@ revoke all on table
   public.password_history,
   public.auth_logs,
   public.admin_audit_log,
-  public.saved_payment_methods
+  public.saved_payment_methods,
+  public.inventory_movements,
+  public.inventory_alert_settings,
+  public.inventory_alert_states,
+  public.payment_transactions,
+  public.integration_jobs,
+  public.integration_dead_letter_queue
 from public, anon, authenticated, service_role;
 
 -- =====================================================
@@ -57,6 +63,12 @@ alter table public.login_history         enable row level security;
 alter table public.password_history      enable row level security;
 alter table public.auth_logs             enable row level security;
 alter table public.admin_audit_log       enable row level security;
+alter table public.inventory_movements           enable row level security;
+alter table public.inventory_alert_settings      enable row level security;
+alter table public.inventory_alert_states        enable row level security;
+alter table public.payment_transactions          enable row level security;
+alter table public.integration_jobs              enable row level security;
+alter table public.integration_dead_letter_queue enable row level security;
 
 -- =====================================================
 -- SECTION 3 – USERS
@@ -569,6 +581,94 @@ with check (true);
 -- =====================================================
 
 grant usage on schema public to service_role, authenticated, anon;
+
+-- Permit catalog search to resolve pg_trgm functions.
+grant usage on schema extensions to anon, authenticated, service_role;
+
+-- =====================================================
+-- SECTION 13B – INVENTORY LEDGER, PAYMENTS & INTEGRATION QUEUE
+-- =====================================================
+
+grant select on public.inventory_movements to authenticated;
+grant select, insert, update, delete on public.inventory_movements to service_role;
+
+drop policy if exists "inventory_movements_admin_read" on public.inventory_movements;
+create policy "inventory_movements_admin_read"
+on public.inventory_movements for select to authenticated
+using ((select private.is_admin_safe()));
+
+drop policy if exists "service_role_inventory_movements" on public.inventory_movements;
+create policy "service_role_inventory_movements"
+on public.inventory_movements for all to service_role
+using (true) with check (true);
+
+grant select, insert, update, delete on public.inventory_alert_settings to authenticated, service_role;
+drop policy if exists "inventory_alert_settings_admin_all" on public.inventory_alert_settings;
+create policy "inventory_alert_settings_admin_all"
+on public.inventory_alert_settings for all to authenticated
+using ((select private.is_admin_safe()))
+with check ((select private.is_admin_safe()));
+
+drop policy if exists "service_role_inventory_alert_settings" on public.inventory_alert_settings;
+create policy "service_role_inventory_alert_settings"
+on public.inventory_alert_settings for all to service_role
+using (true) with check (true);
+
+grant select, insert, update, delete on public.inventory_alert_states to authenticated, service_role;
+drop policy if exists "inventory_alert_states_admin_all" on public.inventory_alert_states;
+create policy "inventory_alert_states_admin_all"
+on public.inventory_alert_states for all to authenticated
+using ((select private.is_admin_safe()))
+with check ((select private.is_admin_safe()));
+
+drop policy if exists "service_role_inventory_alert_states" on public.inventory_alert_states;
+create policy "service_role_inventory_alert_states"
+on public.inventory_alert_states for all to service_role
+using (true) with check (true);
+
+grant select on public.payment_transactions to authenticated;
+grant select, insert, update, delete on public.payment_transactions to service_role;
+drop policy if exists "payment_transactions_owner_or_admin_read" on public.payment_transactions;
+create policy "payment_transactions_owner_or_admin_read"
+on public.payment_transactions for select to authenticated
+using (
+  (select private.is_admin_safe())
+  or exists (
+    select 1 from public.orders as o
+    where o.id = payment_transactions.order_id
+      and o.user_id = (select auth.uid())
+  )
+);
+
+drop policy if exists "service_role_payment_transactions" on public.payment_transactions;
+create policy "service_role_payment_transactions"
+on public.payment_transactions for all to service_role
+using (true) with check (true);
+
+grant select on public.integration_jobs to authenticated;
+grant select, insert, update, delete on public.integration_jobs to service_role;
+drop policy if exists "integration_jobs_admin_read" on public.integration_jobs;
+create policy "integration_jobs_admin_read"
+on public.integration_jobs for select to authenticated
+using ((select private.is_admin_safe()));
+
+drop policy if exists "service_role_integration_jobs" on public.integration_jobs;
+create policy "service_role_integration_jobs"
+on public.integration_jobs for all to service_role
+using (true) with check (true);
+
+grant select on public.integration_dead_letter_queue to authenticated;
+grant select, insert, update, delete on public.integration_dead_letter_queue to service_role;
+drop policy if exists "integration_dlq_admin_read" on public.integration_dead_letter_queue;
+create policy "integration_dlq_admin_read"
+on public.integration_dead_letter_queue for select to authenticated
+using ((select private.is_admin_safe()));
+
+drop policy if exists "service_role_integration_dlq" on public.integration_dead_letter_queue;
+create policy "service_role_integration_dlq"
+on public.integration_dead_letter_queue for all to service_role
+using (true) with check (true);
+
 notify pgrst, 'reload schema';
 -- =====================================================
 -- SECTION 15 - REALTIME PUBLICATION

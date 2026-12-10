@@ -25,6 +25,7 @@ export function ProductSearch({ currentSearch = "" }: ProductSearchProps) {
     } else {
       params.delete("search");
     }
+    params.delete("page");
 
     const queryString = params.toString();
     startTransition(() => {

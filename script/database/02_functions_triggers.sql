@@ -1598,3 +1598,370 @@ grant execute on function public.reserve_auth_phone_change(uuid, text, integer)
   to service_role;
 grant execute on function public.release_auth_phone_change(uuid, text)
   to service_role;
+
+-- =====================================================
+-- INVENTORY ALERTS, ADJUSTMENTS & CATALOG SEARCH
+-- =====================================================
+
+drop trigger if exists trg_inventory_alert_settings_updated_at on public.inventory_alert_settings;
+create trigger trg_inventory_alert_settings_updated_at
+before update on public.inventory_alert_settings
+for each row execute function private.set_updated_at();
+
+drop trigger if exists trg_inventory_alert_states_updated_at on public.inventory_alert_states;
+create trigger trg_inventory_alert_states_updated_at
+before update on public.inventory_alert_states
+for each row execute function private.set_updated_at();
+
+drop trigger if exists trg_payment_transactions_updated_at on public.payment_transactions;
+create trigger trg_payment_transactions_updated_at
+before update on public.payment_transactions
+for each row execute function private.set_updated_at();
+
+drop trigger if exists trg_integration_jobs_updated_at on public.integration_jobs;
+create trigger trg_integration_jobs_updated_at
+before update on public.integration_jobs
+for each row execute function private.set_updated_at();
+
+create or replace function private.evaluate_product_stock_alert()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, pg_temp
+as $$
+declare
+  v_low_threshold      integer := 10;
+  v_critical_threshold integer := 3;
+  v_notify_oos         boolean := true;
+  v_prev_state         text;
+  v_next_state         text;
+  v_admin              record;
+  v_message            text;
+  v_priority           text;
+begin
+  select s.low_stock_threshold, s.critical_stock_threshold, s.notify_out_of_stock
+    into v_low_threshold, v_critical_threshold, v_notify_oos
+    from public.inventory_alert_settings as s
+   where s.product_id = new.id
+   limit 1;
+
+  if not found then
+    select s.low_stock_threshold, s.critical_stock_threshold, s.notify_out_of_stock
+      into v_low_threshold, v_critical_threshold, v_notify_oos
+      from public.inventory_alert_settings as s
+     where s.product_id is null
+     limit 1;
+  end if;
+
+  v_low_threshold := coalesce(v_low_threshold, 10);
+  v_critical_threshold := least(coalesce(v_critical_threshold, 3), v_low_threshold);
+  v_notify_oos := coalesce(v_notify_oos, true);
+
+  if new.stock <= 0 then
+    v_next_state := 'out_of_stock';
+  elsif new.stock <= v_critical_threshold then
+    v_next_state := 'critical';
+  elsif new.stock < v_low_threshold then
+    v_next_state := 'low';
+  else
+    v_next_state := 'healthy';
+  end if;
+
+  select ias.last_alert_state
+    into v_prev_state
+    from public.inventory_alert_states as ias
+   where ias.product_id = new.id
+   for update;
+
+  if v_next_state = 'healthy' then
+    insert into public.inventory_alert_states (
+      product_id, last_alert_state, last_notified_stock, last_notified_at
+    )
+    values (new.id, 'healthy', null, null)
+    on conflict (product_id) do update
+      set last_alert_state = 'healthy',
+          updated_at = now();
+    return new;
+  end if;
+
+  if v_prev_state is distinct from v_next_state then
+    insert into public.inventory_alert_states (
+      product_id, last_alert_state, last_notified_stock, last_notified_at
+    )
+    values (new.id, v_next_state, new.stock, now())
+    on conflict (product_id) do update
+      set last_alert_state = excluded.last_alert_state,
+          last_notified_stock = excluded.last_notified_stock,
+          last_notified_at = excluded.last_notified_at,
+          updated_at = now();
+
+    if v_next_state <> 'out_of_stock' or v_notify_oos then
+      if v_next_state = 'out_of_stock' then
+        v_message := format('在庫切れ / OUT OF STOCK: %s has 0 units remaining.', new.name);
+        v_priority := 'high';
+      elsif v_next_state = 'critical' then
+        v_message := format('危機在庫 / CRITICAL STOCK: %s has only %s units remaining (threshold %s).', new.name, new.stock, v_critical_threshold);
+        v_priority := 'high';
+      else
+        v_message := format('在庫警告 / LOW STOCK: %s has %s units remaining (threshold %s).', new.name, new.stock, v_low_threshold);
+        v_priority := 'normal';
+      end if;
+
+      for v_admin in
+        select u.id
+          from public.users as u
+         where u.role = 'admin'
+      loop
+        insert into public.notifications (
+          user_id, title, type, category, priority, message, link, metadata, read_status
+        )
+        values (
+          v_admin.id,
+          case
+            when v_next_state = 'out_of_stock' then 'Out of Stock Alert'
+            when v_next_state = 'critical' then 'Critical Stock Alert'
+            else 'Low Stock Alert'
+          end,
+          'low_stock',
+          'inventory',
+          v_priority,
+          v_message,
+          format('/admin/products/%s', new.id),
+          jsonb_build_object(
+            'product_id', new.id,
+            'stock', new.stock,
+            'alert_state', v_next_state,
+            'low_threshold', v_low_threshold,
+            'critical_threshold', v_critical_threshold
+          ),
+          false
+        );
+      end loop;
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_products_stock_alert on public.products;
+create trigger trg_products_stock_alert
+after insert or update of stock on public.products
+for each row execute function private.evaluate_product_stock_alert();
+
+create or replace function private.admin_adjust_product_stock_impl(
+  p_product_id uuid,
+  p_new_stock integer,
+  p_movement_type text,
+  p_reason text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, pg_temp
+as $$
+declare
+  v_product record;
+  v_delta integer;
+  v_movement_id uuid;
+begin
+  if auth.role() <> 'service_role' and not private.is_admin_safe() then
+    raise exception using errcode = '42501', message = 'Admin authorization required';
+  end if;
+  if p_product_id is null then
+    raise exception using errcode = '22023', message = 'Product ID is required';
+  end if;
+  if p_new_stock is null or p_new_stock < 0 then
+    raise exception using errcode = '22023', message = 'Stock cannot be negative';
+  end if;
+  if p_movement_type not in ('manual_adjustment', 'restock', 'initial_stock') then
+    raise exception using errcode = '22023', message = 'Invalid inventory movement type';
+  end if;
+  if p_reason is null or length(btrim(p_reason)) = 0 then
+    raise exception using errcode = '22023', message = 'Adjustment reason is required';
+  end if;
+
+  select p.id, p.name, p.stock
+    into v_product
+    from public.products as p
+   where p.id = p_product_id
+   for update;
+
+  if not found then
+    raise exception using errcode = 'P0002', message = 'Product not found';
+  end if;
+
+  v_delta := p_new_stock - v_product.stock;
+  if v_delta = 0 then
+    raise exception using errcode = '22023', message = 'New stock matches current stock';
+  end if;
+
+  if p_movement_type = 'restock' and v_delta < 0 then
+    raise exception using
+      errcode = '22023',
+      message = 'Restock cannot reduce stock; use manual adjustment';
+  end if;
+
+  update public.products
+     set stock = p_new_stock,
+         updated_at = now()
+   where id = p_product_id;
+
+  insert into public.inventory_movements (
+    product_id, quantity_delta, stock_before, stock_after, movement_type, reason, reference_id, actor_id
+  )
+  values (
+    p_product_id, v_delta, v_product.stock, p_new_stock, p_movement_type, btrim(p_reason), null, auth.uid()
+  )
+  returning id into v_movement_id;
+
+  return jsonb_build_object(
+    'movement_id', v_movement_id,
+    'product_id', p_product_id,
+    'stock_before', v_product.stock,
+    'stock_after', p_new_stock,
+    'quantity_delta', v_delta
+  );
+end;
+$$;
+
+create or replace function public.admin_adjust_product_stock(
+  p_product_id uuid,
+  p_new_stock integer,
+  p_movement_type text,
+  p_reason text
+)
+returns jsonb
+language sql
+security invoker
+set search_path = pg_catalog, pg_temp
+as $function$
+  select private.admin_adjust_product_stock_impl(
+    p_product_id, p_new_stock, p_movement_type, p_reason
+  );
+$function$;
+
+create or replace function public.search_catalog_products(
+  p_search text default null,
+  p_category text default null,
+  p_brand text default null,
+  p_min_price numeric default null,
+  p_max_price numeric default null,
+  p_discount text default null,
+  p_stock text default null,
+  p_sort text default 'relevance',
+  p_limit integer default 12,
+  p_offset integer default 0
+)
+returns table (
+  id uuid,
+  name text,
+  slug text,
+  brand text,
+  category text,
+  price numeric,
+  discount_price numeric,
+  effective_price numeric,
+  stock integer,
+  image_url text,
+  image_urls text[],
+  description text,
+  tags text[],
+  tax_rate numeric,
+  payment_methods text[],
+  created_at timestamptz,
+  updated_at timestamptz,
+  relevance_score double precision,
+  total_count bigint
+)
+language plpgsql
+stable
+security invoker
+set search_path = pg_catalog, public, extensions, pg_temp
+as $$
+declare
+  v_search text := nullif(btrim(coalesce(p_search, '')), '');
+  v_limit integer := greatest(1, least(coalesce(p_limit, 12), 100));
+  v_offset integer := greatest(0, coalesce(p_offset, 0));
+  v_sort text := coalesce(nullif(btrim(p_sort), ''), case when v_search is not null then 'relevance' else 'newest' end);
+begin
+  return query
+  with scored as (
+    select
+      p.id, p.name, p.slug, p.brand, p.category, p.price, p.discount_price,
+      case
+        when p.discount_price is not null and p.discount_price > 0 and p.discount_price < p.price
+          then p.discount_price
+        else p.price
+      end as effective_price,
+      p.stock, p.image_url, p.image_urls, p.description, p.tags, p.tax_rate, p.payment_methods, p.created_at, p.updated_at,
+      case
+        when v_search is null then 0::double precision
+        else (
+          (case when lower(p.name) = lower(v_search) then 100.0 else 0.0 end) +
+          (case when p.name ilike v_search || '%' then 45.0 else 0.0 end) +
+          (case when p.name ilike '%' || v_search || '%' then 25.0 else 0.0 end) +
+          (case when coalesce(p.brand, '') ilike '%' || v_search || '%' then 18.0 else 0.0 end) +
+          (case when coalesce(p.category, '') ilike '%' || v_search || '%' then 14.0 else 0.0 end) +
+          (case when exists (select 1 from unnest(coalesce(p.tags, array[]::text[])) as t where t ilike '%' || v_search || '%') then 15.0 else 0.0 end) +
+          (case when coalesce(p.description, '') ilike '%' || v_search || '%' then 8.0 else 0.0 end) +
+          (ts_rank_cd(to_tsvector('simple', coalesce(p.name, '') || ' ' || coalesce(p.brand, '') || ' ' || coalesce(p.category, '') || ' ' || coalesce(p.description, '')), websearch_to_tsquery('simple', v_search))::double precision * 20.0) +
+          (greatest(similarity(lower(p.name), lower(v_search)), similarity(lower(coalesce(p.brand, '')), lower(v_search)), similarity(lower(coalesce(p.category, '')), lower(v_search)))::double precision * 30.0)
+        )
+      end as relevance_score
+    from public.products as p
+    where p.is_active = true
+      and (p_category is null or p.category = p_category)
+      and (p_brand is null or p.brand = p_brand)
+      and (p_min_price is null or (case when p.discount_price is not null and p.discount_price > 0 and p.discount_price < p.price then p.discount_price else p.price end) >= p_min_price)
+      and (p_max_price is null or (case when p.discount_price is not null and p.discount_price > 0 and p.discount_price < p.price then p.discount_price else p.price end) <= p_max_price)
+      and (
+        p_discount is null
+        or (p_discount = 'on-sale' and p.discount_price is not null and p.discount_price > 0 and p.discount_price < p.price)
+        or (p_discount = 'regular-price' and (p.discount_price is null or p.discount_price = 0 or p.discount_price >= p.price))
+      )
+      and (
+        p_stock is null
+        or (p_stock = 'in-stock' and p.stock > 0)
+        or (p_stock = 'low-stock' and p.stock > 0 and p.stock < 10)
+        or (p_stock = 'out-of-stock' and p.stock = 0)
+      )
+      and (
+        v_search is null
+        or p.name ilike '%' || v_search || '%'
+        or coalesce(p.brand, '') ilike '%' || v_search || '%'
+        or coalesce(p.category, '') ilike '%' || v_search || '%'
+        or coalesce(p.description, '') ilike '%' || v_search || '%'
+        or exists (select 1 from unnest(coalesce(p.tags, array[]::text[])) as t where t ilike '%' || v_search || '%')
+        or to_tsvector('simple', coalesce(p.name, '') || ' ' || coalesce(p.brand, '') || ' ' || coalesce(p.category, '') || ' ' || coalesce(p.description, '')) @@ websearch_to_tsquery('simple', v_search)
+        or similarity(lower(p.name), lower(v_search)) >= 0.22
+        or similarity(lower(coalesce(p.brand, '')), lower(v_search)) >= 0.28
+        or similarity(lower(coalesce(p.category, '')), lower(v_search)) >= 0.28
+      )
+  )
+  select
+    s.id, s.name, s.slug, s.brand, s.category, s.price, s.discount_price, s.effective_price,
+    s.stock, s.image_url, s.image_urls, s.description, s.tags, s.tax_rate, s.payment_methods,
+    s.created_at, s.updated_at, s.relevance_score, count(*) over () as total_count
+  from scored as s
+  order by
+    case when v_sort = 'relevance' and v_search is not null then s.relevance_score end desc nulls last,
+    case when v_sort = 'price-asc' then s.effective_price end asc nulls last,
+    case when v_sort = 'price-desc' then s.effective_price end desc nulls last,
+    case when v_sort = 'name-asc' then lower(s.name) end asc nulls last,
+    case when v_sort = 'name-desc' then lower(s.name) end desc nulls last,
+    s.created_at desc,
+    s.id asc
+  limit v_limit
+  offset v_offset;
+end;
+$$;
+
+revoke all on function private.evaluate_product_stock_alert() from public, anon, authenticated, service_role;
+revoke all on function private.admin_adjust_product_stock_impl(uuid, integer, text, text) from public, anon, authenticated, service_role;
+grant execute on function private.admin_adjust_product_stock_impl(uuid, integer, text, text) to authenticated, service_role;
+revoke all on function public.admin_adjust_product_stock(uuid, integer, text, text) from public, anon;
+grant execute on function public.admin_adjust_product_stock(uuid, integer, text, text) to authenticated, service_role;
+
+revoke all on function public.search_catalog_products(text, text, text, numeric, numeric, text, text, text, integer, integer) from public;
+grant execute on function public.search_catalog_products(text, text, text, numeric, numeric, text, text, text, integer, integer) to anon, authenticated, service_role;

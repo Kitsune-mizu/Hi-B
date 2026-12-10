@@ -36,6 +36,7 @@ import { ArrowUpDown, ChevronLeft, ChevronRight, Edit, MoreVertical, Plus, Packa
 import { formatPrice } from "@/lib/format";
 import { DeleteProductButton } from "@/components/admin/delete-product-button";
 import { ProductFilters } from "@/components/admin/product-filters";
+import { InventoryLedgerPanel } from "@/components/admin/inventory-ledger-panel";
 
 const CYBER_EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -422,6 +423,10 @@ export function ProductsTable({ products }: ProductsTableProps) {
           </CardContent>
         </Card>
       </m.div>
+
+      <InventoryLedgerPanel
+        products={products.map((p) => ({ id: p.id, name: p.name, stock: p.stock }))}
+      />
     </div>
   );
 }

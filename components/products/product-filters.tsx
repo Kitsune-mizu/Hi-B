@@ -62,6 +62,7 @@ export function ProductFilters({
       } else {
         params.set(name, value);
       }
+      params.delete("page");
 
       return params.toString();
     },
@@ -126,9 +127,9 @@ export function ProductFilters({
         <Label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Sort by</Label>
 
         <Select
-          value={currentSort || "newest"}
+          value={currentSort || (searchParams.get("search") ? "relevance" : "newest")}
           onValueChange={(value) =>
-            updateFilter("sort", value === "newest" ? null : value)
+            updateFilter("sort", value === "newest" && !searchParams.get("search") ? null : value)
           }
           disabled={isLoading}
         >
@@ -137,6 +138,7 @@ export function ProductFilters({
           </SelectTrigger>
 
           <SelectContent className="rounded-2xl border-0 bg-white p-1.5 shadow-lg">
+            <SelectItem value="relevance" className="rounded-xl focus:bg-red-50 focus:text-slate-950 transition-colors cursor-pointer">Best Match (Relevance)</SelectItem>
             <SelectItem value="newest" className="rounded-xl focus:bg-red-50 focus:text-slate-950 transition-colors cursor-pointer">Newest</SelectItem>
             <SelectItem value="price-asc" className="rounded-xl focus:bg-red-50 focus:text-slate-950 transition-colors cursor-pointer">Price: Low to High</SelectItem>
             <SelectItem value="price-desc" className="rounded-xl focus:bg-red-50 focus:text-slate-950 transition-colors cursor-pointer">Price: High to Low</SelectItem>

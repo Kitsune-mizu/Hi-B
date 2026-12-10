@@ -1,5 +1,13 @@
-﻿import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
+import { createAdminClient } from "@/lib/supabase/server";
+import {
+  DEFAULT_EXTERNAL_TIMEOUT_MS,
+  ExternalTimeoutError,
+  fetchWithTimeoutAndRetry,
+} from "@/lib/resilience/external-fetch";
+import { CircuitBreakerOpenError } from "@/lib/resilience/circuit-breaker";
+import { recordStripeTransactionInitiated } from "@/lib/payments/reconciliation";
 
 export async function POST(request: NextRequest) {
   try {
@@ -16,7 +24,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     const orderId = typeof body?.orderId === "string" ? body.orderId.trim() : "";
 
     if (!orderId) {
@@ -40,6 +48,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "Order does not require card payment" },
         { status: 400 },
+      );
+    }
+
+    if (order.status !== "pending") {
+      return NextResponse.json(
+        { error: "Order is not awaiting payment" },
+        { status: 409 },
       );
     }
 
@@ -69,24 +84,45 @@ export async function POST(request: NextRequest) {
       `Hikaru Bouken Order #${order.order_number}`,
     );
 
-    const stripeResponse = await fetch("https://api.stripe.com/v1/checkout/sessions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${stripeSecretKey}`,
-        "Content-Type": "application/x-www-form-urlencoded",
+    const stripeResponse = await fetchWithTimeoutAndRetry(
+      "https://api.stripe.com/v1/checkout/sessions",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${stripeSecretKey}`,
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Idempotency-Key": `checkout-session-${order.id}`,
+        },
+        body: params.toString(),
       },
-      body: params.toString(),
-    });
+      {
+        timeoutMs: DEFAULT_EXTERNAL_TIMEOUT_MS,
+        idempotent: true,
+        maxAttempts: 2,
+        baseDelayMs: 400,
+        circuitBreakerName: "stripe",
+        context: "stripe:create-checkout-session",
+      },
+    );
 
     const session = (await stripeResponse.json().catch(() => null)) as
-      | { id?: string; url?: string; error?: { message?: string } }
+      | { id?: string; url?: string; payment_intent?: string | null; error?: { message?: string } }
       | null;
 
-    if (!stripeResponse.ok || !session?.url) {
+    if (!stripeResponse.ok || !session?.url || !session?.id) {
       const message = session?.error?.message || "Failed to initialize payment session";
       console.error("[STRIPE CHECKOUT] Error:", message);
       return NextResponse.json({ error: message }, { status: 400 });
     }
+
+    const adminSupabase = createAdminClient();
+    await recordStripeTransactionInitiated(adminSupabase, {
+      orderId: order.id,
+      sessionId: session.id,
+      amountCents: amountInCents,
+      currency: "USD",
+      paymentIntentId: typeof session.payment_intent === "string" ? session.payment_intent : null,
+    });
 
     return NextResponse.json({
       configured: true,
@@ -94,6 +130,20 @@ export async function POST(request: NextRequest) {
       checkoutUrl: session.url,
     });
   } catch (error) {
+    if (error instanceof ExternalTimeoutError) {
+      console.error("[STRIPE CHECKOUT] Timeout:", error.message);
+      return NextResponse.json(
+        { error: "Payment provider timed out. Please retry in a moment." },
+        { status: 504 },
+      );
+    }
+    if (error instanceof CircuitBreakerOpenError) {
+      console.warn("[STRIPE CHECKOUT] Circuit breaker open:", error.message);
+      return NextResponse.json(
+        { error: "Payment service is temporarily unavailable. Please try again shortly." },
+        { status: 503 },
+      );
+    }
     console.error("[STRIPE CHECKOUT] Unexpected error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

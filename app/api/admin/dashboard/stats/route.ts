@@ -3,6 +3,7 @@
 import { NextResponse } from "next/server";
 import { requireAdminApiSession } from "@/lib/supabase/admin-auth";
 import { createAdminClient } from "@/lib/supabase/server";
+import { getGlobalInventoryThresholds } from "@/lib/helpers/inventory-ledger";
 
 interface StatsPayload {
   productsCount: number;
@@ -20,6 +21,7 @@ let inflightStats: { userId: string; promise: Promise<StatsPayload> } | null = n
 
 async function computeDashboardStats(userId: string): Promise<StatsPayload> {
   const adminSupabase = createAdminClient();
+  const thresholds = await getGlobalInventoryThresholds(adminSupabase);
 
   const [
     { count: productsCount },
@@ -53,8 +55,8 @@ async function computeDashboardStats(userId: string): Promise<StatsPayload> {
     adminSupabase
       .from("products")
       .select("id", { count: "exact", head: true })
-      .lt("stock", 10)
-      .gt("stock", 0),
+      .lt("stock", thresholds.lowStockThreshold)
+      .gte("stock", 0),
   ]);
 
   const totalRevenue =

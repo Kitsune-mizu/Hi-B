@@ -20,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { CyberHudLines } from "@/components/ui/neo-tokyo-accents";
 import { cn } from "@/lib/utils";
+import { ResilienceReconciliationPanel } from "@/components/admin/resilience-reconciliation-panel";
 
 interface IntegrationMetric {
   label: string;
@@ -1003,6 +1004,8 @@ export function MonitoringDashboard() {
           );
         })}
       </div>
+
+      <ResilienceReconciliationPanel />
     </div>
   );
 }

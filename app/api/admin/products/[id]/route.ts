@@ -1,8 +1,9 @@
-﻿import { createAdminClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/server";
 import { requireAdminApiSession } from "@/lib/supabase/admin-auth";
 import { NextResponse, NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
 import { buildProductUpdatePayload } from "@/lib/helpers/product-payload";
+import { recordInventoryMovementSafely } from "@/lib/helpers/inventory-ledger";
 
 export async function GET(
   _request: NextRequest,
@@ -65,6 +66,12 @@ export async function PATCH(
 
     const adminSupabase = createAdminClient();
 
+    const { data: existingProduct } = await adminSupabase
+      .from("products")
+      .select("stock")
+      .eq("id", id)
+      .maybeSingle();
+
     const { data: updatedProduct, error } = await adminSupabase
       .from("products")
       .update(payloadResult.payload)
@@ -77,6 +84,24 @@ export async function PATCH(
         { error: error.message },
         { status: 400 },
       );
+    }
+
+    if (
+      existingProduct &&
+      updatedProduct &&
+      existingProduct.stock !== updatedProduct.stock
+    ) {
+      await recordInventoryMovementSafely(adminSupabase, {
+        productId: updatedProduct.id,
+        stockBefore: existingProduct.stock,
+        stockAfter: updatedProduct.stock,
+        movementType: "manual_adjustment",
+        reason:
+          typeof body?.stock_reason === "string" && body.stock_reason.trim()
+            ? body.stock_reason.trim()
+            : "Product edit stock update",
+        actorId: auth.user.id,
+      });
     }
 
     revalidatePath("/products");

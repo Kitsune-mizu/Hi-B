@@ -148,6 +148,279 @@ export type Database = {
           },
         ]
       }
+      integration_dead_letter_queue: {
+        Row: {
+          attempts: number
+          created_at: string
+          id: string
+          idempotency_key: string
+          job_type: string
+          last_error: string
+          payload: Json
+          resolved_at: string | null
+          resolved_by: string | null
+          source_job_id: string | null
+        }
+        Insert: {
+          attempts: number
+          created_at?: string
+          id?: string
+          idempotency_key: string
+          job_type: string
+          last_error: string
+          payload?: Json
+          resolved_at?: string | null
+          resolved_by?: string | null
+          source_job_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          id?: string
+          idempotency_key?: string
+          job_type?: string
+          last_error?: string
+          payload?: Json
+          resolved_at?: string | null
+          resolved_by?: string | null
+          source_job_id?: string | null
+        }
+        Relationships: []
+      }
+      integration_jobs: {
+        Row: {
+          attempts: number
+          completed_at: string | null
+          created_at: string
+          id: string
+          idempotency_key: string
+          job_type: string
+          last_error: string | null
+          locked_at: string | null
+          max_attempts: number
+          next_run_at: string
+          payload: Json
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          idempotency_key: string
+          job_type: string
+          last_error?: string | null
+          locked_at?: string | null
+          max_attempts?: number
+          next_run_at?: string
+          payload?: Json
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          idempotency_key?: string
+          job_type?: string
+          last_error?: string | null
+          locked_at?: string | null
+          max_attempts?: number
+          next_run_at?: string
+          payload?: Json
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      inventory_alert_settings: {
+        Row: {
+          created_at: string
+          critical_stock_threshold: number
+          id: string
+          low_stock_threshold: number
+          notify_out_of_stock: boolean
+          product_id: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          critical_stock_threshold?: number
+          id?: string
+          low_stock_threshold?: number
+          notify_out_of_stock?: boolean
+          product_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          critical_stock_threshold?: number
+          id?: string
+          low_stock_threshold?: number
+          notify_out_of_stock?: boolean
+          product_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_alert_settings_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: true
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_alert_states: {
+        Row: {
+          last_alert_state: string
+          last_notified_at: string | null
+          last_notified_stock: number | null
+          product_id: string
+          updated_at: string
+        }
+        Insert: {
+          last_alert_state?: string
+          last_notified_at?: string | null
+          last_notified_stock?: number | null
+          product_id: string
+          updated_at?: string
+        }
+        Update: {
+          last_alert_state?: string
+          last_notified_at?: string | null
+          last_notified_stock?: number | null
+          product_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_alert_states_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: true
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_movements: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          id: string
+          movement_type: string
+          product_id: string
+          quantity_delta: number
+          reason: string
+          reference_id: string | null
+          stock_after: number
+          stock_before: number
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          movement_type: string
+          product_id: string
+          quantity_delta: number
+          reason: string
+          reference_id?: string | null
+          stock_after: number
+          stock_before: number
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          movement_type?: string
+          product_id?: string
+          quantity_delta?: number
+          reason?: string
+          reference_id?: string | null
+          stock_after?: number
+          stock_before?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_movements_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_movements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_transactions: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          currency: string
+          id: string
+          last_error: string | null
+          last_event_id: string | null
+          metadata: Json
+          order_id: string
+          provider: string
+          provider_payment_intent_id: string | null
+          provider_session_id: string | null
+          reconciled_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          currency?: string
+          id?: string
+          last_error?: string | null
+          last_event_id?: string | null
+          metadata?: Json
+          order_id: string
+          provider?: string
+          provider_payment_intent_id?: string | null
+          provider_session_id?: string | null
+          reconciled_at?: string | null
+          status: string
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          last_error?: string | null
+          last_event_id?: string | null
+          metadata?: Json
+          order_id?: string
+          provider?: string
+          provider_payment_intent_id?: string | null
+          provider_session_id?: string | null
+          reconciled_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_transactions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       login_history: {
         Row: {
           created_at: string
@@ -931,6 +1204,50 @@ export type Database = {
           p_user_id: string
         }
         Returns: boolean
+      }
+      admin_adjust_product_stock: {
+        Args: {
+          p_movement_type: string
+          p_new_stock: number
+          p_product_id: string
+          p_reason: string
+        }
+        Returns: Json
+      }
+      search_catalog_products: {
+        Args: {
+          p_brand?: string | null
+          p_category?: string | null
+          p_discount?: string | null
+          p_limit?: number
+          p_max_price?: number | null
+          p_min_price?: number | null
+          p_offset?: number
+          p_search?: string | null
+          p_sort?: string | null
+          p_stock?: string | null
+        }
+        Returns: {
+          brand: string | null
+          category: string | null
+          created_at: string
+          description: string | null
+          discount_price: number | null
+          effective_price: number
+          id: string
+          image_url: string | null
+          image_urls: string[] | null
+          name: string
+          payment_methods: string[] | null
+          price: number
+          relevance_score: number
+          slug: string
+          stock: number
+          tags: string[] | null
+          tax_rate: number | null
+          total_count: number
+          updated_at: string
+        }[]
       }
     }
     Enums: {
