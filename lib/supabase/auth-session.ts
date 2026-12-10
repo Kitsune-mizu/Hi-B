@@ -4,9 +4,10 @@ import { classifyError } from "@/lib/errors/error-classifier";
 import { logClassifiedError } from "@/lib/errors/error-logger";
 
 export async function getAuthenticatedUserSession() {
-  try {
-    const supabase = await createClient();
+  // Keep Next.js request-time APIs (cookies) outside this catch.
+  const supabase = await createClient();
 
+  try {
     const {
       data: { user },
       error: authError,
