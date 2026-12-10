@@ -502,7 +502,7 @@ export function MonitoringDashboard() {
               disabled={refreshing}
               className="h-8 rounded-[6px] border-slate-300 text-xs font-bold active:scale-95 transition-transform"
             >
-              <RefreshCw className={cn("h-3.5 w-3.5 mr-1.5", refreshing && "animate-spin")} />
+              <RefreshCw className={cn("h-3.5 w-3.5 mr-1.5 shrink-0 origin-center", refreshing && "animate-spin")} />
               Sync Now
             </Button>
             <a

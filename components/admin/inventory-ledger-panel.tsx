@@ -338,7 +338,7 @@ export function InventoryLedgerPanel({
                 className="w-full rounded-full bg-slate-950 hover:bg-slate-900 text-white font-mono text-xs font-bold uppercase tracking-wider"
               >
                 {submittingAdjust ? (
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  <Loader2 className="h-4 w-4 animate-spin mr-2 shrink-0 origin-center" />
                 ) : null}
                 COMMIT STOCK MOVEMENT
               </Button>
@@ -412,7 +412,7 @@ export function InventoryLedgerPanel({
                   className="w-full rounded-full border-slate-300 font-mono text-xs font-bold uppercase tracking-wider hover:border-[#E10600] hover:text-[#E10600]"
                 >
                   {savingSettings ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    <Loader2 className="h-4 w-4 animate-spin mr-2 shrink-0 origin-center" />
                   ) : null}
                   SAVE THRESHOLD RULES
                 </Button>
@@ -471,9 +471,9 @@ export function InventoryLedgerPanel({
               size="sm"
               onClick={() => void loadLedger()}
               disabled={loading}
-              className="h-8 rounded-[6px] border-slate-200 px-2.5 font-mono text-[10px]"
+              className="h-8 rounded-[6px] border-slate-200 px-2.5 font-mono text-[10px] inline-flex items-center justify-center"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              <RefreshCw className={`h-3.5 w-3.5 shrink-0 origin-center ${loading ? "animate-spin" : ""}`} />
             </Button>
           </div>
         </CardHeader>
@@ -485,7 +485,7 @@ export function InventoryLedgerPanel({
             </div>
           ) : loading ? (
             <div className="p-8 flex items-center justify-center">
-              <Loader2 className="h-5 w-5 animate-spin text-[#E10600]" />
+              <Loader2 className="h-5 w-5 animate-spin text-[#E10600] shrink-0 origin-center" />
             </div>
           ) : movements.length === 0 ? (
             <div className="p-8 text-center font-mono text-xs text-slate-400 uppercase tracking-wider">

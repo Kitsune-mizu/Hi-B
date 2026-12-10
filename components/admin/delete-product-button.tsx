@@ -86,7 +86,7 @@ export function DeleteProductButton({ productId, productName, onDeleteSuccess }:
             >
               {isDeleting ? (
                 <div className="flex items-center gap-1.5">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0 origin-center" />
                   <span>PURGING...</span>
                 </div>
               ) : (

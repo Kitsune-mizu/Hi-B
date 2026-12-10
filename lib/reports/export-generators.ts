@@ -168,7 +168,7 @@ export function generatePdfReport(input: StructuredReportInput): Buffer {
 }
 
 export function maskEmailForReport(email: string | null | undefined): string {
-  if (!email) return "—";
+  if (!email) return "\u2014";
   const parts = email.split("@");
   if (parts.length !== 2) return "***";
   const [local, domain] = parts;

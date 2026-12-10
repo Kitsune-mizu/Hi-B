@@ -30,7 +30,7 @@ export default function AdminOrdersPage() {
         fallback={
           <div className="flex flex-col items-center justify-center p-16 bg-white border border-slate-200/80 min-h-[260px] relative">
             <span className="absolute top-0 left-0 h-[2px] w-14 bg-[#E10600]" />
-            <Loader2 className="h-6 w-6 animate-spin text-[#E10600] mb-3" />
+            <Loader2 className="h-6 w-6 animate-spin text-[#E10600] mb-3 shrink-0 origin-center" />
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400">
               CONNECTING DISPATCH FEED...
             </p>

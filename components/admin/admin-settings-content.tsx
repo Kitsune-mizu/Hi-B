@@ -397,7 +397,7 @@ export function AdminSettingsContent({ initialData }: AdminSettingsContentProps)
             <span className="inline-flex items-center justify-center gap-1.5 leading-none">
               <RefreshCw
                 className={cn(
-                  "h-3.5 w-3.5 shrink-0 block",
+                  "h-3.5 w-3.5 shrink-0 block origin-center",
                   isSyncing && "animate-spin",
                 )}
               />

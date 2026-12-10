@@ -518,7 +518,7 @@ export function AnalyticsDashboard() {
               <span className="inline-flex items-center justify-center gap-1.5 leading-none">
                 <RefreshCw
                   className={cn(
-                    "h-3.5 w-3.5 shrink-0 block",
+                    "h-3.5 w-3.5 shrink-0 block origin-center",
                     isRefreshing && "animate-spin",
                   )}
                 />
@@ -578,7 +578,7 @@ export function AnalyticsDashboard() {
                 className="h-8 rounded-[6px] border-slate-200 bg-white px-3 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-700 hover:border-[#E10600] hover:text-[#E10600]"
               >
                 {exportingFormat === fmt ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5 shrink-0 origin-center" />
                 ) : fmt === "xlsx" ? (
                   <FileSpreadsheet className="h-3.5 w-3.5 mr-1.5 text-emerald-600" />
                 ) : fmt === "pdf" ? (

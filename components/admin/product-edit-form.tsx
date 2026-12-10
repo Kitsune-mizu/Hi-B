@@ -320,8 +320,8 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
                     <div className="flex gap-2">
                       <Input type="url" value={url} onChange={(e) => handleImageUrlChange(index, e.target.value)} placeholder="https://example.com/image.jpg" className="bg-white rounded-[8px] font-mono text-xs" />
                       <input ref={(el) => { fileInputRefs.current[index] = el; }} type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="hidden" onChange={(e) => handleImageFileUpload(index, e.target.files?.[0])} />
-                      <Button type="button" variant="outline" disabled={uploadingIndex === index} onClick={() => fileInputRefs.current[index]?.click()} className="shrink-0 gap-1.5 bg-white rounded-full font-mono text-xs uppercase">
-                        {uploadingIndex === index ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                      <Button type="button" variant="outline" disabled={uploadingIndex === index} onClick={() => fileInputRefs.current[index]?.click()} className="shrink-0 gap-1.5 bg-white rounded-full font-mono text-xs uppercase inline-flex items-center justify-center">
+                        {uploadingIndex === index ? <Loader2 className="h-4 w-4 animate-spin shrink-0 origin-center" /> : <Upload className="h-4 w-4 shrink-0" />}
                         <span className="hidden sm:inline">Upload</span>
                       </Button>
                       {formData.image_urls.length > 1 && (
@@ -394,8 +394,8 @@ export function ProductEditForm({ product, mode, productId }: ProductEditFormPro
             <Button type="button" variant="outline" onClick={() => router.push("/admin/products")} className="rounded-full border-slate-300 font-mono text-xs uppercase tracking-wider">
               CANCEL
             </Button>
-            <Button type="submit" disabled={isSubmitting || uploadingIndex !== null} className="gap-2 min-w-[160px] rounded-full bg-slate-950 hover:bg-red-600 text-white font-mono text-xs font-bold uppercase tracking-wider">
-              {isSubmitting ? <><Loader2 className="h-4 w-4 animate-spin" /> SAVING...</> : mode === "create" ? "DEPLOY PRODUCT" : "SAVE CHANGES"}
+            <Button type="submit" disabled={isSubmitting || uploadingIndex !== null} className="gap-2 min-w-[160px] rounded-full bg-slate-950 hover:bg-red-600 text-white font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center">
+              {isSubmitting ? <><Loader2 className="h-4 w-4 animate-spin shrink-0 origin-center" /> SAVING...</> : mode === "create" ? "DEPLOY PRODUCT" : "SAVE CHANGES"}
             </Button>
           </div>
         </form>
