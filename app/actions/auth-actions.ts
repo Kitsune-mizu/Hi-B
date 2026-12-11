@@ -172,7 +172,7 @@ export async function signInUser(
     const adminSupabase = createAdminClient();
     if (!adminSupabase) {
       logAuthError("signInUser", new Error("Admin client not initialized"), { context });
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
       return {
         success: false,
         error: "Service configuration error",
@@ -193,7 +193,7 @@ export async function signInUser(
         context,
       });
 
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
 
       return {
         success: false,
@@ -217,7 +217,7 @@ export async function signInUser(
           errorType: "profile_query_error",
         });
 
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: "local" });
 
         if (profileError.code === "PGRST116") {
           return {
@@ -239,7 +239,7 @@ export async function signInUser(
           userId: authData.user.id,
           context,
         });
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: "local" });
         return {
           success: false,
           error: "User profile not found",
@@ -264,13 +264,51 @@ export async function signInUser(
             email: authData.user.email,
             role: userProfile.role,
           });
-          await supabase.auth.signOut();
+          await supabase.auth.signOut({ scope: "local" });
           return {
             success: false,
             error: "Admin accounts must use the admin panel.",
             redirectTo: "/panel/login",
             details: { errorType: "admin_customer_login" },
           };
+        }
+
+        if (userProfile.role === USER_ROLES.CUSTOMER) {
+          const { error: sessionLimitError } = await supabase.auth.signOut({
+            scope: "others",
+          });
+
+          if (sessionLimitError) {
+            logAuthError("signInUser", sessionLimitError, {
+              userId: authData.user.id,
+              context,
+              errorType: "customer_session_limit_failed",
+            });
+            await supabase.auth.signOut({ scope: "local" });
+            return {
+              success: false,
+              error:
+                "Could not secure your account on this device. Please try signing in again.",
+              details: { errorType: "customer_session_limit_failed" },
+            };
+          }
+
+          const { error: sessionAuditError } = await adminSupabase
+            .from("auth_logs")
+            .insert({
+              user_id: authData.user.id,
+              email: authData.user.email ?? null,
+              activity_type: "session_revoke_others",
+              metadata: {
+                role: USER_ROLES.CUSTOMER,
+                scope: "others",
+                reason: "new_customer_login",
+              },
+            });
+
+          if (sessionAuditError) {
+            console.error("[CUSTOMER_SESSION_LIMIT_AUDIT_ERROR]", sessionAuditError);
+          }
         }
 
         return {
@@ -286,7 +324,7 @@ export async function signInUser(
           role: userProfile.role,
           context,
         });
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: "local" });
         return {
           success: false,
           error: "Only admin accounts may access the admin panel.",
@@ -306,7 +344,7 @@ export async function signInUser(
         context,
         errorType: "database_query_exception",
       });
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
       return {
         success: false,
         error: "Database error during profile verification",
