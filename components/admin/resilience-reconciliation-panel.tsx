@@ -136,7 +136,7 @@ export function ResilienceReconciliationPanel() {
             className="h-8 rounded-full border-slate-200 font-mono text-[10px] font-bold uppercase inline-flex items-center justify-center"
           >
             <RefreshCw className={`h-3 w-3 shrink-0 origin-center ${loading ? "animate-spin" : ""}`} />
-            REFRESH
+            <span className="leading-none">REFRESH</span>
           </Button>
           <Button
             type="button"
@@ -146,7 +146,7 @@ export function ResilienceReconciliationPanel() {
             className="h-8 rounded-full bg-slate-950 hover:bg-slate-900 text-white font-mono text-[10px] font-bold uppercase tracking-wider inline-flex items-center justify-center"
           >
             {running ? <Loader2 className="h-3 w-3 animate-spin shrink-0 origin-center" /> : null}
-            RUN RECONCILIATION
+            <span className="leading-none">RUN RECONCILIATION</span>
           </Button>
         </div>
       </div>
