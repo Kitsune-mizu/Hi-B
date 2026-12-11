@@ -268,8 +268,8 @@ test("address primary selection and security attempts are enforced transactional
   const mirrorMigration = await source("../supabase/migrations/20261205050513_sync_legacy_address_atomically.sql");
   const mirrorCompatibilityMigration = await source("../supabase/migrations/20261205050604_normalize_legacy_address_mirror.sql");
   const securityMigration = await source("../supabase/migrations/20261205045304_atomic_security_attempts.sql");
-  const baseline = await source("../script/database/01_schema_indexes.sql");
-  const functions = await source("../script/database/02_functions_triggers.sql");
+  const baseline = await source("../script/database/hibi_database_baseline.sql");
+  const functions = await source("../script/database/hibi_database_baseline.sql");
 
   assert.match(migration, /user_profile_entries_one_primary_address/);
   assert.match(migration, /pg_advisory_xact_lock/);
@@ -293,8 +293,8 @@ test("address primary selection and security attempts are enforced transactional
 
 test("phone-change reservations are private, unique, and service-role only", async () => {
   const migration = await source("../supabase/migrations/20261205051130_private_phone_change_reservations.sql");
-  const schema = await source("../script/database/01_schema_indexes.sql");
-  const functions = await source("../script/database/02_functions_triggers.sql");
+  const schema = await source("../script/database/hibi_database_baseline.sql");
+  const functions = await source("../script/database/hibi_database_baseline.sql");
   const types = await source("../lib/database-types.ts");
 
   assert.match(migration, /phone_number text not null unique/i);

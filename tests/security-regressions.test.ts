@@ -38,8 +38,8 @@ test("signup trigger never promotes users from raw metadata", async () => {
 
 
 test("canonical baseline security enforces role guard and restricts payment methods", async () => {
-  const functions = await source("../script/database/02_functions_triggers.sql");
-  const rls = await source("../script/database/03_rls_grants.sql");
+  const functions = await source("../script/database/hibi_database_baseline.sql");
+  const rls = await source("../script/database/hibi_database_baseline.sql");
   const cron = await source("../script/database/optional/cleanup_unverified_functions.sql");
 
   // Role guard in script
@@ -78,7 +78,7 @@ test("canonical baseline security enforces role guard and restricts payment meth
 });
 
 test("public review author access cannot expose private user profiles", async () => {
-  const rls = await source("../script/database/03_rls_grants.sql");
+  const rls = await source("../script/database/hibi_database_baseline.sql");
 
   // Policy lama yang membuka profil penulis review harus dihapus
   assert.match(

@@ -255,12 +255,7 @@ test("canonical script/database baseline contains all application tables and vie
   const files = await readdir(scriptDir);
   const sqlFiles = files.filter((f) => f.endsWith(".sql")).sort();
 
-  for (const expected of [
-    "01_schema_indexes.sql",
-    "02_functions_triggers.sql",
-    "03_rls_grants.sql",
-    "04_atomic_checkout.sql",
-  ]) {
+  for (const expected of ["hibi_database_baseline.sql"]) {
     assert.ok(sqlFiles.includes(expected), `Missing baseline file: ${expected}`);
   }
 
@@ -304,8 +299,8 @@ test("canonical script/database baseline contains all application tables and vie
 });
 
 test("canonical baseline user_profile_entries schema and RLS match requirements", async () => {
-  const schema = await source("script/database/01_schema_indexes.sql");
-  const rls = await source("script/database/03_rls_grants.sql");
+  const schema = await source("script/database/hibi_database_baseline.sql");
+  const rls = await source("script/database/hibi_database_baseline.sql");
 
   assert.match(schema, /create table (?:if not exists )?public\.user_profile_entries/i);
   assert.match(schema, /entry_type\s+text\s+not\s+null\s+check\s*\(\s*entry_type\s+in\s*\(\s*'name'\s*,\s*'phone'\s*,\s*'address'\s*\)\s*\)/i);
@@ -320,9 +315,9 @@ test("canonical baseline user_profile_entries schema and RLS match requirements"
 });
 
 test("canonical baseline saved_payment_methods view and write trigger match requirements", async () => {
-  const functions = await source("script/database/02_functions_triggers.sql");
-  const schema = await source("script/database/01_schema_indexes.sql");
-  const rls = await source("script/database/03_rls_grants.sql");
+  const functions = await source("script/database/hibi_database_baseline.sql");
+  const schema = await source("script/database/hibi_database_baseline.sql");
+  const rls = await source("script/database/hibi_database_baseline.sql");
 
   assert.match(functions, /create (?:or replace )?view public\.saved_payment_methods/i);
   assert.match(functions, /with\s*\(\s*security_invoker\s*=\s*true\s*\)/i);
@@ -346,7 +341,7 @@ test("canonical baseline saved_payment_methods view and write trigger match requ
 });
 
 test("canonical baseline checkout RPC prices cart and locks stock", async () => {
-  const checkout = await source("script/database/04_atomic_checkout.sql");
+  const checkout = await source("script/database/hibi_database_baseline.sql");
   assert.match(checkout, /create or replace function public\.create_order_from_cart\(([\s\S]*?)\)\s*returns jsonb/i);
   assert.match(checkout, /auth\.uid\(\)/);
   assert.match(checkout, /checkout_idempotency_key = p_idempotency_key/i);
@@ -389,8 +384,8 @@ test("maintenance reset scripts are safely scoped and do not drop pg_cron extens
 });
 
 test("canonical baseline review_authors is an invoker view over a restricted public-author helper", async () => {
-  const functions = await source("script/database/02_functions_triggers.sql");
-  const rls = await source("script/database/03_rls_grants.sql");
+  const functions = await source("script/database/hibi_database_baseline.sql");
+  const rls = await source("script/database/hibi_database_baseline.sql");
   const types = await source("lib/database-types.ts");
   const productPage = await source("app/products/[slug]/page.tsx");
 
@@ -420,8 +415,8 @@ test("canonical baseline review_authors is an invoker view over a restricted pub
 });
 
 test("atomic profile address and security RPCs exist in the rebuild baseline", async () => {
-  const schema = await source("script/database/01_schema_indexes.sql");
-  const functions = await source("script/database/02_functions_triggers.sql");
+  const schema = await source("script/database/hibi_database_baseline.sql");
+  const functions = await source("script/database/hibi_database_baseline.sql");
   const types = await source("lib/database-types.ts");
 
   assert.match(schema, /create unique index if not exists user_profile_entries_one_primary_address/i);

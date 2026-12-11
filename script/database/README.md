@@ -4,20 +4,20 @@
 
 Folder ini berisi SQL pendukung untuk bootstrap manual dan operasi khusus. File baseline harus ditinjau dan diselaraskan setiap kali migration mengubah schema, fungsi, policy, atau publication. Jalankan pengujian parity sebelum menganggap baseline manual identik dengan migration terbaru.
 
-## 1. Baseline manual - urutan wajib
+## 1. Baseline manual - satu file
 
-Gunakan urutan berikut hanya untuk membangun database baru secara manual. Jangan jalankan ulang seluruh baseline pada Production yang sudah berjalan.
+Gunakan satu file berikut hanya untuk membangun database baru secara manual.
+Jangan jalankan baseline ini pada Production yang sudah berjalan.
 
-| Urutan | File | Tanggung jawab |
-|---:|---|---|
-| 1 | `01_schema_indexes.sql` | Extensions/schema pendukung, tabel aktif, constraints, generated columns, dan indeks. |
-| 2 | `02_functions_triggers.sql` | Fungsi helper, validasi, provisioning, timestamps, trigger, serta view `saved_payment_methods`. |
-| 3 | `03_rls_grants.sql` | Default-deny, RLS, grants, policy, schema usage, PostgREST cache, dan publication Realtime untuk `orders` serta `notifications`. |
-| 4 | `04_atomic_checkout.sql` | RPC checkout atomik, idempotensi, serialisasi keranjang, pembatalan pesanan, dan pemulihan stok. |
+| File | Tanggung jawab |
+|---|---|
+| `hibi_database_baseline.sql` | Bootstrap schema, extensions, tabel, constraints, indeks, functions, triggers, views, RLS, grants, publication Realtime, dan atomic checkout. |
 
-Konfigurasi publication Realtime digabung ke `03_rls_grants.sql`; checkout atomik menjadi langkah keempat.
+Baseline gabungan menjalankan komponen SQL dalam urutan yang diperlukan:
+schema dan indexes, functions dan triggers, RLS dan grants, lalu atomic checkout.
 
-## 2. Tabel aktif yang menjadi target baseline
+Riwayat deployment incremental tetap dikelola melalui `supabase/migrations/`.
+Jangan menggabungkan atau menghapus migration yang sudah diterapkan ke Production.## 2. Tabel aktif yang menjadi target baseline
 
 - `users`
 - `products`

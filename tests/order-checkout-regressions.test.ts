@@ -228,7 +228,7 @@ function extractFunctionDefinition(sql: string, name: string, schema = "public")
 }
 
 test("public order RPCs are SECURITY INVOKER wrappers around private implementations", async () => {
-  const sql = await source("../script/database/04_atomic_checkout.sql");
+  const sql = await source("../script/database/hibi_database_baseline.sql");
   const createImpl = extractFunctionDefinition(sql, "create_order_from_cart_impl", "private");
   const cancelImpl = extractFunctionDefinition(sql, "request_order_cancellation_impl", "private");
   assert.match(createImpl, /security definer/i);
@@ -246,8 +246,8 @@ test("public order RPCs are SECURITY INVOKER wrappers around private implementat
   assert.ok(cancel.includes("private.request_order_cancellation_impl"));
 });
 
-test("canonical baseline 05_atomic_checkout matches checkout contract and idempotency", async () => {
-  const checkoutSql = await source("../script/database/04_atomic_checkout.sql");
+test("canonical consolidated baseline matches checkout contract and idempotency", async () => {
+  const checkoutSql = await source("../script/database/hibi_database_baseline.sql");
   const createOrder = extractFunction(checkoutSql, "create_order_from_cart_impl", "private");
 
   assert.match(createOrder, /auth\.uid\(\)/);
