@@ -84,3 +84,17 @@ npx supabase db diff --from migrations --to remote --schema public,private,priva
 ```
 
 Perintah diff hanya membandingkan schema dan tidak menerapkan hasilnya. Tinjau output jika ada perbedaan. Jangan memakai `supabase migration squash` pada riwayat Production yang sudah diterapkan sebagai cara mengurangi jumlah file.
+
+## Login history telemetry
+
+Baseline `public.login_history` mencakup kolom berikut:
+
+- `ip_address text`
+- `user_agent text`
+
+Kedua kolom tersebut juga dibuat melalui migration
+`20261211110000_enrich_login_history_telemetry.sql`.
+
+Folder `supabase/migrations/` tetap menjadi sumber riwayat deployment incremental,
+sedangkan `script/database/` merupakan baseline bootstrap manual yang harus
+mencerminkan schema akhir.

@@ -12,6 +12,103 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.4"
   }
+  private: {
+    Tables: {
+      phone_change_reservations: {
+        Row: {
+          created_at: string
+          expires_at: string
+          phone_number: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          phone_number: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          phone_number?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      admin_adjust_product_stock_impl: {
+        Args: {
+          p_movement_type: string
+          p_new_stock: number
+          p_product_id: string
+          p_reason: string
+        }
+        Returns: Json
+      }
+      create_order_from_cart_impl: {
+        Args: {
+          p_carrier: string
+          p_idempotency_key: string
+          p_notes: string
+          p_order_number: string
+          p_payment_method: string
+          p_shipping_address: string
+          p_shipping_method: string
+        }
+        Returns: Json
+      }
+      get_public_review_authors: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          name: string
+        }[]
+      }
+      is_admin_safe: { Args: Record<PropertyKey, never>; Returns: boolean }
+      request_order_cancellation_impl: {
+        Args: { p_order_id: string; p_reason: string }
+        Returns: boolean
+      }
+      sync_legacy_primary_address: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      validate_email: { Args: { p_email: string }; Returns: boolean }
+      validate_phone: { Args: { p_phone: string }; Returns: boolean }
+      validate_price: { Args: { p_price: number }; Returns: boolean }
+      validate_rating: { Args: { p_rating: number }; Returns: boolean }
+      validate_slug: { Args: { p_slug: string }; Returns: boolean }
+      validate_stock: { Args: { p_stock: number }; Returns: boolean }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+  private_admin: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      [_ in never]: never
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
       admin_audit_log: {
@@ -26,6 +123,7 @@ export type Database = {
           target_resource_type: string | null
           target_user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           admin_id?: string | null
@@ -72,17 +170,18 @@ export type Database = {
           email: string
           id: string
           ip_address: string | null
-          metadata: Json
+          metadata: NonNullable<Json>
           user_agent: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           activity_type: string
           created_at?: string
           email: string
           id?: string
           ip_address?: string | null
-          metadata?: Json
+          metadata?: NonNullable<Json>
           user_agent?: string | null
           user_id?: string | null
         }
@@ -92,7 +191,7 @@ export type Database = {
           email?: string
           id?: string
           ip_address?: string | null
-          metadata?: Json
+          metadata?: NonNullable<Json>
           user_agent?: string | null
           user_id?: string | null
         }
@@ -115,6 +214,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -156,11 +256,12 @@ export type Database = {
           idempotency_key: string
           job_type: string
           last_error: string
-          payload: Json
+          payload: NonNullable<Json>
           resolved_at: string | null
           resolved_by: string | null
           source_job_id: string | null
         }
+        ComputedFields: never
         Insert: {
           attempts: number
           created_at?: string
@@ -168,7 +269,7 @@ export type Database = {
           idempotency_key: string
           job_type: string
           last_error: string
-          payload?: Json
+          payload?: NonNullable<Json>
           resolved_at?: string | null
           resolved_by?: string | null
           source_job_id?: string | null
@@ -180,12 +281,27 @@ export type Database = {
           idempotency_key?: string
           job_type?: string
           last_error?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           resolved_at?: string | null
           resolved_by?: string | null
           source_job_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "integration_dead_letter_queue_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integration_dead_letter_queue_source_job_id_fkey"
+            columns: ["source_job_id"]
+            isOneToOne: false
+            referencedRelation: "integration_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       integration_jobs: {
         Row: {
@@ -199,10 +315,11 @@ export type Database = {
           locked_at: string | null
           max_attempts: number
           next_run_at: string
-          payload: Json
+          payload: NonNullable<Json>
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           completed_at?: string | null
@@ -214,7 +331,7 @@ export type Database = {
           locked_at?: string | null
           max_attempts?: number
           next_run_at?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           status?: string
           updated_at?: string
         }
@@ -229,7 +346,7 @@ export type Database = {
           locked_at?: string | null
           max_attempts?: number
           next_run_at?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           status?: string
           updated_at?: string
         }
@@ -246,6 +363,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           critical_stock_threshold?: number
@@ -274,6 +392,13 @@ export type Database = {
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "inventory_alert_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
         ]
       }
       inventory_alert_states: {
@@ -284,6 +409,7 @@ export type Database = {
           product_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           last_alert_state?: string
           last_notified_at?: string | null
@@ -321,6 +447,7 @@ export type Database = {
           stock_after: number
           stock_before: number
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           created_at?: string
@@ -362,79 +489,27 @@ export type Database = {
           },
         ]
       }
-      payment_transactions: {
-        Row: {
-          amount_cents: number
-          created_at: string
-          currency: string
-          id: string
-          last_error: string | null
-          last_event_id: string | null
-          metadata: Json
-          order_id: string
-          provider: string
-          provider_payment_intent_id: string | null
-          provider_session_id: string | null
-          reconciled_at: string | null
-          status: string
-          updated_at: string
-        }
-        Insert: {
-          amount_cents: number
-          created_at?: string
-          currency?: string
-          id?: string
-          last_error?: string | null
-          last_event_id?: string | null
-          metadata?: Json
-          order_id: string
-          provider?: string
-          provider_payment_intent_id?: string | null
-          provider_session_id?: string | null
-          reconciled_at?: string | null
-          status: string
-          updated_at?: string
-        }
-        Update: {
-          amount_cents?: number
-          created_at?: string
-          currency?: string
-          id?: string
-          last_error?: string | null
-          last_event_id?: string | null
-          metadata?: Json
-          order_id?: string
-          provider?: string
-          provider_payment_intent_id?: string | null
-          provider_session_id?: string | null
-          reconciled_at?: string | null
-          status?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "payment_transactions_order_id_fkey"
-            columns: ["order_id"]
-            isOneToOne: false
-            referencedRelation: "orders"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       login_history: {
         Row: {
           created_at: string
           id: string
+          ip_address: string | null
+          user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
+          ip_address?: string | null
+          user_agent?: string | null
           user_id: string
         }
         Update: {
           created_at?: string
           id?: string
+          ip_address?: string | null
+          user_agent?: string | null
           user_id?: string
         }
         Relationships: [
@@ -475,6 +550,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           app_low_stock?: boolean | null
           app_new_order?: boolean | null
@@ -554,6 +630,7 @@ export type Database = {
           type: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           created_at?: string
@@ -602,6 +679,7 @@ export type Database = {
           product_name_snapshot: string
           quantity: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -664,6 +742,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           cancel_reason?: string | null
           carrier: string
@@ -732,6 +811,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -771,15 +851,16 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          card_brand?: string | null
-          card_holder?: string | null
+          card_brand?: never
+          card_holder?: never
           card_holder_name?: string | null
           card_last_four?: string | null
-          card_number?: string | null
+          card_number?: never
           card_type?: string | null
           created_at?: string
-          expiry_date?: string | null
+          expiry_date?: never
           expiry_month?: number | null
           expiry_year?: number | null
           id?: string
@@ -790,14 +871,14 @@ export type Database = {
           user_id: string
         }
         Update: {
-          card_brand?: string | null
-          card_holder?: string | null
+          card_brand?: never
+          card_holder?: never
           card_holder_name?: string | null
           card_last_four?: string | null
-          card_number?: string | null
+          card_number?: never
           card_type?: string | null
           created_at?: string
-          expiry_date?: string | null
+          expiry_date?: never
           expiry_month?: number | null
           expiry_year?: number | null
           id?: string
@@ -813,6 +894,66 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_transactions: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          currency: string
+          id: string
+          last_error: string | null
+          last_event_id: string | null
+          metadata: NonNullable<Json>
+          order_id: string
+          provider: string
+          provider_payment_intent_id: string | null
+          provider_session_id: string | null
+          reconciled_at: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          currency?: string
+          id?: string
+          last_error?: string | null
+          last_event_id?: string | null
+          metadata?: NonNullable<Json>
+          order_id: string
+          provider?: string
+          provider_payment_intent_id?: string | null
+          provider_session_id?: string | null
+          reconciled_at?: string | null
+          status: string
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          last_error?: string | null
+          last_event_id?: string | null
+          metadata?: NonNullable<Json>
+          order_id?: string
+          provider?: string
+          provider_payment_intent_id?: string | null
+          provider_session_id?: string | null
+          reconciled_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_transactions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
             referencedColumns: ["id"]
           },
         ]
@@ -837,6 +978,7 @@ export type Database = {
           tax_rate: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           brand?: string | null
           category?: string | null
@@ -889,6 +1031,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           created_at?: string
@@ -946,6 +1089,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           entry_type: string
@@ -995,6 +1139,7 @@ export type Database = {
           subdistrict: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           avatar_url?: string | null
@@ -1040,6 +1185,7 @@ export type Database = {
           product_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1076,6 +1222,7 @@ export type Database = {
           id: string | null
           name: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       saved_payment_methods: {
@@ -1096,6 +1243,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           card_brand?: string | null
           card_holder?: string | null
@@ -1142,6 +1290,15 @@ export type Database = {
       }
     }
     Functions: {
+      admin_adjust_product_stock: {
+        Args: {
+          p_movement_type: string
+          p_new_stock: number
+          p_product_id: string
+          p_reason: string
+        }
+        Returns: Json
+      }
       create_order_from_cart: {
         Args: {
           p_carrier: string
@@ -1154,19 +1311,6 @@ export type Database = {
         }
         Returns: Json
       }
-      save_profile_address: {
-        Args: {
-          p_address_id: string | null
-          p_entry_value: string
-          p_is_primary: boolean
-          p_label: string | null
-        }
-        Returns: string
-      }
-      set_primary_profile_address: {
-        Args: { p_address_id: string }
-        Returns: boolean
-      }
       delete_profile_address: {
         Args: { p_address_id: string }
         Returns: boolean
@@ -1174,10 +1318,6 @@ export type Database = {
       provision_user: {
         Args: { p_name: string; p_role: string; p_user_id: string }
         Returns: string
-      }
-      request_order_cancellation: {
-        Args: { p_order_id: string; p_reason: string }
-        Returns: boolean
       }
       record_auth_security_attempt: {
         Args: {
@@ -1190,6 +1330,14 @@ export type Database = {
         }
         Returns: Json
       }
+      release_auth_phone_change: {
+        Args: { p_phone_number?: string; p_user_id: string }
+        Returns: boolean
+      }
+      request_order_cancellation: {
+        Args: { p_order_id: string; p_reason: string }
+        Returns: boolean
+      }
       reserve_auth_phone_change: {
         Args: {
           p_phone_number: string
@@ -1198,56 +1346,53 @@ export type Database = {
         }
         Returns: boolean
       }
-      release_auth_phone_change: {
+      save_profile_address: {
         Args: {
-          p_phone_number?: string | null
-          p_user_id: string
+          p_address_id: string
+          p_entry_value: string
+          p_is_primary: boolean
+          p_label: string
         }
-        Returns: boolean
-      }
-      admin_adjust_product_stock: {
-        Args: {
-          p_movement_type: string
-          p_new_stock: number
-          p_product_id: string
-          p_reason: string
-        }
-        Returns: Json
+        Returns: string
       }
       search_catalog_products: {
         Args: {
-          p_brand?: string | null
-          p_category?: string | null
-          p_discount?: string | null
+          p_brand?: string
+          p_category?: string
+          p_discount?: string
           p_limit?: number
-          p_max_price?: number | null
-          p_min_price?: number | null
+          p_max_price?: number
+          p_min_price?: number
           p_offset?: number
-          p_search?: string | null
-          p_sort?: string | null
-          p_stock?: string | null
+          p_search?: string
+          p_sort?: string
+          p_stock?: string
         }
         Returns: {
-          brand: string | null
-          category: string | null
+          brand: string
+          category: string
           created_at: string
-          description: string | null
-          discount_price: number | null
+          description: string
+          discount_price: number
           effective_price: number
           id: string
-          image_url: string | null
-          image_urls: string[] | null
+          image_url: string
+          image_urls: string[]
           name: string
-          payment_methods: string[] | null
+          payment_methods: string[]
           price: number
           relevance_score: number
           slug: string
           stock: number
-          tags: string[] | null
-          tax_rate: number | null
+          tags: string[]
+          tax_rate: number
           total_count: number
           updated_at: string
         }[]
+      }
+      set_primary_profile_address: {
+        Args: { p_address_id: string }
+        Returns: boolean
       }
     }
     Enums: {
@@ -1377,6 +1522,12 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  private: {
+    Enums: {},
+  },
+  private_admin: {
+    Enums: {},
+  },
   public: {
     Enums: {},
   },

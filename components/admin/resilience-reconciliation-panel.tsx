@@ -135,7 +135,7 @@ export function ResilienceReconciliationPanel() {
             disabled={loading}
             className="h-8 rounded-full border-slate-200 font-mono text-[10px] font-bold uppercase inline-flex items-center justify-center"
           >
-            <RefreshCw className={`h-3 w-3 mr-1.5 shrink-0 origin-center ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-3 w-3 shrink-0 origin-center ${loading ? "animate-spin" : ""}`} />
             REFRESH
           </Button>
           <Button
@@ -145,7 +145,7 @@ export function ResilienceReconciliationPanel() {
             disabled={running}
             className="h-8 rounded-full bg-slate-950 hover:bg-slate-900 text-white font-mono text-[10px] font-bold uppercase tracking-wider inline-flex items-center justify-center"
           >
-            {running ? <Loader2 className="h-3 w-3 animate-spin mr-1.5 shrink-0 origin-center" /> : null}
+            {running ? <Loader2 className="h-3 w-3 animate-spin shrink-0 origin-center" /> : null}
             RUN RECONCILIATION
           </Button>
         </div>
@@ -230,7 +230,7 @@ export function ResilienceReconciliationPanel() {
                   onClick={() => void handleRequeueDlq(dlq.id)}
                   className="h-7 rounded-full border-red-300 text-[#E10600] hover:bg-[#E10600] hover:text-white font-mono text-[10px] font-bold uppercase"
                 >
-                  <RotateCcw className="h-3 w-3 mr-1" />
+                  <RotateCcw className="h-3 w-3 shrink-0 origin-center" />
                   REQUEUE
                 </Button>
               </div>

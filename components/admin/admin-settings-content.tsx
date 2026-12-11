@@ -898,7 +898,7 @@ export function AdminSettingsContent({ initialData }: AdminSettingsContentProps)
               </div>
 
               {telemetry.loginHistory.length > 0 ? (
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-slate-100 max-h-[544px] overflow-y-auto">
                   {telemetry.loginHistory.map((entry) => (
                     <div
                       key={entry.id}

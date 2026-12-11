@@ -28,6 +28,22 @@ Migration historis dapat berisi definisi tabel yang kemudian dihapus oleh migrat
 
 `20261128002422_remove_unused_database_tables.sql` menghapus tabel yang tidak dipakai oleh runtime aplikasi: `categories`, `coupons`, `coupon_usage`, `shipping_methods`, `user_sessions`, `verification_logs`, dan `audit_logs`. Migration ini tidak memakai `CASCADE`.
 
+Migration lanjutan yang sudah tercatat di production:
+
+- `20261205045300_atomic_profile_addresses.sql`
+- `20261205045304_atomic_security_attempts.sql`
+- `20261205050441_sync_legacy_address_atomically.sql`
+- `20261205050513_sync_legacy_address_atomically.sql`
+- `20261205050604_normalize_legacy_address_mirror.sql`
+- `20261205051130_private_phone_change_reservations.sql`
+- `20261209120000_gap_analysis_inventory_search_payments_queue.sql`
+- `20261210062724_remove_unused_pg_graphql_extension.sql`
+- `20261210073226_remove_exact_unused_index_duplicates.sql`
+- `20261210091839_remove_redundant_prefix_indexes.sql`
+- `20261211110000_enrich_login_history_telemetry.sql`
+
+Migration terbaru menambahkan kolom nullable `ip_address` dan `user_agent` pada `public.login_history`.
+
 ## Migration akun dan keamanan (5 Desember 2026)
 
 Migration tambahan berikut sudah diterapkan pada project Supabase Hikaru. Pertahankan setiap file dengan prefix versi yang sama seperti `supabase migration list --remote`.

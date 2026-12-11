@@ -6,6 +6,7 @@ import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
 import { getTrustedUserRole } from "@/lib/supabase/user-role";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
+  enrichUserAgentWithClientHints,
   extractClientIpFromHeaders,
   extractSessionIdFromAccessToken,
   parseSessionDevice,
@@ -68,8 +69,10 @@ function normalizeDeviceType(value: unknown): SessionDeviceType {
 
 function formatNetworkIp(rawIp: string | null | undefined): string {
   const cleaned = typeof rawIp === "string" ? rawIp.trim() : "";
+  if (!cleaned || cleaned.toLowerCase() === "unknown") {
+    return "IP NOT RECORDED";
+  }
   if (
-    !cleaned ||
     cleaned === "::1" ||
     cleaned === "127.0.0.1" ||
     cleaned === "::ffff:127.0.0.1"
@@ -136,7 +139,7 @@ export async function recordAdminSessionHeartbeat(): Promise<void> {
     const sessionId = extractSessionIdFromAccessToken(
       sessionData.session?.access_token,
     );
-    const userAgent = headerStore.get("user-agent") || "";
+    const userAgent = enrichUserAgentWithClientHints(headerStore.get("user-agent") || "", headerStore);
     const ipAddress = extractClientIpFromHeaders(headerStore);
     const parsed = parseSessionDevice(userAgent);
     const adminName =
@@ -220,7 +223,7 @@ export async function getAdminSettingsTelemetry(): Promise<{
   const currentSessionId = extractSessionIdFromAccessToken(
     sessionData.session?.access_token,
   );
-  const currentUserAgent = headerStore.get("user-agent") || "";
+  const currentUserAgent = enrichUserAgentWithClientHints(headerStore.get("user-agent") || "", headerStore);
   const currentParsed = parseSessionDevice(currentUserAgent);
   const currentIp = formatNetworkIp(extractClientIpFromHeaders(headerStore));
   const nowMs = Date.now();
@@ -480,9 +483,31 @@ export async function getAdminSettingsTelemetry(): Promise<{
 
   const loginHistory: AdminLoginAuditEntry[] = loginRows.map((row, idx) => {
     const uid = typeof row.user_id === "string" ? row.user_id : session.user.id;
-    const ua = typeof row.user_agent === "string" ? row.user_agent : "";
-    const parsed = ua.trim()
-      ? parseSessionDevice(ua)
+    const rowCreatedAt =
+      typeof row.created_at === "string" ? row.created_at : nowIso;
+    const rowTime = Date.parse(rowCreatedAt);
+
+    let rawUa = typeof row.user_agent === "string" ? row.user_agent.trim() : "";
+    let rawIp = typeof row.ip_address === "string" ? row.ip_address.trim() : "";
+
+    if ((!rawUa || !rawIp) && Number.isFinite(rowTime)) {
+      const matchedHeartbeat = sessionLogs.find((log) => {
+        if (String(log.user_id || "") !== uid) return false;
+        const logTime = Date.parse(log.created_at);
+        return Number.isFinite(logTime) && Math.abs(logTime - rowTime) <= 5 * 60_000;
+      });
+      const hbMeta =
+        (matchedHeartbeat?.metadata as Record<string, unknown> | null) || null;
+      if (!rawUa && typeof hbMeta?.userAgent === "string") {
+        rawUa = hbMeta.userAgent;
+      }
+      if (!rawIp && typeof hbMeta?.ipAddress === "string") {
+        rawIp = hbMeta.ipAddress;
+      }
+    }
+
+    const parsed = rawUa
+      ? parseSessionDevice(rawUa)
       : {
           label: "Desktop Browser",
           deviceType: "desktop" as SessionDeviceType,
@@ -502,11 +527,8 @@ export async function getAdminSettingsTelemetry(): Promise<{
       deviceLabel: parsed.label,
       deviceType: parsed.deviceType,
       os: parsed.os,
-      ipAddress: formatNetworkIp(
-        typeof row.ip_address === "string" ? row.ip_address : null,
-      ),
-      createdAt:
-        typeof row.created_at === "string" ? row.created_at : nowIso,
+      ipAddress: formatNetworkIp(rawIp || null),
+      createdAt: rowCreatedAt,
       isOwnAccount: uid === session.user.id,
     };
   });

@@ -5,6 +5,7 @@ import { getTrustedUserRole } from "@/lib/supabase/user-role";
 import {
   extractClientIpFromHeaders,
   extractSessionIdFromAccessToken,
+  enrichUserAgentWithClientHints,
   parseSessionDevice,
   type SessionDeviceType,
 } from "@/lib/account/session-device";
@@ -45,8 +46,10 @@ function normalizeDeviceType(value: unknown): SessionDeviceType {
 
 function formatNetworkIp(rawIp: string | null | undefined): string {
   const cleaned = typeof rawIp === "string" ? rawIp.trim() : "";
+  if (!cleaned || cleaned.toLowerCase() === "unknown") {
+    return "IP NOT RECORDED";
+  }
   if (
-    !cleaned ||
     cleaned === "::1" ||
     cleaned === "127.0.0.1" ||
     cleaned === "::ffff:127.0.0.1"
@@ -115,7 +118,7 @@ export async function GET() {
   const currentSessionId = extractSessionIdFromAccessToken(
     sessionData.session?.access_token,
   );
-  const currentParsed = parseSessionDevice(headerStore.get("user-agent") || "");
+  const currentParsed = parseSessionDevice(enrichUserAgentWithClientHints(headerStore.get("user-agent") || "", headerStore), headerStore);
   const currentIp = formatNetworkIp(extractClientIpFromHeaders(headerStore));
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
@@ -340,7 +343,7 @@ export async function POST(request: NextRequest) {
   const currentSessionId = extractSessionIdFromAccessToken(
     sessionData.session?.access_token,
   );
-  const parsed = parseSessionDevice(headerStore.get("user-agent") || "");
+  const parsed = parseSessionDevice(enrichUserAgentWithClientHints(headerStore.get("user-agent") || "", headerStore), headerStore);
   const ipAddress = extractClientIpFromHeaders(headerStore);
 
   if (action === "heartbeat") {

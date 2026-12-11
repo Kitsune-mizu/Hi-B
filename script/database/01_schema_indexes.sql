@@ -351,9 +351,11 @@ create table if not exists public.notification_settings (
 -- =====================================================
 
 create table if not exists public.login_history (
-  id         uuid        primary key default gen_random_uuid(),
-  user_id    uuid        not null references public.users(id) on delete cascade,
-  created_at timestamptz not null default now()
+  id          uuid        primary key default gen_random_uuid(),
+  user_id     uuid        not null references public.users(id) on delete cascade,
+  ip_address  text,
+  user_agent  text,
+  created_at  timestamptz not null default now()
 );
 
 -- =====================================================

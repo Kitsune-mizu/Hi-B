@@ -1,5 +1,8 @@
 "use server";
 
+import { headers } from "next/headers";
+import { extractClientIpFromHeaders, enrichUserAgentWithClientHints } from "@/lib/account/session-device";
+
 import { sanitizeLogData } from "@/lib/errors/error-logger";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -247,10 +250,19 @@ export async function signInUser(
         };
       }
 
+      const loginHeaderStore = await headers();
+      const loginClientIp = extractClientIpFromHeaders(loginHeaderStore);
+      const loginUserAgent = enrichUserAgentWithClientHints(
+        loginHeaderStore.get("user-agent") || "",
+        loginHeaderStore,
+      );
+
       adminSupabase
         .from("login_history")
         .insert({
           user_id: authData.user.id,
+          ip_address: loginClientIp,
+          user_agent: loginUserAgent || null,
         })
         .then(({ error: historyError }) => {
           if (historyError) {
