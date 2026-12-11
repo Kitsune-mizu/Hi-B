@@ -75,18 +75,18 @@ test("sign-in validates email verification using Supabase Auth", async () => {
 test("customer login enforces a single active session without revoking admin sessions", async () => {
   const authActions = await source("app/actions/auth-actions.ts");
   const signIn = authActions.match(
-    /export async function signInUser\\([\\s\\S]*?(?=\\nexport async function checkVerificationStatus)/,
+    /export async function signInUser\([\s\S]*?(?=\nexport async function checkVerificationStatus)/,
   )?.[0];
 
   assert.ok(signIn);
   assert.match(
     signIn,
-    /if \\(userProfile\\.role === USER_ROLES\\.CUSTOMER\\)[\\s\\S]*?supabase\\.auth\\.signOut\\(\\{\\s*scope: "others",\\s*\\}\\)/,
+    /if \(userProfile\.role === USER_ROLES\.CUSTOMER\)[\s\S]*?supabase\.auth\.signOut\(\{\s*scope: "others",\s*\}\)/,
   );
   assert.match(signIn, /activity_type: "session_revoke_others"/);
   assert.match(signIn, /reason: "new_customer_login"/);
-  assert.match(signIn, /supabase\\.auth\\.signOut\\(\\{ scope: "local" \\}\\)/);
-  assert.doesNotMatch(signIn, /supabase\\.auth\\.signOut\\(\\);/);
+  assert.match(signIn, /supabase\.auth\.signOut\(\{ scope: "local" \}\)/);
+  assert.doesNotMatch(signIn, /supabase\.auth\.signOut\(\);/);
 
   const adminLogin = signIn.slice(
     signIn.indexOf("if (userProfile.role !== USER_ROLES.ADMIN)"),
