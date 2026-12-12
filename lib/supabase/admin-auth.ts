@@ -30,7 +30,7 @@ async function getAuthenticatedAdminSession() {
     };
   }
 
-  const deviceBinding = await verifyAdminDeviceBinding(admin, user.id, true).catch(() => ({ ok: false as const }));
+  const deviceBinding = await verifyAdminDeviceBinding(admin, supabase, user.id, true).catch(() => ({ ok: false as const }));
   if (!deviceBinding.ok) {
     await supabase.auth.signOut({ scope: "local" });
     return {
