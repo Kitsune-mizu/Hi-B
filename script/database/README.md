@@ -20,6 +20,7 @@ Riwayat deployment incremental tetap dikelola melalui `supabase/migrations/`.
 Jangan menggabungkan atau menghapus migration yang sudah diterapkan ke Production.## 2. Tabel aktif yang menjadi target baseline
 
 - `users`
+- `admin_device_links` (server-only; one bound administrator browser/Auth session)
 - `products`
 - `orders`
 - `order_items`
@@ -46,6 +47,8 @@ View `saved_payment_methods` bukan tabel terpisah; view itu memediasi akses ke `
 Schema privat juga memiliki `private.phone_change_reservations` untuk mengunci satu target nomor selama proses OTP. Objek ini bukan tabel API publik; operasi reservasi hanya tersedia bagi `service_role`.
 
 Tabel berikut sudah dikeluarkan dari schema aktif oleh migration `20261128002422_remove_unused_database_tables.sql` dan tidak boleh dibuat kembali di baseline: `categories`, `coupons`, `coupon_usage`, `shipping_methods`, `user_sessions`, `verification_logs`, dan `audit_logs`.
+
+`admin_device_links` menyimpan hash token perangkat dan `session_id` Auth yang terikat; token mentah hanya berada di cookie HttpOnly. Jangan memberi grant langsung ke `anon` atau `authenticated`. Migration `20261212160000_admin_device_binding.sql` juga memperbarui `private.is_admin_safe()` sehingga hak akses admin melalui RLS hanya berlaku untuk sesi yang terikat.
 
 ## 3. File opsional - jangan dijalankan sebagai bootstrap wajib
 
