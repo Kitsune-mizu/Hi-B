@@ -71,7 +71,11 @@ export interface AdminSettingsTelemetry {
 }
 
 export type AdminSettingsPageData =
-  | { mode: "linked"; deviceBinding: AdminDeviceBindingStatus }
+  | {
+      mode: "linked";
+      deviceBinding: AdminDeviceBindingStatus;
+      telemetry: AdminSettingsTelemetry;
+    }
   | { mode: "sessions"; telemetry: AdminSettingsTelemetry };
 
 function normalizeDeviceType(value: unknown): SessionDeviceType {
@@ -269,7 +273,9 @@ type AdminSettingsSession = Extract<
 
 async function buildAdminSettingsTelemetry(
   session: AdminSettingsSession,
+  options: { includeSessionManagement?: boolean } = {},
 ): Promise<{ success: boolean; data?: AdminSettingsTelemetry; error?: string }> {
+  const includeSessionManagement = options.includeSessionManagement ?? true;
   const admin = session.admin;
   if (!admin) {
     return {
@@ -314,27 +320,32 @@ async function buildAdminSettingsTelemetry(
 
   const adminIds = Array.from(new Set([session.user.id, ...adminMap.keys()]));
 
+  const sessionLogsQuery = includeSessionManagement
+    ? admin
+        .from("auth_logs")
+        .select("id, user_id, email, activity_type, metadata, created_at")
+        .in("user_id", adminIds)
+        .in("activity_type", [
+          "session_heartbeat",
+          "session_signed_out",
+          "session_revoke_others",
+        ])
+        .order("created_at", { ascending: false })
+        .limit(120)
+    : null;
+  const loginHistoryQuery = admin
+    .from("login_history")
+    .select("*")
+    .in("user_id", adminIds)
+    .order("created_at", { ascending: false })
+    .limit(20);
+
   const [sessionLogsRes, loginHistoryRes] = await Promise.all([
-    admin
-      .from("auth_logs")
-      .select("id, user_id, email, activity_type, metadata, created_at")
-      .in("user_id", adminIds)
-      .in("activity_type", [
-        "session_heartbeat",
-        "session_signed_out",
-        "session_revoke_others",
-      ])
-      .order("created_at", { ascending: false })
-      .limit(120),
-    admin
-      .from("login_history")
-      .select("*")
-      .in("user_id", adminIds)
-      .order("created_at", { ascending: false })
-      .limit(20),
+    sessionLogsQuery,
+    loginHistoryQuery,
   ]);
 
-  const sessionLogs = sessionLogsRes.data || [];
+  const sessionLogs = sessionLogsRes?.data || [];
   const loginRows = (loginHistoryRes.data || []) as Record<string, unknown>[];
 
   const userRevokeCutoff = new Map<string, number>();
@@ -372,23 +383,25 @@ async function buildAdminSettingsTelemetry(
 
   const rawSessionsMap = new Map<string, Omit<AdminSessionRecord, "slotNumber">>();
 
-  const currentKey = currentSessionId || `current:${session.user.id}`;
-  rawSessionsMap.set(currentKey, {
-    id: currentKey,
-    sessionId: currentSessionId,
-    userId: session.user.id,
-    adminName: currentAdminInfo.name,
-    adminEmail: currentAdminInfo.email,
-    deviceLabel: currentParsed.label,
-    deviceType: currentParsed.deviceType,
-    browser: currentParsed.browser,
-    os: currentParsed.os,
-    ipAddress: currentIp,
-    signedInAt: session.user.last_sign_in_at || nowIso,
-    lastActiveAt: nowIso,
-    isCurrent: true,
-    isOwnAccount: true,
-  });
+  if (includeSessionManagement) {
+    const currentKey = currentSessionId || `current:${session.user.id}`;
+    rawSessionsMap.set(currentKey, {
+      id: currentKey,
+      sessionId: currentSessionId,
+      userId: session.user.id,
+      adminName: currentAdminInfo.name,
+      adminEmail: currentAdminInfo.email,
+      deviceLabel: currentParsed.label,
+      deviceType: currentParsed.deviceType,
+      browser: currentParsed.browser,
+      os: currentParsed.os,
+      ipAddress: currentIp,
+      signedInAt: session.user.last_sign_in_at || nowIso,
+      lastActiveAt: nowIso,
+      isCurrent: true,
+      isOwnAccount: true,
+    });
+  }
 
   for (const log of sessionLogs) {
     if (log.activity_type !== "session_heartbeat") continue;
@@ -471,61 +484,63 @@ async function buildAdminSettingsTelemetry(
     });
   }
 
-  for (const row of loginRows) {
-    const uid = typeof row.user_id === "string" ? row.user_id : "";
-    const createdAt = typeof row.created_at === "string" ? row.created_at : "";
-    if (!uid || !createdAt) continue;
+  if (includeSessionManagement) {
+    for (const row of loginRows) {
+      const uid = typeof row.user_id === "string" ? row.user_id : "";
+      const createdAt = typeof row.created_at === "string" ? row.created_at : "";
+      if (!uid || !createdAt) continue;
 
-    const rowTime = Date.parse(createdAt);
-    const minValid = Math.max(
-      userRevokeCutoff.get(uid) || 0,
-      nowMs - SESSION_WINDOW_MS,
-    );
-    if (!Number.isFinite(rowTime) || rowTime < minValid) continue;
+      const rowTime = Date.parse(createdAt);
+      const minValid = Math.max(
+        userRevokeCutoff.get(uid) || 0,
+        nowMs - SESSION_WINDOW_MS,
+      );
+      if (!Number.isFinite(rowTime) || rowTime < minValid) continue;
 
-    const ua = typeof row.user_agent === "string" ? row.user_agent : "";
-    if (!ua.trim()) continue;
+      const ua = typeof row.user_agent === "string" ? row.user_agent : "";
+      if (!ua.trim()) continue;
 
-    const parsed = parseSessionDevice(ua);
-    const deviceCutoff = signedOutDeviceCutoff.get(`${uid}:${parsed.label}`) || 0;
-    if (rowTime <= deviceCutoff) continue;
+      const parsed = parseSessionDevice(ua);
+      const deviceCutoff = signedOutDeviceCutoff.get(`${uid}:${parsed.label}`) || 0;
+      if (rowTime <= deviceCutoff) continue;
 
-    const alreadyExists = Array.from(rawSessionsMap.values()).some(
-      (s) =>
-        s.userId === uid &&
-        s.deviceLabel === parsed.label &&
-        s.os === parsed.os,
-    );
-    if (alreadyExists) continue;
+      const alreadyExists = Array.from(rawSessionsMap.values()).some(
+        (s) =>
+          s.userId === uid &&
+          s.deviceLabel === parsed.label &&
+          s.os === parsed.os,
+      );
+      if (alreadyExists) continue;
 
-    const owner = adminMap.get(uid) || {
-      name: "Administrator",
-      email: "",
-    };
+      const owner = adminMap.get(uid) || {
+        name: "Administrator",
+        email: "",
+      };
 
-    const fallbackId =
-      typeof row.id === "string"
-        ? `login:${row.id}`
-        : `login:${uid}:${parsed.label}:${createdAt}`;
+      const fallbackId =
+        typeof row.id === "string"
+          ? `login:${row.id}`
+          : `login:${uid}:${parsed.label}:${createdAt}`;
 
-    rawSessionsMap.set(fallbackId, {
-      id: fallbackId,
-      sessionId: null,
-      userId: uid,
-      adminName: owner.name,
-      adminEmail: owner.email,
-      deviceLabel: parsed.label,
-      deviceType: parsed.deviceType,
-      browser: parsed.browser,
-      os: parsed.os,
-      ipAddress: formatNetworkIp(
-        typeof row.ip_address === "string" ? row.ip_address : null,
-      ),
-      signedInAt: createdAt,
-      lastActiveAt: createdAt,
-      isCurrent: false,
-      isOwnAccount: uid === session.user.id,
-    });
+      rawSessionsMap.set(fallbackId, {
+        id: fallbackId,
+        sessionId: null,
+        userId: uid,
+        adminName: owner.name,
+        adminEmail: owner.email,
+        deviceLabel: parsed.label,
+        deviceType: parsed.deviceType,
+        browser: parsed.browser,
+        os: parsed.os,
+        ipAddress: formatNetworkIp(
+          typeof row.ip_address === "string" ? row.ip_address : null,
+        ),
+        signedInAt: createdAt,
+        lastActiveAt: createdAt,
+        isCurrent: false,
+        isOwnAccount: uid === session.user.id,
+      });
+    }
   }
 
   // Urutkan berdasarkan waktu login paling awal (earliest login = NO. 01, dst.)
@@ -626,20 +641,31 @@ export async function getAdminSettingsPageData(): Promise<{
   const session = await ensureAdminSession("any");
   if (!session.ok) return { success: false, error: session.error };
 
-  if (session.deviceLinkRequired) {
-    if (!session.deviceBinding) {
-      return { success: false, error: "The linked device could not be verified." };
-    }
+  if (session.deviceLinkRequired && !session.deviceBinding) {
+    return { success: false, error: "The linked device could not be verified." };
+  }
+
+  // Linked administrators still receive account/security information and login
+  // history. Only the active-session dashboard and its heartbeat telemetry are
+  // omitted for this mode.
+  const telemetry = await buildAdminSettingsTelemetry(session, {
+    includeSessionManagement: !session.deviceLinkRequired,
+  });
+  if (!telemetry.success || !telemetry.data) {
+    return { success: false, error: telemetry.error || "Admin settings data is unavailable." };
+  }
+
+  if (session.deviceLinkRequired && session.deviceBinding) {
     return {
       success: true,
-      data: { mode: "linked", deviceBinding: session.deviceBinding },
+      data: {
+        mode: "linked",
+        deviceBinding: session.deviceBinding,
+        telemetry: telemetry.data,
+      },
     };
   }
 
-  const telemetry = await buildAdminSettingsTelemetry(session);
-  if (!telemetry.success || !telemetry.data) {
-    return { success: false, error: telemetry.error || "Session telemetry is unavailable." };
-  }
   return {
     success: true,
     data: { mode: "sessions", telemetry: telemetry.data },
