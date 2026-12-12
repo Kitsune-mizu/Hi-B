@@ -352,6 +352,7 @@ export async function signInUser(
       const parsedAdminDevice = parseSessionDevice(loginUserAgent, loginHeaderStore);
       const deviceBinding = await bindAdminDeviceOnLogin(
         adminSupabase,
+        supabase,
         authData.user.id,
         parsedAdminDevice,
       );
