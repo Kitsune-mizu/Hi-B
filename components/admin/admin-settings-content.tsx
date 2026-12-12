@@ -15,8 +15,6 @@ import {
   Mail,
   Calendar,
   Monitor,
-  Smartphone,
-  Tablet,
   LogOut,
   RefreshCw,
   Globe,
@@ -32,11 +30,9 @@ import {
   revokeAdminOtherSessions,
   revokeSingleAdminSession,
   signOutCurrentAdminSession,
-  unlinkAdminDevice,
   type AdminSessionRecord,
   type AdminSettingsTelemetry,
 } from "@/app/actions/admin-settings";
-import type { SessionDeviceType } from "@/lib/account/session-device";
 import { cn } from "@/lib/utils";
 
 const CYBER_EASE = [0.22, 1, 0.36, 1] as const;
@@ -45,32 +41,6 @@ type SessionScopeFilter = "all" | "own" | "team";
 
 interface AdminSettingsContentProps {
   initialData: AdminSettingsTelemetry;
-}
-
-function DeviceIcon({
-  type,
-  className,
-}: {
-  type: SessionDeviceType;
-  className?: string;
-}) {
-  if (type === "mobile") return <Smartphone className={className} />;
-  if (type === "tablet") return <Tablet className={className} />;
-  return <Monitor className={className} />;
-}
-
-function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return "UNAVAILABLE";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "UNAVAILABLE";
-  return d.toLocaleString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
 }
 
 function formatRelativeTime(iso: string, referenceIso: string): string {
@@ -109,54 +79,6 @@ export function AdminSettingsContent({ initialData }: AdminSettingsContentProps)
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [isRevokingOthers, startRevokeOthers] = useTransition();
   const [isSigningOut, setIsSigningOut] = useState(false);
-  const [isUnlinkDialogOpen, setIsUnlinkDialogOpen] = useState(false);
-  const [unlinkPassword, setUnlinkPassword] = useState("");
-  const [unlinkError, setUnlinkError] = useState<string | null>(null);
-  const [isUnlinking, setIsUnlinking] = useState(false);
-  const [unlinkComplete, setUnlinkComplete] = useState(false);
-  const [unlinkCountdown, setUnlinkCountdown] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (unlinkCountdown === null) return;
-    if (unlinkCountdown <= 0) {
-      router.replace("/panel/login?error=device_unlinked");
-      router.refresh();
-      return;
-    }
-    const timer = window.setTimeout(
-      () => setUnlinkCountdown((value) => (value === null ? null : value - 1)),
-      1000,
-    );
-    return () => window.clearTimeout(timer);
-  }, [unlinkCountdown, router]);
-
-  const handleUnlinkDevice = async () => {
-    if (isUnlinking || unlinkComplete) return;
-    setIsUnlinking(true);
-    setUnlinkError(null);
-    try {
-      const result = await unlinkAdminDevice(unlinkPassword);
-      if (!result.success) {
-        setUnlinkError(result.error || "The device could not be unlinked.");
-        setIsUnlinking(false);
-        return;
-      }
-      setUnlinkComplete(true);
-      setUnlinkPassword("");
-      setUnlinkCountdown(result.logoutAfterSeconds ?? 5);
-    } catch {
-      setUnlinkError("An unexpected error occurred. The device is still linked.");
-      setIsUnlinking(false);
-    }
-  };
-
-  const closeUnlinkDialog = () => {
-    if (isUnlinking || unlinkComplete) return;
-    setIsUnlinkDialogOpen(false);
-    setUnlinkPassword("");
-    setUnlinkError(null);
-  };
-
   // Sinkronkan nomor urut aktif ke AdminHeader & tab lain secara instan
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -455,66 +377,6 @@ export function AdminSettingsContent({ initialData }: AdminSettingsContentProps)
             </span>
           </Button>
         </div>
-      </m.div>
-
-      {/* Linked Device & Unlink Control */}
-      <m.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.04, ease: CYBER_EASE }}
-      >
-        <Card className="relative overflow-hidden rounded-[8px] border-slate-200/90 bg-white/95 shadow-2xs">
-          <span className="absolute left-0 top-0 h-[3px] w-24 bg-emerald-600" />
-          <CardHeader className="border-b border-slate-200/80 bg-slate-50/70 px-6 py-4">
-            <CardTitle className="flex items-center text-xs font-black uppercase tracking-wider text-slate-900">
-              <span className={`${audiowide.className} mr-2.5 rounded-[4px] border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[9px] text-emerald-800`}>
-                LINK
-              </span>
-              <ShieldCheck className="mr-2 h-4 w-4 shrink-0 text-emerald-700" />
-              LINKED ADMIN DEVICE
-              <span className="mx-2 font-bold normal-case text-emerald-700">/</span>
-              <span className="normal-case font-bold text-slate-500">端末ロック</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-            <div className="flex min-w-0 items-start gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[7px] border border-emerald-200 bg-emerald-50 text-emerald-800">
-                <DeviceIcon type={telemetry.deviceBinding.deviceType} className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="truncate text-sm font-black text-slate-900">
-                    {telemetry.deviceBinding.deviceLabel}
-                  </p>
-                  <span className="rounded-[4px] border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[9px] font-black uppercase tracking-wider text-emerald-800">
-                    DEVICE LOCKED
-                  </span>
-                </div>
-                <p className="mt-1 text-xs font-medium text-slate-600">
-                  {telemetry.deviceBinding.browser} · {telemetry.deviceBinding.os}
-                </p>
-                <p className="mt-1 font-mono text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                  Linked {formatDateTime(telemetry.deviceBinding.linkedAt)} · Last seen {formatDateTime(telemetry.deviceBinding.lastSeenAt)}
-                </p>
-                <p className="mt-2 max-w-2xl text-xs leading-relaxed text-slate-600">
-                  This administrator account can only be used from this browser profile. To move it to another device, unlink this device here first.
-                </p>
-              </div>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setUnlinkError(null);
-                setIsUnlinkDialogOpen(true);
-              }}
-              className="h-9 shrink-0 rounded-[6px] border-red-200 bg-red-50/70 px-4 font-mono text-[10px] font-black uppercase tracking-wider text-[#E10600] shadow-none hover:bg-[#E10600] hover:text-white"
-            >
-              <PowerOff className="mr-2 h-3.5 w-3.5" />
-              UNLINK DEVICE
-            </Button>
-          </CardContent>
-        </Card>
       </m.div>
 
       {/* 1. Active Session & Device Management */}
@@ -1077,102 +939,6 @@ export function AdminSettingsContent({ initialData }: AdminSettingsContentProps)
           </CardContent>
         </Card>
       </m.div>
-      {isUnlinkDialogOpen && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
-          role="presentation"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="admin-device-unlink-title"
-            className="w-full max-w-md overflow-hidden rounded-[10px] border border-slate-300 bg-white shadow-2xl"
-          >
-            <div className="h-[3px] w-full bg-[#E10600]" />
-            <div className="border-b border-slate-200 bg-slate-50 px-5 py-4">
-              <div className="flex items-center gap-2">
-                <ShieldAlert className="h-4 w-4 text-[#E10600]" />
-                <h2 id="admin-device-unlink-title" className="font-mono text-xs font-black uppercase tracking-wider text-slate-900">
-                  Confirm Device Unlink
-                </h2>
-              </div>
-              <p className="mt-1 font-mono text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                SECURITY ACTION // PASSWORD RE-AUTHENTICATION
-              </p>
-            </div>
-
-            <div className="space-y-4 p-5">
-              {unlinkComplete ? (
-                <div className="space-y-3 text-center">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700">
-                    <ShieldCheck className="h-6 w-6" />
-                  </div>
-                  <p className="text-sm font-black text-slate-900">Device successfully unlinked</p>
-                  <p className="text-xs leading-relaxed text-slate-600">
-                    This session is being closed. The next successful admin login can claim a new device.
-                  </p>
-                  <p className="font-mono text-2xl font-black tabular-nums text-[#E10600]">
-                    00:0{Math.max(0, unlinkCountdown ?? 0)}
-                  </p>
-                  <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-slate-400">
-                    Secure logout in progress
-                  </p>
-                </div>
-              ) : (
-                <>
-                  <div className="rounded-[7px] border border-amber-200 bg-amber-50/70 p-3 text-xs leading-relaxed text-amber-900">
-                    Unlinking immediately removes this device lock and signs out this browser. You will need to sign in again on the device you want to link next.
-                  </div>
-                  <div className="space-y-2">
-                    <label htmlFor="unlink-admin-password" className="font-mono text-[10px] font-black uppercase tracking-wider text-slate-600">
-                      Current account password
-                    </label>
-                    <input
-                      id="unlink-admin-password"
-                      type="password"
-                      autoComplete="current-password"
-                      value={unlinkPassword}
-                      onChange={(event) => setUnlinkPassword(event.target.value)}
-                      disabled={isUnlinking}
-                      className="h-10 w-full rounded-[6px] border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 outline-none transition focus:border-[#E10600] focus:ring-2 focus:ring-red-100 disabled:opacity-60"
-                      placeholder="Enter your password"
-                    />
-                  </div>
-                  {unlinkError && (
-                    <p role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
-                      {unlinkError}
-                    </p>
-                  )}
-                  <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={closeUnlinkDialog}
-                      disabled={isUnlinking}
-                      className="h-9 rounded-[6px] border-slate-300 px-4 font-mono text-[10px] font-bold uppercase tracking-wider shadow-none"
-                    >
-                      CANCEL
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={() => void handleUnlinkDevice()}
-                      disabled={isUnlinking || !unlinkPassword}
-                      className="h-9 rounded-[6px] bg-[#E10600] px-4 font-mono text-[10px] font-black uppercase tracking-wider text-white shadow-none hover:bg-red-700 disabled:opacity-60"
-                    >
-                      {isUnlinking ? (
-                        <><RefreshCw className="mr-2 h-3.5 w-3.5 animate-spin" /> UNLINKING...</>
-                      ) : (
-                        "CONFIRM & LOG OUT"
-                      )}
-                    </Button>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
     </div>
   );
 }
