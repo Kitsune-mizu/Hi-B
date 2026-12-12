@@ -1,0 +1,243 @@
+import "server-only";
+
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ParsedDeviceInfo } from "@/lib/account/session-device";
+
+const COOKIE_PREFIX = "hibi_admin_device_";
+const COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
+const LAST_SEEN_TOUCH_INTERVAL_MS = 5 * 60 * 1000;
+
+export interface AdminDeviceDescriptor extends ParsedDeviceInfo {}
+
+export interface AdminDeviceBindingStatus {
+  deviceLabel: string;
+  deviceType: "desktop" | "mobile" | "tablet";
+  browser: string;
+  os: string;
+  linkedAt: string;
+  lastSeenAt: string;
+}
+
+interface AdminDeviceBindingRow extends AdminDeviceBindingStatus {
+  userId: string;
+  tokenHash: string;
+}
+
+function getCookieName(userId: string): string {
+  return `${COOKIE_PREFIX}${userId}`;
+}
+
+function hashToken(token: string): string {
+  return createHash("sha256").update(token, "utf8").digest("hex");
+}
+
+function safeHashEquals(left: string, right: string): boolean {
+  const leftBuffer = Buffer.from(left, "hex");
+  const rightBuffer = Buffer.from(right, "hex");
+  return (
+    leftBuffer.length === 32 &&
+    rightBuffer.length === 32 &&
+    timingSafeEqual(leftBuffer, rightBuffer)
+  );
+}
+
+function setDeviceCookie(userId: string, token: string) {
+  return cookies().then((store) => {
+    store.set(getCookieName(userId), token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: COOKIE_MAX_AGE_SECONDS,
+    });
+  });
+}
+
+export async function clearAdminDeviceCookie(userId: string): Promise<void> {
+  const store = await cookies();
+  store.delete(getCookieName(userId));
+}
+
+async function readCurrentToken(userId: string): Promise<string | null> {
+  const store = await cookies();
+  const token = store.get(getCookieName(userId))?.value;
+  return token && /^[a-f0-9]{64}$/.test(token) ? token : null;
+}
+
+export async function bindAdminDeviceOnLogin(
+  admin: SupabaseClient,
+  userId: string,
+  device: AdminDeviceDescriptor,
+): Promise<{ success: true; status: AdminDeviceBindingStatus } | { success: false }> {
+  const cookieStore = await cookies();
+  let token = cookieStore.get(getCookieName(userId))?.value ?? "";
+  if (!/^[a-f0-9]{64}$/.test(token)) {
+    token = randomBytes(32).toString("hex");
+  }
+
+  const tokenHash = hashToken(token);
+  const deviceValues = {
+    device_label: device.label,
+    device_type: device.deviceType,
+    browser: device.browser,
+    os: device.os,
+  };
+
+  const { error: insertError } = await admin.from("admin_device_links").insert({
+    user_id: userId,
+    token_hash: tokenHash,
+    ...deviceValues,
+  });
+
+  if (!insertError) {
+    await setDeviceCookie(userId, token);
+    const now = new Date().toISOString();
+    return {
+      success: true,
+      status: {
+        deviceLabel: device.label,
+        deviceType: device.deviceType,
+        browser: device.browser,
+        os: device.os,
+        linkedAt: now,
+        lastSeenAt: now,
+      },
+    };
+  }
+
+  // A unique-key conflict means another request has already completed the
+  // first-device bind. Only the browser holding that exact token may proceed.
+  if (insertError.code !== "23505") {
+    console.error("[ADMIN_DEVICE_BIND] Failed to create device binding:", insertError);
+    return { success: false };
+  }
+
+  const { data: existing, error: readError } = await admin
+    .from("admin_device_links")
+    .select("user_id, token_hash, device_label, device_type, browser, os, linked_at, last_seen_at")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (readError || !existing || !safeHashEquals(existing.token_hash, tokenHash)) {
+    return { success: false };
+  }
+
+  const now = new Date().toISOString();
+  const { error: updateError } = await admin
+    .from("admin_device_links")
+    .update({
+      ...deviceValues,
+      last_seen_at: now,
+      updated_at: now,
+    })
+    .eq("user_id", userId)
+    .eq("token_hash", tokenHash);
+
+  if (updateError) {
+    console.error("[ADMIN_DEVICE_BIND] Failed to update device heartbeat:", updateError);
+    return { success: false };
+  }
+
+  await setDeviceCookie(userId, token);
+  return {
+    success: true,
+    status: {
+      deviceLabel: existing.device_label,
+      deviceType: existing.device_type,
+      browser: existing.browser,
+      os: existing.os,
+      linkedAt: existing.linked_at,
+      lastSeenAt: now,
+    },
+  };
+}
+
+export async function getAdminDeviceBinding(
+  admin: SupabaseClient,
+  userId: string,
+  touchLastSeen = false,
+): Promise<AdminDeviceBindingRow | null> {
+  const token = await readCurrentToken(userId);
+  if (!token) return null;
+
+  const tokenHash = hashToken(token);
+  const { data, error } = await admin
+    .from("admin_device_links")
+    .select("user_id, token_hash, device_label, device_type, browser, os, linked_at, last_seen_at")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error || !data || !safeHashEquals(data.token_hash, tokenHash)) {
+    return null;
+  }
+
+  const status: AdminDeviceBindingRow = {
+    userId,
+    tokenHash,
+    deviceLabel: data.device_label,
+    deviceType: data.device_type,
+    browser: data.browser,
+    os: data.os,
+    linkedAt: data.linked_at,
+    lastSeenAt: data.last_seen_at,
+  };
+
+  if (touchLastSeen) {
+    const lastSeenMs = Date.parse(data.last_seen_at);
+    if (!Number.isFinite(lastSeenMs) || Date.now() - lastSeenMs >= LAST_SEEN_TOUCH_INTERVAL_MS) {
+      const now = new Date().toISOString();
+      const { error: touchError } = await admin
+        .from("admin_device_links")
+        .update({ last_seen_at: now, updated_at: now })
+        .eq("user_id", userId)
+        .eq("token_hash", tokenHash);
+
+      if (touchError) {
+        console.error("[ADMIN_DEVICE_BIND] Failed to update last-seen timestamp:", touchError);
+      } else {
+        status.lastSeenAt = now;
+      }
+    }
+  }
+
+  return status;
+}
+
+export async function verifyAdminDeviceBinding(
+  admin: SupabaseClient,
+  userId: string,
+  touchLastSeen = false,
+): Promise<{ ok: true; status: AdminDeviceBindingStatus } | { ok: false }> {
+  const binding = await getAdminDeviceBinding(admin, userId, touchLastSeen);
+  if (!binding) return { ok: false };
+
+  return {
+    ok: true,
+    status: {
+      deviceLabel: binding.deviceLabel,
+      deviceType: binding.deviceType,
+      browser: binding.browser,
+      os: binding.os,
+      linkedAt: binding.linkedAt,
+      lastSeenAt: binding.lastSeenAt,
+    },
+  };
+}
+
+export async function unlinkCurrentAdminDevice(
+  admin: SupabaseClient,
+  userId: string,
+  tokenHash: string,
+): Promise<boolean> {
+  const { data, error } = await admin
+    .from("admin_device_links")
+    .delete()
+    .eq("user_id", userId)
+    .eq("token_hash", tokenHash)
+    .select("user_id")
+    .maybeSingle();
+
+  return !error && !!data;
+}
