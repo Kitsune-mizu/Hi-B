@@ -9,7 +9,7 @@ const COOKIE_PREFIX = "hibi_admin_device_";
 const COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
 const LAST_SEEN_TOUCH_INTERVAL_MS = 5 * 60 * 1000;
 
-export interface AdminDeviceDescriptor extends ParsedDeviceInfo {}
+export type AdminDeviceDescriptor = ParsedDeviceInfo;
 
 export interface AdminDeviceBindingStatus {
   deviceLabel: string;
@@ -43,15 +43,14 @@ function safeHashEquals(left: string, right: string): boolean {
   );
 }
 
-function setDeviceCookie(userId: string, token: string) {
-  return cookies().then((store) => {
-    store.set(getCookieName(userId), token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: COOKIE_MAX_AGE_SECONDS,
-    });
+async function setDeviceCookie(userId: string, token: string): Promise<void> {
+  const store = await cookies();
+  store.set(getCookieName(userId), token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: COOKIE_MAX_AGE_SECONDS,
   });
 }
 
@@ -70,7 +69,10 @@ export async function bindAdminDeviceOnLogin(
   admin: SupabaseClient,
   userId: string,
   device: AdminDeviceDescriptor,
-): Promise<{ success: true; status: AdminDeviceBindingStatus } | { success: false }> {
+): Promise<
+  | { success: true; status: AdminDeviceBindingStatus }
+  | { success: false; reason: "already_linked" | "unavailable" }
+> {
   const cookieStore = await cookies();
   let token = cookieStore.get(getCookieName(userId))?.value ?? "";
   if (!/^[a-f0-9]{64}$/.test(token)) {
@@ -120,8 +122,11 @@ export async function bindAdminDeviceOnLogin(
     .eq("user_id", userId)
     .maybeSingle();
 
-  if (readError || !existing || !safeHashEquals(existing.token_hash, tokenHash)) {
-    return { success: false };
+  if (readError || !existing) {
+    return { success: false, reason: "unavailable" };
+  }
+  if (!safeHashEquals(existing.token_hash, tokenHash)) {
+    return { success: false, reason: "already_linked" };
   }
 
   const now = new Date().toISOString();
@@ -137,7 +142,7 @@ export async function bindAdminDeviceOnLogin(
 
   if (updateError) {
     console.error("[ADMIN_DEVICE_BIND] Failed to update device heartbeat:", updateError);
-    return { success: false };
+    return { success: false, reason: "unavailable" };
   }
 
   await setDeviceCookie(userId, token);
