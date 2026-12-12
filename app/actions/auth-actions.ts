@@ -410,7 +410,6 @@ export async function signInUser(
         redirectTo: "/admin/dashboard",
         details: {
           user: { role: userProfile.role, email: authData.user.email },
-          deviceBinding: { deviceLabel: deviceBinding.status.deviceLabel },
         },
       };
     } catch (dbError) {
