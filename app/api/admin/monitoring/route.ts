@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const deviceBinding = await verifyAdminDeviceBinding(deviceAdmin, user.id, true).catch(() => ({ ok: false as const }));
+  const deviceBinding = await verifyAdminDeviceBinding(deviceAdmin, supabase, user.id, true).catch(() => ({ ok: false as const }));
   if (!deviceBinding.ok) {
     await supabase.auth.signOut({ scope: "local" });
     return NextResponse.json(
