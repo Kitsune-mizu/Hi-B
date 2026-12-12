@@ -1,17 +1,18 @@
 import { redirect } from "next/navigation";
 import { AdminCornerTicks, AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminSettingsContent } from "@/components/admin/admin-settings-content";
-import { getAdminSettingsTelemetry } from "@/app/actions/admin-settings";
+import { getAdminSettingsPageData } from "@/app/actions/admin-settings";
+import { AdminLinkedDeviceSettings } from "@/components/admin/admin-linked-device-settings";
 
 export const metadata = {
   title: "Admin Settings | Hikaru Bouken",
-  description: "Administrator credentials, active device sessions, and security audit logs",
+  description: "Administrator device security or operator session management",
 };
 
 export default async function AdminSettingsPage() {
-  const telemetryResult = await getAdminSettingsTelemetry();
+  const settingsResult = await getAdminSettingsPageData();
 
-  if (!telemetryResult.success || !telemetryResult.data) {
+  if (!settingsResult.success || !settingsResult.data) {
     redirect("/auth/login?redirect=/admin/settings");
   }
 
@@ -34,7 +35,11 @@ export default async function AdminSettingsPage() {
         stampSubLabel="SYS.08"
       />
 
-      <AdminSettingsContent initialData={telemetryResult.data} />
+      {settingsResult.data.mode === "linked" ? (
+        <AdminLinkedDeviceSettings initialBinding={settingsResult.data.deviceBinding} />
+      ) : (
+        <AdminSettingsContent initialData={settingsResult.data.telemetry} />
+      )}
     </div>
   );
 }
