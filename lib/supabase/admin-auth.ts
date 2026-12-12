@@ -50,19 +50,22 @@ export async function requireAdminApiSession() {
   const auth = await getAuthenticatedAdminSession();
 
   if (!auth.ok) {
-    const isUnauthenticated =
-      auth.reason === "unauthenticated";
+    const isUnauthenticated = auth.reason === "unauthenticated";
+    const isUnavailable = auth.reason === "service_unavailable";
 
     return {
       ok: false as const,
       response: NextResponse.json(
         {
-          error: isUnauthenticated
-            ? "Unauthorized"
-            : "Forbidden",
+          error: isUnavailable
+            ? "Security service temporarily unavailable"
+            : isUnauthenticated
+              ? "Unauthorized"
+              : "Forbidden",
         },
         {
-          status: isUnauthenticated ? 401 : 403,
+          status: isUnavailable ? 503 : isUnauthenticated ? 401 : 403,
+          headers: { "Cache-Control": "no-store" },
         },
       ),
     };
