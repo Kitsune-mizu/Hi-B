@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
 import { getAdminDeviceLinkRequired } from "@/lib/account/admin-account-mode";
+import { getTrustedUserRole } from "@/lib/supabase/user-role";
 import { createAdminClient } from "@/lib/supabase/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { getServerSupabaseConfig } from "@/lib/env/server";
@@ -110,6 +111,11 @@ async function ensureAdminSession(mode: "any" | "linked" | "sessions" = "any") {
       ok: false as const,
       error: "Admin session expired. Please sign in again.",
     };
+  }
+
+  const role = await getTrustedUserRole(auth.supabase, auth.user.id).catch(() => null);
+  if (role !== "admin") {
+    return { ok: false as const, error: "Access denied. Administrator privileges are required." };
   }
 
   const deviceLinkRequired = await getAdminDeviceLinkRequired(
