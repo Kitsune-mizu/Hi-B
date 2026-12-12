@@ -88,7 +88,7 @@ async function authenticateAdmin() {
     return { ok: false as const, status: 503, error: "Security service unavailable" };
   }
 
-  const deviceBinding = await verifyAdminDeviceBinding(admin, user.id, true).catch(() => ({ ok: false as const }));
+  const deviceBinding = await verifyAdminDeviceBinding(admin, supabase, user.id, true).catch(() => ({ ok: false as const }));
   if (!deviceBinding.ok) {
     await supabase.auth.signOut({ scope: "local" });
     return { ok: false as const, status: 403, error: "Admin device is not linked" };
