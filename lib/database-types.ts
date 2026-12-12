@@ -172,6 +172,7 @@ export type Database = {
           linked_at: string
           os: string
           token_hash: string
+          session_id: string
           updated_at: string
           user_id: string
         }
@@ -184,6 +185,7 @@ export type Database = {
           linked_at?: string
           os?: string
           token_hash: string
+          session_id: string
           updated_at?: string
           user_id: string
         }
@@ -195,6 +197,7 @@ export type Database = {
           linked_at?: string
           os?: string
           token_hash?: string
+          session_id?: string
           updated_at?: string
           user_id?: string
         }
