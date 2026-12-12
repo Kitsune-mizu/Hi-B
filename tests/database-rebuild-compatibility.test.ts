@@ -68,7 +68,7 @@ test("sign-in validates email verification using Supabase Auth", async () => {
   assert.doesNotMatch(signIn, /auth\.admin\.listUsers\(\)/);
   assert.match(signIn, /freshUser\.email_confirmed_at/);
   assert.match(signIn, /if \(!isEmailVerified\)/);
-  assert.match(signIn, /\.select\("role"\)/);
+  assert.match(signIn, /\.select\("role, device_link_required"\)/);
   assert.doesNotMatch(signIn, /\.select\([^)]*email_confirmed_at/);
 });
 
