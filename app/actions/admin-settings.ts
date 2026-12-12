@@ -127,7 +127,7 @@ async function ensureAdminSession() {
     };
   }
 
-  const deviceBinding = await verifyAdminDeviceBinding(admin, auth.user.id, true).catch(
+  const deviceBinding = await verifyAdminDeviceBinding(admin, auth.supabase, auth.user.id, true).catch(
     () => ({ ok: false as const }),
   );
   if (!deviceBinding.ok) {
@@ -259,7 +259,7 @@ export async function getAdminSettingsTelemetry(): Promise<{
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
 
-  const deviceBinding = await getAdminDeviceBinding(admin, session.user.id, true);
+  const deviceBinding = await getAdminDeviceBinding(admin, session.supabase, session.user.id, true);
   if (!deviceBinding) {
     return {
       success: false,
@@ -737,7 +737,7 @@ export async function unlinkAdminDevice(password: string): Promise<{
     return { success: false, error: "Enter your current password to unlink this device." };
   }
 
-  const binding = await getAdminDeviceBinding(session.admin, session.user.id);
+  const binding = await getAdminDeviceBinding(session.admin, session.supabase, session.user.id);
   if (!binding) {
     return { success: false, error: "The current device is no longer linked. Refresh and sign in again." };
   }
@@ -771,6 +771,7 @@ export async function unlinkAdminDevice(password: string): Promise<{
       session.admin,
       session.user.id,
       binding.tokenHash,
+      binding.sessionId,
     );
     if (!removed) {
       return { success: false, error: "The device link changed before it could be removed. Please refresh and try again." };
