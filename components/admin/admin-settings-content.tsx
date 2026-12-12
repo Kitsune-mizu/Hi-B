@@ -44,6 +44,7 @@ type SessionScopeFilter = "all" | "own" | "team";
 
 interface AdminSettingsContentProps {
   initialData: AdminSettingsTelemetry;
+  showSessionManagement?: boolean;
 }
 
 function DeviceIcon({
@@ -100,7 +101,10 @@ function reindexSessions(sessions: AdminSessionRecord[]): AdminSessionRecord[] {
   }));
 }
 
-export function AdminSettingsContent({ initialData }: AdminSettingsContentProps) {
+export function AdminSettingsContent({
+  initialData,
+  showSessionManagement = true,
+}: AdminSettingsContentProps) {
   const router = useRouter();
   const [telemetry, setTelemetry] = useState<AdminSettingsTelemetry>(initialData);
   const [scopeFilter, setScopeFilter] = useState<SessionScopeFilter>("all");
@@ -110,7 +114,7 @@ export function AdminSettingsContent({ initialData }: AdminSettingsContentProps)
   const [isSigningOut, setIsSigningOut] = useState(false);
   // Sinkronkan nomor urut aktif ke AdminHeader & tab lain secara instan
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (!showSessionManagement || typeof window === "undefined") return;
     const payload = {
       slotNumber: telemetry.currentAdmin.slotNumber,
       activeCount: telemetry.sessions.length,
@@ -123,7 +127,7 @@ export function AdminSettingsContent({ initialData }: AdminSettingsContentProps)
       ch.postMessage(payload);
       ch.close();
     }
-  }, [telemetry.currentAdmin.slotNumber, telemetry.sessions.length]);
+  }, [showSessionManagement, telemetry.currentAdmin.slotNumber, telemetry.sessions.length]);
 
   const sessionCounts = useMemo(() => {
     const all = telemetry.sessions.length;
@@ -314,6 +318,8 @@ export function AdminSettingsContent({ initialData }: AdminSettingsContentProps)
 
   return (
     <div className="space-y-7">
+      {showSessionManagement && (
+        <>
       {/* HUD Telemetry Control Bar */}
       <m.div
         initial={{ opacity: 0, y: 10 }}
@@ -716,6 +722,9 @@ export function AdminSettingsContent({ initialData }: AdminSettingsContentProps)
           </CardContent>
         </Card>
       </m.div>
+
+        </>
+      )}
 
       {/* 2. Admin Account & Security Information (2 Columns, No Password Change) */}
       <m.div
