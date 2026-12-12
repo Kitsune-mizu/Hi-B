@@ -118,7 +118,9 @@ function AdminPanelLoginForm() {
         ? "You are not authorized to access admin panel"
         : error === "device_linked"
           ? "This admin account is already linked to a different device. Use the linked device to unlink it before signing in here."
-          : null,
+          : error === "device_unlinked"
+            ? "Device unlinked successfully. Sign in here to link this browser as your new admin device."
+            : null,
   );
 
   // Pulihkan state peringatan & lockout dari localStorage (tahan hard refresh)
