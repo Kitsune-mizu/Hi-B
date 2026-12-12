@@ -50,9 +50,11 @@ Tabel berikut sudah dikeluarkan dari schema aktif oleh migration `20261128002422
 
 `admin_device_links` menyimpan hash token perangkat dan `session_id` Auth yang terikat; token mentah hanya berada di cookie HttpOnly. Jangan memberi grant langsung ke `anon` atau `authenticated`.
 
-Rollout Production dipisah menjadi dua migration:
+Rollout Production dipisah menjadi beberapa tahap:
 - `20261212113143_admin_device_binding.sql` membuat tabel dan grant server-only tanpa mengubah akses admin lama.
-- `20261212161000_enforce_admin_device_session_rls.sql` mengubah `private.is_admin_safe()` agar sesi admin wajib cocok dengan `session_id` perangkat terikat. Jalankan migration tahap kedua hanya setelah aplikasi baru di-deploy dan admin berhasil login ulang serta membuat ikatan perangkat.
+- `20261212130000_admin_device_link_modes.sql` menambahkan `users.device_link_required` (default `true`). Akun admin lama tetap menggunakan mode satu perangkat; ubah ke `false` hanya melalui jalur database tepercaya untuk akun operator/multi-device.
+- Deploy aplikasi setelah migration mode tersedia. Mode `true` menampilkan hanya Linked Device, memverifikasi binding, dan tidak menjalankan Session Management/heartbeat/polling. Mode `false` menampilkan hanya Session Management dan tidak membuat binding perangkat.
+- `20261212161000_enforce_admin_device_session_rls.sql` menegakkan session binding pada RLS untuk mode `true`, sementara mode `false` diizinkan menggunakan Session Management. Terapkan tahap ini hanya setelah aplikasi terbaru aktif dan binding akun linked terverifikasi.
 
 ## 3. File opsional - jangan dijalankan sebagai bootstrap wajib
 
