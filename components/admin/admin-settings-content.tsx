@@ -15,6 +15,8 @@ import {
   Mail,
   Calendar,
   Monitor,
+  Smartphone,
+  Tablet,
   LogOut,
   RefreshCw,
   Globe,
@@ -33,6 +35,7 @@ import {
   type AdminSessionRecord,
   type AdminSettingsTelemetry,
 } from "@/app/actions/admin-settings";
+import type { SessionDeviceType } from "@/lib/account/session-device";
 import { cn } from "@/lib/utils";
 
 const CYBER_EASE = [0.22, 1, 0.36, 1] as const;
@@ -41,6 +44,32 @@ type SessionScopeFilter = "all" | "own" | "team";
 
 interface AdminSettingsContentProps {
   initialData: AdminSettingsTelemetry;
+}
+
+function DeviceIcon({
+  type,
+  className,
+}: {
+  type: SessionDeviceType;
+  className?: string;
+}) {
+  if (type === "mobile") return <Smartphone className={className} />;
+  if (type === "tablet") return <Tablet className={className} />;
+  return <Monitor className={className} />;
+}
+
+function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return "UNAVAILABLE";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "UNAVAILABLE";
+  return date.toLocaleString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
 }
 
 function formatRelativeTime(iso: string, referenceIso: string): string {
