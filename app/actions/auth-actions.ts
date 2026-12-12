@@ -375,8 +375,15 @@ export async function signInUser(
         return {
           success: false,
           error:
-            "This admin account is linked to another device. Sign in on the currently linked device and unlink it in Settings before moving to a new device.",
-          details: { errorType: "admin_device_mismatch" },
+            deviceBinding.reason === "already_linked"
+              ? "This admin account is linked to another device. Sign in on the currently linked device and unlink it in Settings before moving to a new device."
+              : "The device security service is temporarily unavailable. Please try again later.",
+          details: {
+            errorType:
+              deviceBinding.reason === "already_linked"
+                ? "admin_device_mismatch"
+                : "admin_device_service_unavailable",
+          },
         };
       }
 
