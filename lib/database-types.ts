@@ -1175,6 +1175,7 @@ export type Database = {
           city: string | null
           country: string | null
           created_at: string
+          device_link_required: boolean
           district: string | null
           email: string
           id: string
@@ -1194,6 +1195,7 @@ export type Database = {
           city?: string | null
           country?: string | null
           created_at?: string
+          device_link_required?: boolean
           district?: string | null
           email: string
           id: string
@@ -1212,6 +1214,7 @@ export type Database = {
           city?: string | null
           country?: string | null
           created_at?: string
+          device_link_required?: boolean
           district?: string | null
           email?: string
           id?: string
