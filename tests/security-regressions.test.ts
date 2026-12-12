@@ -142,6 +142,10 @@ test("admin first login creates a server-only single-device binding", async () =
   const enforcementMigration = await source(
     "../supabase/migrations/20261212161000_enforce_admin_device_session_rls.sql",
   );
+  const modeMigration = await source(
+    "../supabase/migrations/20261212130000_admin_device_link_modes.sql",
+  );
+  const modeHelper = await source("../lib/account/admin-account-mode.ts");
   const baseline = await source("../script/database/hibi_database_baseline.sql");
   const binding = await source("../lib/account/admin-device-binding.ts");
   const authActions = await source("../app/actions/auth-actions.ts");
@@ -153,7 +157,11 @@ test("admin first login creates a server-only single-device binding", async () =
   assert.match(migration, /grant select, insert, update, delete[\s\S]*to service_role/i);
   assert.match(migration, /session_id uuid not null unique/i);
   assert.doesNotMatch(migration, /create or replace function private\.is_admin_safe/i);
-  assert.match(enforcementMigration, /device_link\.session_id::text[\s\S]*auth\.jwt\(\)/i);
+  assert.match(modeMigration, /device_link_required boolean not null default true/i);
+  assert.match(enforcementMigration, /device_link_required is false[\s\S]*device_link\.session_id::text/i);
+  assert.match(enforcementMigration, /auth\.jwt\(\) ->> 'role'/i);
+  assert.match(modeHelper, /device_link_required !== false/);
+  assert.match(authActions, /device_link_required !== false/);
   assert.match(binding, /randomBytes\(32\)\.toString\("hex"\)/);
   assert.match(binding, /createHash\("sha256"\)/);
   assert.match(binding, /extractSessionIdFromAccessToken/);
@@ -173,17 +181,43 @@ test("admin pages, API routes, and settings actions verify the linked device", a
   const monitoringApi = await source("../app/api/admin/monitoring/route.ts");
   const settingsAction = await source("../app/actions/admin-settings.ts");
 
-  for (const content of [layout, adminApi, sessionApi, monitoringApi, settingsAction]) {
+  const modeHelper = await source("../lib/account/admin-account-mode.ts");
+  const header = await source("../components/admin/admin-header.tsx");
+
+  for (const content of [layout, adminApi, monitoringApi, settingsAction]) {
     assert.match(content, /verifyAdminDeviceBinding/);
   }
+  assert.match(sessionApi, /getAdminDeviceLinkRequired/);
+  assert.match(modeHelper, /device_link_required/);
   assert.match(adminApi, /device_not_linked/);
   assert.match(layout, /device_session_required/);
+  assert.match(header, /sessionManagementEnabled/);
+  assert.match(header, /if \(!user \|\| !sessionManagementEnabled\) return/);
+});
+
+test("linked and session-managed administrator settings stay separate", async () => {
+  const page = await source("../app/admin/settings/page.tsx");
+  const linkedUi = await source("../components/admin/admin-linked-device-settings.tsx");
+  const sessionUi = await source("../components/admin/admin-settings-content.tsx");
+  const actions = await source("../app/actions/admin-settings.ts");
+  const header = await source("../components/admin/admin-header.tsx");
+
+  assert.match(page, /settingsResult\.data\.mode === "linked"/);
+  assert.match(page, /AdminLinkedDeviceSettings/);
+  assert.match(linkedUi, /LINKED ADMIN DEVICE/);
+  assert.match(linkedUi, /UNLINK DEVICE/);
+  assert.doesNotMatch(sessionUi, /LINKED ADMIN DEVICE|UNLINK DEVICE/);
+  assert.match(sessionUi, /SESSION MANAGEMENT/);
+  assert.match(actions, /ensureAdminSession\("sessions"\)/);
+  assert.match(actions, /ensureAdminSession\("linked"\)/);
+  assert.match(header, /sessionManagementEnabled/);
+  assert.match(header, /POLL_INTERVAL_MS/);
 });
 
 test("admin device unlink requires password re-authentication before removing the binding", async () => {
   const action = await source("../app/actions/admin-settings.ts");
   const binding = await source("../lib/account/admin-device-binding.ts");
-  const settingsUi = await source("../components/admin/admin-settings-content.tsx");
+  const settingsUi = await source("../components/admin/admin-linked-device-settings.tsx");
 
   const unlinkAction = action.match(
     /export async function unlinkAdminDevice[\s\S]*$/,
