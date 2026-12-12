@@ -28,7 +28,7 @@ export default async function AdminLayout({
 
   const admin = createAdminClient();
   const deviceBinding = admin
-    ? await verifyAdminDeviceBinding(admin, user.id, true).catch(() => ({ ok: false as const }))
+    ? await verifyAdminDeviceBinding(admin, supabase, user.id, true).catch(() => ({ ok: false as const }))
     : { ok: false as const };
 
   if (!deviceBinding.ok) {
