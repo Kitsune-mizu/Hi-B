@@ -1,5 +1,7 @@
 import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
 import { getTrustedUserRole } from "@/lib/supabase/user-role";
+import { createAdminClient } from "@/lib/supabase/server";
+import { verifyAdminDeviceBinding } from "@/lib/account/admin-device-binding";
 import { NextResponse } from "next/server";
 
 async function getAuthenticatedAdminSession() {
@@ -17,6 +19,23 @@ async function getAuthenticatedAdminSession() {
     return {
       ok: false as const,
       reason: "forbidden" as const,
+    };
+  }
+
+  const admin = createAdminClient();
+  if (!admin) {
+    return {
+      ok: false as const,
+      reason: "service_unavailable" as const,
+    };
+  }
+
+  const deviceBinding = await verifyAdminDeviceBinding(admin, user.id, true).catch(() => ({ ok: false as const }));
+  if (!deviceBinding.ok) {
+    await supabase.auth.signOut({ scope: "local" });
+    return {
+      ok: false as const,
+      reason: "device_not_linked" as const,
     };
   }
 
