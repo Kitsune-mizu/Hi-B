@@ -48,7 +48,11 @@ Schema privat juga memiliki `private.phone_change_reservations` untuk mengunci s
 
 Tabel berikut sudah dikeluarkan dari schema aktif oleh migration `20261128002422_remove_unused_database_tables.sql` dan tidak boleh dibuat kembali di baseline: `categories`, `coupons`, `coupon_usage`, `shipping_methods`, `user_sessions`, `verification_logs`, dan `audit_logs`.
 
-`admin_device_links` menyimpan hash token perangkat dan `session_id` Auth yang terikat; token mentah hanya berada di cookie HttpOnly. Jangan memberi grant langsung ke `anon` atau `authenticated`. Migration `20261212160000_admin_device_binding.sql` juga memperbarui `private.is_admin_safe()` sehingga hak akses admin melalui RLS hanya berlaku untuk sesi yang terikat.
+`admin_device_links` menyimpan hash token perangkat dan `session_id` Auth yang terikat; token mentah hanya berada di cookie HttpOnly. Jangan memberi grant langsung ke `anon` atau `authenticated`.
+
+Rollout Production dipisah menjadi dua migration:
+- `20261212113143_admin_device_binding.sql` membuat tabel dan grant server-only tanpa mengubah akses admin lama.
+- `20261212161000_enforce_admin_device_session_rls.sql` mengubah `private.is_admin_safe()` agar sesi admin wajib cocok dengan `session_id` perangkat terikat. Jalankan migration tahap kedua hanya setelah aplikasi baru di-deploy dan admin berhasil login ulang serta membuat ikatan perangkat.
 
 ## 3. File opsional - jangan dijalankan sebagai bootstrap wajib
 
