@@ -139,10 +139,13 @@ test("admin first login creates a server-only single-device binding", async () =
   const migration = await source(
     "../supabase/migrations/20261212160000_admin_device_binding.sql",
   );
+  const baseline = await source("../script/database/hibi_database_baseline.sql");
   const binding = await source("../lib/account/admin-device-binding.ts");
   const authActions = await source("../app/actions/auth-actions.ts");
 
   assert.match(migration, /create table if not exists public\.admin_device_links/i);
+  assert.match(baseline, /create table if not exists public\.admin_device_links/i);
+  assert.match(baseline, /device_link\.session_id::text[\s\S]*auth\.jwt\(\)/i);
   assert.match(migration, /enable row level security/i);
   assert.match(migration, /grant select, insert, update, delete[\s\S]*to service_role/i);
   assert.match(migration, /session_id uuid not null unique/i);
