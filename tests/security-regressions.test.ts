@@ -145,8 +145,12 @@ test("admin first login creates a server-only single-device binding", async () =
   assert.match(migration, /create table if not exists public\.admin_device_links/i);
   assert.match(migration, /enable row level security/i);
   assert.match(migration, /grant select, insert, update, delete[\s\S]*to service_role/i);
+  assert.match(migration, /session_id uuid not null unique/i);
+  assert.match(migration, /device_link\.session_id::text[\s\S]*auth\.jwt\(\)/i);
   assert.match(binding, /randomBytes\(32\)\.toString\("hex"\)/);
   assert.match(binding, /createHash\("sha256"\)/);
+  assert.match(binding, /extractSessionIdFromAccessToken/);
+  assert.match(binding, /data\.session_id !== sessionId/);
   assert.match(binding, /httpOnly:\s*true/);
   assert.match(binding, /secure:\s*process\.env\.NODE_ENV === "production"/);
   assert.match(authActions, /bindAdminDeviceOnLogin\(/);
