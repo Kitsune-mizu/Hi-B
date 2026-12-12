@@ -44,6 +44,20 @@ Migration lanjutan yang sudah tercatat di production:
 
 Migration terbaru menambahkan kolom nullable `ip_address` dan `user_agent` pada `public.login_history`.
 
+ 
+## Admin device binding dan mode akun (12 Desember 2026)
+
+Migration berikut telah tercatat di Production:
+
+- `20261212113143_admin_device_binding` - membuat penyimpanan binding perangkat khusus server.
+- `20261212161000_enforce_admin_device_session_rls` - menegakkan pasangan perangkat dan Auth session. File migration ini sudah applied dan tidak boleh diedit.
+
+Migration berikut juga telah tercatat di Production:
+
+- `20261212170000_admin_device_link_modes` - menambahkan `users.device_link_required` dengan default `true` dan memperbarui `private.is_admin_safe()` agar mode linked tetap memvalidasi session, sementara mode false mengizinkan admin multi-device.
+
+Aplikasi dapat dideploy setelah PR di-merge. Setelah rilis, login ulang dari browser yang sebelumnya terhubung untuk memperbarui pasangan Auth session. Jangan set `device_link_required=false` kecuali akun tersebut memang boleh memakai hak admin penuh dari beberapa perangkat; flag ini bukan sistem izin operator terbatas.
+
 ## Migration akun dan keamanan (5 Desember 2026)
 
 Migration tambahan berikut sudah diterapkan pada project Supabase Hikaru. Pertahankan setiap file dengan prefix versi yang sama seperti `supabase migration list --remote`.

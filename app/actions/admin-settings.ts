@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
+import { getAdminDeviceLinkRequired } from "@/lib/account/admin-account-mode";
 import { getTrustedUserRole } from "@/lib/supabase/user-role";
 import { createAdminClient } from "@/lib/supabase/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
@@ -67,8 +68,11 @@ export interface AdminSettingsTelemetry {
   sessions: AdminSessionRecord[];
   loginHistory: AdminLoginAuditEntry[];
   serverTime: string;
-  deviceBinding: AdminDeviceBindingStatus;
 }
+
+export type AdminSettingsPageData =
+  | { mode: "linked"; deviceBinding: AdminDeviceBindingStatus }
+  | { mode: "sessions"; telemetry: AdminSettingsTelemetry };
 
 function normalizeDeviceType(value: unknown): SessionDeviceType {
   if (value === "mobile" || value === "tablet" || value === "desktop") {
@@ -100,7 +104,7 @@ function getSafeAdminClient() {
   }
 }
 
-async function ensureAdminSession() {
+async function ensureAdminSession(mode: "any" | "linked" | "sessions" = "any") {
   const auth = await getAuthenticatedUserSession();
   if (!auth.ok || !auth.user.email) {
     return {
@@ -109,14 +113,48 @@ async function ensureAdminSession() {
     };
   }
 
-  const role = await getTrustedUserRole(auth.supabase, auth.user.id).catch(
-    () => null,
-  );
+  const role = await getTrustedUserRole(auth.supabase, auth.user.id).catch(() => null);
   if (role !== "admin") {
-    return {
-      ok: false as const,
-      error: "Access denied. Administrator privileges are required.",
-    };
+    return { ok: false as const, error: "Access denied. Administrator privileges are required." };
+  }
+
+  const deviceLinkRequired = await getAdminDeviceLinkRequired(
+    auth.supabase,
+    auth.user.id,
+  ).catch(() => true);
+
+  if (mode === "linked" && !deviceLinkRequired) {
+    return { ok: false as const, error: "Device unlink is only available for linked administrator accounts." };
+  }
+  if (mode === "sessions" && deviceLinkRequired) {
+    return { ok: false as const, error: "Session management is disabled for linked administrator accounts." };
+  }
+
+  let deviceBinding: AdminDeviceBindingStatus | null = null;
+  if (deviceLinkRequired) {
+    const admin = getSafeAdminClient();
+    if (!admin) {
+      return {
+        ok: false as const,
+        error: "Security service is unavailable.",
+      };
+    }
+
+    const verification = await verifyAdminDeviceBinding(
+      admin,
+      auth.supabase,
+      auth.user.id,
+      true,
+    ).catch(() => ({ ok: false as const }));
+
+    if (!verification.ok) {
+      await auth.supabase.auth.signOut({ scope: "local" });
+      return {
+        ok: false as const,
+        error: "This admin session is not using the linked device. Please sign in again on the linked device.",
+      };
+    }
+    deviceBinding = verification.status;
   }
 
   const admin = getSafeAdminClient();
@@ -127,29 +165,20 @@ async function ensureAdminSession() {
     };
   }
 
-  const deviceBinding = await verifyAdminDeviceBinding(admin, auth.supabase, auth.user.id, true).catch(
-    () => ({ ok: false as const }),
-  );
-  if (!deviceBinding.ok) {
-    await auth.supabase.auth.signOut({ scope: "local" });
-    return {
-      ok: false as const,
-      error: "This admin session is not using the linked device. Please sign in again on the linked device.",
-    };
-  }
-
   return {
     ok: true as const,
     supabase: auth.supabase,
     admin,
     user: auth.user,
     email: auth.user.email,
+    deviceLinkRequired,
+    deviceBinding,
   };
 }
 
 export async function recordAdminSessionHeartbeat(): Promise<void> {
   try {
-    const session = await ensureAdminSession();
+    const session = await ensureAdminSession("sessions");
     if (!session.ok) return;
 
     const admin = getSafeAdminClient();
@@ -228,13 +257,19 @@ export async function getAdminSettingsTelemetry(): Promise<{
   data?: AdminSettingsTelemetry;
   error?: string;
 }> {
-  const session = await ensureAdminSession();
-  if (!session.ok) {
-    return { success: false, error: session.error };
-  }
+  const session = await ensureAdminSession("sessions");
+  if (!session.ok) return { success: false, error: session.error };
+  return buildAdminSettingsTelemetry(session);
+}
 
-  await recordAdminSessionHeartbeat();
+type AdminSettingsSession = Extract<
+  Awaited<ReturnType<typeof ensureAdminSession>>,
+  { ok: true }
+>;
 
+async function buildAdminSettingsTelemetry(
+  session: AdminSettingsSession,
+): Promise<{ success: boolean; data?: AdminSettingsTelemetry; error?: string }> {
   const admin = session.admin;
   if (!admin) {
     return {
@@ -258,14 +293,6 @@ export async function getAdminSettingsTelemetry(): Promise<{
   const currentIp = formatNetworkIp(extractClientIpFromHeaders(headerStore));
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
-
-  const deviceBinding = await getAdminDeviceBinding(admin, session.supabase, session.user.id, true);
-  if (!deviceBinding) {
-    return {
-      success: false,
-      error: "The linked device could not be verified. Please sign in again.",
-    };
-  }
 
   const adminMap = new Map<string, { name: string; email: string }>();
   (adminUsers || []).forEach((u: any) => {
@@ -587,15 +614,35 @@ export async function getAdminSettingsTelemetry(): Promise<{
       sessions,
       loginHistory,
       serverTime: nowIso,
-      deviceBinding: {
-        deviceLabel: deviceBinding.deviceLabel,
-        deviceType: deviceBinding.deviceType,
-        browser: deviceBinding.browser,
-        os: deviceBinding.os,
-        linkedAt: deviceBinding.linkedAt,
-        lastSeenAt: deviceBinding.lastSeenAt,
-      },
     },
+  };
+}
+ 
+export async function getAdminSettingsPageData(): Promise<{
+  success: boolean;
+  data?: AdminSettingsPageData;
+  error?: string;
+}> {
+  const session = await ensureAdminSession("any");
+  if (!session.ok) return { success: false, error: session.error };
+
+  if (session.deviceLinkRequired) {
+    if (!session.deviceBinding) {
+      return { success: false, error: "The linked device could not be verified." };
+    }
+    return {
+      success: true,
+      data: { mode: "linked", deviceBinding: session.deviceBinding },
+    };
+  }
+
+  const telemetry = await buildAdminSettingsTelemetry(session);
+  if (!telemetry.success || !telemetry.data) {
+    return { success: false, error: telemetry.error || "Session telemetry is unavailable." };
+  }
+  return {
+    success: true,
+    data: { mode: "sessions", telemetry: telemetry.data },
   };
 }
 
@@ -603,7 +650,7 @@ export async function revokeAdminOtherSessions(): Promise<{
   success: boolean;
   error?: string;
 }> {
-  const session = await ensureAdminSession();
+  const session = await ensureAdminSession("sessions");
   if (!session.ok) {
     return { success: false, error: session.error };
   }
@@ -653,7 +700,7 @@ export async function revokeSingleAdminSession(
   success: boolean;
   error?: string;
 }> {
-  const session = await ensureAdminSession();
+  const session = await ensureAdminSession("sessions");
   if (!session.ok) {
     return { success: false, error: session.error };
   }
@@ -684,7 +731,7 @@ export async function signOutCurrentAdminSession(): Promise<{
   success: boolean;
   error?: string;
 }> {
-  const session = await ensureAdminSession();
+  const session = await ensureAdminSession("sessions");
   if (!session.ok) {
     return { success: false, error: session.error };
   }
@@ -727,7 +774,7 @@ export async function unlinkAdminDevice(password: string): Promise<{
   error?: string;
   logoutAfterSeconds?: number;
 }> {
-  const session = await ensureAdminSession();
+  const session = await ensureAdminSession("linked");
   if (!session.ok) {
     return { success: false, error: session.error };
   }

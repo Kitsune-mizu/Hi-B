@@ -21,12 +21,14 @@ interface AdminHeaderProps {
   } | null;
   initialSlotNumber?: number;
   initialActiveCount?: number;
+  sessionManagementEnabled?: boolean;
 }
 
 export function AdminHeader({
   user,
   initialSlotNumber = 1,
   initialActiveCount = 1,
+  sessionManagementEnabled = true,
 }: AdminHeaderProps) {
   const [mounted] = useState(true);
   const [slotNumber, setSlotNumber] = useState<number>(initialSlotNumber);
@@ -71,7 +73,7 @@ export function AdminHeader({
   }, [user]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !sessionManagementEnabled) return;
 
     // Kirim POST heartbeat ringan sekali saat mount tanpa memblokir render
     const heartbeatController = new AbortController();
@@ -156,7 +158,7 @@ export function AdminHeader({
       document.removeEventListener("visibilitychange", handleResume);
       window.clearInterval(interval);
     };
-  }, [user, syncSlotOrder]);
+  }, [user, syncSlotOrder, sessionManagementEnabled]);
 
   const displayName = user?.name ?? "Admin";
   const paddedSlot = String(Math.max(1, slotNumber)).padStart(2, "0");
@@ -238,7 +240,7 @@ export function AdminHeader({
             {mounted && user && <NotificationCenter />}
 
             {/* Non-Dropdown Active Admin Slot Badge (NO. 01, NO. 02, ...) */}
-            {mounted && user && (
+            {sessionManagementEnabled && mounted && user && (
               <Link
                 href="/admin/settings"
                 title={`Active Operator #${paddedSlot} of ${paddedTotal} — Open Session Settings`}
