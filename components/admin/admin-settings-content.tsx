@@ -119,7 +119,7 @@ export function AdminSettingsContent({ initialData }: AdminSettingsContentProps)
   useEffect(() => {
     if (unlinkCountdown === null) return;
     if (unlinkCountdown <= 0) {
-      router.replace("/panel/login?error=device_linked");
+      router.replace("/panel/login?error=device_unlinked");
       router.refresh();
       return;
     }
