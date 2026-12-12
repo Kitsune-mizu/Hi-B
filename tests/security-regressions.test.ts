@@ -177,7 +177,7 @@ test("admin pages, API routes, and settings actions verify the linked device", a
     assert.match(content, /verifyAdminDeviceBinding/);
   }
   assert.match(adminApi, /device_not_linked/);
-  assert.match(layout, /device_linked/);
+  assert.match(layout, /device_session_required/);
 });
 
 test("admin device unlink requires password re-authentication before removing the binding", async () => {
