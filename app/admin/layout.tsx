@@ -33,7 +33,7 @@ export default async function AdminLayout({
 
   if (!deviceBinding.ok) {
     await supabase.auth.signOut({ scope: "local" });
-    redirect("/panel/login?error=device_linked");
+    redirect("/panel/login?error=device_session_required");
   }
 
   const userProfile = {
