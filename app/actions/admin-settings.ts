@@ -759,8 +759,13 @@ export async function unlinkAdminDevice(password: string): Promise<{
       });
 
     if (reauthError || reauthData.user?.id !== session.user.id) {
+      await reauthClient.auth.signOut({ scope: "local" }).catch(() => null);
       return { success: false, error: "The password is incorrect. This device is still linked." };
     }
+
+    // The password check creates a short-lived temporary Auth session. Revoke
+    // that temporary session so only the original browser session is affected.
+    await reauthClient.auth.signOut({ scope: "local" }).catch(() => null);
 
     const removed = await unlinkCurrentAdminDevice(
       session.admin,
@@ -787,7 +792,7 @@ export async function unlinkAdminDevice(password: string): Promise<{
     // Removing the database binding revokes admin access immediately, even
     // while a previously issued access-token JWT is still within its lifetime.
     await session.supabase.auth.signOut({ scope: "local" }).catch(() => null);
-    await clearAdminDeviceCookie(session.user.id);
+    await clearAdminDeviceCookie(session.user.id).catch(() => {});
     revalidatePath("/admin", "layout");
     return { success: true, logoutAfterSeconds: 5 };
   } catch (error) {
