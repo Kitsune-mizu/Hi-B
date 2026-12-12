@@ -1,6 +1,5 @@
 "use server";
 
-import { createAdminClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import { requireUserApiSession } from "@/lib/supabase/auth-session";
 
@@ -41,9 +40,9 @@ export async function GET(
       }
     }
 
-    const client = isAdmin ? createAdminClient() : supabase;
-
-    const { data: items, error: itemsError } = await client
+    // Keep this read on the caller's Auth JWT. RLS checks the bound
+    // administrator session for cross-account order access.
+    const { data: items, error: itemsError } = await supabase
       .from("order_items")
       .select(
         `
