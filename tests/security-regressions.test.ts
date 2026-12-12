@@ -143,7 +143,7 @@ test("admin first login creates a server-only single-device binding", async () =
     "../supabase/migrations/20261212161000_enforce_admin_device_session_rls.sql",
   );
   const modeMigration = await source(
-    "../supabase/migrations/20261212130000_admin_device_link_modes.sql",
+    "../supabase/migrations/20261212170000_admin_device_link_modes.sql",
   );
   const modeHelper = await source("../lib/account/admin-account-mode.ts");
   const baseline = await source("../script/database/hibi_database_baseline.sql");
@@ -157,9 +157,10 @@ test("admin first login creates a server-only single-device binding", async () =
   assert.match(migration, /grant select, insert, update, delete[\s\S]*to service_role/i);
   assert.match(migration, /session_id uuid not null unique/i);
   assert.doesNotMatch(migration, /create or replace function private\.is_admin_safe/i);
+  assert.doesNotMatch(enforcementMigration, /device_link_required/i);
   assert.match(modeMigration, /device_link_required boolean not null default true/i);
-  assert.match(enforcementMigration, /device_link_required is false[\s\S]*device_link\.session_id::text/i);
-  assert.match(enforcementMigration, /auth\.jwt\(\) ->> 'role'/i);
+  assert.match(modeMigration, /device_link_required is false[\s\S]*device_link\.session_id::text/i);
+  assert.match(modeMigration, /auth\.jwt\(\) ->> 'role'/i);
   assert.match(modeHelper, /device_link_required !== false/);
   assert.match(authActions, /device_link_required !== false/);
   assert.match(binding, /randomBytes\(32\)\.toString\("hex"\)/);
