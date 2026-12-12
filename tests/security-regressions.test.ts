@@ -139,6 +139,9 @@ test("admin first login creates a server-only single-device binding", async () =
   const migration = await source(
     "../supabase/migrations/20261212160000_admin_device_binding.sql",
   );
+  const enforcementMigration = await source(
+    "../supabase/migrations/20261212161000_enforce_admin_device_session_rls.sql",
+  );
   const baseline = await source("../script/database/hibi_database_baseline.sql");
   const binding = await source("../lib/account/admin-device-binding.ts");
   const authActions = await source("../app/actions/auth-actions.ts");
@@ -149,7 +152,8 @@ test("admin first login creates a server-only single-device binding", async () =
   assert.match(migration, /enable row level security/i);
   assert.match(migration, /grant select, insert, update, delete[\s\S]*to service_role/i);
   assert.match(migration, /session_id uuid not null unique/i);
-  assert.match(migration, /device_link\.session_id::text[\s\S]*auth\.jwt\(\)/i);
+  assert.doesNotMatch(migration, /create or replace function private\.is_admin_safe/i);
+  assert.match(enforcementMigration, /device_link\.session_id::text[\s\S]*auth\.jwt\(\)/i);
   assert.match(binding, /randomBytes\(32\)\.toString\("hex"\)/);
   assert.match(binding, /createHash\("sha256"\)/);
   assert.match(binding, /extractSessionIdFromAccessToken/);
