@@ -1,7 +1,8 @@
 "use server";
 
 import { headers } from "next/headers";
-import { extractClientIpFromHeaders, enrichUserAgentWithClientHints } from "@/lib/account/session-device";
+import { extractClientIpFromHeaders, enrichUserAgentWithClientHints, parseSessionDevice } from "@/lib/account/session-device";
+import { bindAdminDeviceOnLogin } from "@/lib/account/admin-device-binding";
 
 import { sanitizeLogData } from "@/lib/errors/error-logger";
 import { createClient } from "@/lib/supabase/server";
@@ -345,10 +346,61 @@ export async function signInUser(
         };
       }
 
+      // First successful admin login claims the account's single device slot.
+      // A later login is accepted only when this browser presents the original
+      // opaque HttpOnly device token. User-Agent/IP are display telemetry only.
+      const parsedAdminDevice = parseSessionDevice(loginUserAgent, loginHeaderStore);
+      const deviceBinding = await bindAdminDeviceOnLogin(
+        adminSupabase,
+        authData.user.id,
+        parsedAdminDevice,
+      );
+
+      if (!deviceBinding.success) {
+        await adminSupabase.from("auth_logs").insert({
+          user_id: authData.user.id,
+          email: authData.user.email ?? normalizedEmail,
+          activity_type: "admin_device_login_blocked",
+          metadata: {
+            role: USER_ROLES.ADMIN,
+            reason: "device_binding_mismatch_or_unavailable",
+            deviceLabel: parsedAdminDevice.label,
+            deviceType: parsedAdminDevice.deviceType,
+            browser: parsedAdminDevice.browser,
+            os: parsedAdminDevice.os,
+          },
+        });
+
+        await supabase.auth.signOut({ scope: "local" });
+        return {
+          success: false,
+          error:
+            "This admin account is linked to another device. Sign in on the currently linked device and unlink it in Settings before moving to a new device.",
+          details: { errorType: "admin_device_mismatch" },
+        };
+      }
+
+      await adminSupabase.from("auth_logs").insert({
+        user_id: authData.user.id,
+        email: authData.user.email ?? normalizedEmail,
+        activity_type: "admin_device_login_allowed",
+        metadata: {
+          role: USER_ROLES.ADMIN,
+          deviceLabel: parsedAdminDevice.label,
+          deviceType: parsedAdminDevice.deviceType,
+          browser: parsedAdminDevice.browser,
+          os: parsedAdminDevice.os,
+          linkedAt: deviceBinding.status.linkedAt,
+        },
+      });
+
       return {
         success: true,
         redirectTo: "/admin/dashboard",
-        details: { user: { role: userProfile.role, email: authData.user.email } },
+        details: {
+          user: { role: userProfile.role, email: authData.user.email },
+          deviceBinding: { deviceLabel: deviceBinding.status.deviceLabel },
+        },
       };
     } catch (dbError) {
       logAuthError("signInUser", dbError, {
