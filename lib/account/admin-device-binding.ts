@@ -113,7 +113,7 @@ export async function bindAdminDeviceOnLogin(
   // first-device bind. Only the browser holding that exact token may proceed.
   if (insertError.code !== "23505") {
     console.error("[ADMIN_DEVICE_BIND] Failed to create device binding:", insertError);
-    return { success: false };
+    return { success: false, reason: "unavailable" };
   }
 
   const { data: existing, error: readError } = await admin
