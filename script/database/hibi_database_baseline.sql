@@ -100,8 +100,7 @@ COMMENT ON COLUMN public.users.street      IS 'Street address including building
 -- ADMIN DEVICE BINDINGS
 -- =====================================================
 -- The raw device token is stored only in an HttpOnly cookie. The database
--- stores its SHA-256 hash and the one Supabase Auth session permitted to act
--- as this administrator.
+-- stores its SHA-256 hash and the authorized Supabase Auth session id.
 create table if not exists public.admin_device_links (
   user_id uuid primary key references public.users(id) on delete cascade,
   token_hash text not null check (token_hash ~ '^[a-f0-9]{64}
