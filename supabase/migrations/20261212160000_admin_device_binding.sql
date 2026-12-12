@@ -1,6 +1,9 @@
 -- One-device binding for administrator accounts.
 -- The raw browser token is stored only in an HttpOnly cookie; the database stores
--- its SHA-256 hash. No client-facing role receives access to this table.
+-- its SHA-256 hash and the currently authorized Supabase Auth session id.
+-- This additive migration is deployed before the application rollout. It does
+-- not yet change private.is_admin_safe(), so existing production admins retain
+-- access until the new application is deployed and the first device is bound.
 
 begin;
 
@@ -27,31 +30,6 @@ grant select, insert, update, delete
   on table public.admin_device_links to service_role;
 
 comment on table public.admin_device_links is
-  'Server-only single-device binding for administrator accounts. token_hash stores SHA-256 of an opaque HttpOnly browser token; session_id binds the authorized Supabase Auth session.';
-
--- The JWT session_id check prevents older sessions from continuing to satisfy
--- admin RLS after a device relink or unlink, even until their access token expires.
-create or replace function private.is_admin_safe()
-returns boolean
-language sql
-stable
-security definer
-set search_path = pg_catalog, pg_temp
-as $$
-  select
-    auth.role() = 'service_role'
-    or exists (
-      select 1
-      from public.users as u
-      join public.admin_device_links as device_link
-        on device_link.user_id = u.id
-      where u.id = auth.uid()
-        and u.role = 'admin'
-        and device_link.session_id::text = coalesce(auth.jwt() ->> 'session_id', '')
-    );
-$$;
-
-revoke all on function private.is_admin_safe() from public, anon;
-grant execute on function private.is_admin_safe() to authenticated, service_role;
+  'Server-only administrator device binding. Stores a token hash, never the raw browser token, and binds the device to an Auth session.';
 
 commit;
