@@ -12,15 +12,21 @@ security definer
 set search_path = pg_catalog, pg_temp
 as $$
   select
-    auth.role() = 'service_role'
+    coalesce(auth.jwt() ->> 'role', '') = 'service_role'
     or exists (
       select 1
       from public.users as u
-      join public.admin_device_links as device_link
-        on device_link.user_id = u.id
       where u.id = auth.uid()
         and u.role = 'admin'
-        and device_link.session_id::text = coalesce(auth.jwt() ->> 'session_id', '')
+        and (
+          u.device_link_required is false
+          or exists (
+            select 1
+            from public.admin_device_links as device_link
+            where device_link.user_id = u.id
+              and device_link.session_id::text = coalesce(auth.jwt() ->> 'session_id', '')
+          )
+        )
     );
 $$;
 
