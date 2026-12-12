@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { getTrustedUserRole } from "@/lib/supabase/user-role";
+import { verifyAdminDeviceBinding } from "@/lib/account/admin-device-binding";
 import { getIntegrationQueueSnapshot } from "@/lib/resilience/job-queue";
 import { getAllCircuitBreakerSnapshots } from "@/lib/resilience/circuit-breaker";
 
@@ -52,6 +53,23 @@ export async function GET(request: NextRequest) {
   if (role !== "admin") {
     return NextResponse.json(
       { success: false, error: "Forbidden" },
+      { status: 403, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  const deviceAdmin = createAdminClient();
+  if (!deviceAdmin) {
+    return NextResponse.json(
+      { success: false, error: "Security service unavailable" },
+      { status: 503, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  const deviceBinding = await verifyAdminDeviceBinding(deviceAdmin, supabase, user.id, true).catch(() => ({ ok: false as const }));
+  if (!deviceBinding.ok) {
+    await supabase.auth.signOut({ scope: "local" });
+    return NextResponse.json(
+      { success: false, error: "Admin device is not linked" },
       { status: 403, headers: NO_STORE_HEADERS },
     );
   }

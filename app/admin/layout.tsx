@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { verifyAdminDeviceBinding } from "@/lib/account/admin-device-binding";
 import { getTrustedUserRole } from "@/lib/supabase/user-role";
 import { AdminHeader } from "@/components/admin/admin-header";
 import { redirect } from "next/navigation";
@@ -24,6 +25,16 @@ export default async function AdminLayout({
   });
 
   if (userRole !== "admin") redirect("/");
+
+  const admin = createAdminClient();
+  const deviceBinding = admin
+    ? await verifyAdminDeviceBinding(admin, supabase, user.id, true).catch(() => ({ ok: false as const }))
+    : { ok: false as const };
+
+  if (!deviceBinding.ok) {
+    await supabase.auth.signOut({ scope: "local" });
+    redirect("/panel/login?error=device_session_required");
+  }
 
   const userProfile = {
     id: user.id,

@@ -5,6 +5,15 @@ import { revalidatePath } from "next/cache";
 import { getAuthenticatedUserSession } from "@/lib/supabase/auth-session";
 import { getTrustedUserRole } from "@/lib/supabase/user-role";
 import { createAdminClient } from "@/lib/supabase/server";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { getServerSupabaseConfig } from "@/lib/env/server";
+import {
+  clearAdminDeviceCookie,
+  getAdminDeviceBinding,
+  unlinkCurrentAdminDevice,
+  verifyAdminDeviceBinding,
+  type AdminDeviceBindingStatus,
+} from "@/lib/account/admin-device-binding";
 import {
   enrichUserAgentWithClientHints,
   extractClientIpFromHeaders,
@@ -58,6 +67,7 @@ export interface AdminSettingsTelemetry {
   sessions: AdminSessionRecord[];
   loginHistory: AdminLoginAuditEntry[];
   serverTime: string;
+  deviceBinding: AdminDeviceBindingStatus;
 }
 
 function normalizeDeviceType(value: unknown): SessionDeviceType {
@@ -109,9 +119,29 @@ async function ensureAdminSession() {
     };
   }
 
+  const admin = getSafeAdminClient();
+  if (!admin) {
+    return {
+      ok: false as const,
+      error: "Security service is unavailable.",
+    };
+  }
+
+  const deviceBinding = await verifyAdminDeviceBinding(admin, auth.supabase, auth.user.id, true).catch(
+    () => ({ ok: false as const }),
+  );
+  if (!deviceBinding.ok) {
+    await auth.supabase.auth.signOut({ scope: "local" });
+    return {
+      ok: false as const,
+      error: "This admin session is not using the linked device. Please sign in again on the linked device.",
+    };
+  }
+
   return {
     ok: true as const,
     supabase: auth.supabase,
+    admin,
     user: auth.user,
     email: auth.user.email,
   };
@@ -205,7 +235,7 @@ export async function getAdminSettingsTelemetry(): Promise<{
 
   await recordAdminSessionHeartbeat();
 
-  const admin = getSafeAdminClient();
+  const admin = session.admin;
   if (!admin) {
     return {
       success: false,
@@ -228,6 +258,14 @@ export async function getAdminSettingsTelemetry(): Promise<{
   const currentIp = formatNetworkIp(extractClientIpFromHeaders(headerStore));
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
+
+  const deviceBinding = await getAdminDeviceBinding(admin, session.supabase, session.user.id, true);
+  if (!deviceBinding) {
+    return {
+      success: false,
+      error: "The linked device could not be verified. Please sign in again.",
+    };
+  }
 
   const adminMap = new Map<string, { name: string; email: string }>();
   (adminUsers || []).forEach((u: any) => {
@@ -549,6 +587,14 @@ export async function getAdminSettingsTelemetry(): Promise<{
       sessions,
       loginHistory,
       serverTime: nowIso,
+      deviceBinding: {
+        deviceLabel: deviceBinding.deviceLabel,
+        deviceType: deviceBinding.deviceType,
+        browser: deviceBinding.browser,
+        os: deviceBinding.os,
+        linkedAt: deviceBinding.linkedAt,
+        lastSeenAt: deviceBinding.lastSeenAt,
+      },
     },
   };
 }
@@ -673,4 +719,86 @@ export async function signOutCurrentAdminSession(): Promise<{
 
   revalidatePath("/admin", "layout");
   return { success: true };
+}
+
+
+export async function unlinkAdminDevice(password: string): Promise<{
+  success: boolean;
+  error?: string;
+  logoutAfterSeconds?: number;
+}> {
+  const session = await ensureAdminSession();
+  if (!session.ok) {
+    return { success: false, error: session.error };
+  }
+
+  const normalizedPassword = typeof password === "string" ? password : "";
+  if (!normalizedPassword) {
+    return { success: false, error: "Enter your current password to unlink this device." };
+  }
+
+  const binding = await getAdminDeviceBinding(session.admin, session.supabase, session.user.id);
+  if (!binding) {
+    return { success: false, error: "The current device is no longer linked. Refresh and sign in again." };
+  }
+
+  try {
+    const config = getServerSupabaseConfig();
+    const reauthClient = createSupabaseClient(config.url, config.anonKey, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+        detectSessionInUrl: false,
+      },
+    });
+
+    const { data: reauthData, error: reauthError } =
+      await reauthClient.auth.signInWithPassword({
+        email: session.email,
+        password: normalizedPassword,
+      });
+
+    if (reauthError || reauthData.user?.id !== session.user.id) {
+      await reauthClient.auth.signOut({ scope: "local" }).catch(() => null);
+      return { success: false, error: "The password is incorrect. This device is still linked." };
+    }
+
+    // The password check creates a short-lived temporary Auth session. Revoke
+    // that temporary session so only the original browser session is affected.
+    await reauthClient.auth.signOut({ scope: "local" }).catch(() => null);
+
+    const removed = await unlinkCurrentAdminDevice(
+      session.admin,
+      session.user.id,
+      binding.tokenHash,
+      binding.sessionId,
+    );
+    if (!removed) {
+      return { success: false, error: "The device link changed before it could be removed. Please refresh and try again." };
+    }
+
+    await session.admin.from("auth_logs").insert({
+      user_id: session.user.id,
+      email: session.email,
+      activity_type: "admin_device_unlinked",
+      metadata: {
+        role: "admin",
+        deviceLabel: binding.deviceLabel,
+        deviceType: binding.deviceType,
+        browser: binding.browser,
+        os: binding.os,
+      },
+    });
+
+    // Removing the database binding revokes admin access immediately, even
+    // while a previously issued access-token JWT is still within its lifetime.
+    await session.supabase.auth.signOut({ scope: "local" }).catch(() => null);
+    await clearAdminDeviceCookie(session.user.id).catch(() => {});
+    // Do not revalidate the admin layout here: keep the success modal visible
+    // for the promised five-second logout countdown.
+    return { success: true, logoutAfterSeconds: 5 };
+  } catch (error) {
+    console.error("[ADMIN_DEVICE_UNLINK] Failed to unlink device:", error);
+    return { success: false, error: "The device could not be unlinked. No changes were made." };
+  }
 }

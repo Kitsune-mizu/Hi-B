@@ -163,6 +163,54 @@ export type Database = {
           },
         ]
       }
+      admin_device_links: {
+        Row: {
+          browser: string
+          device_label: string
+          device_type: string
+          last_seen_at: string
+          linked_at: string
+          os: string
+          token_hash: string
+          session_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          browser?: string
+          device_label?: string
+          device_type?: string
+          last_seen_at?: string
+          linked_at?: string
+          os?: string
+          token_hash: string
+          session_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          browser?: string
+          device_label?: string
+          device_type?: string
+          last_seen_at?: string
+          linked_at?: string
+          os?: string
+          token_hash?: string
+          session_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_device_links_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       auth_logs: {
         Row: {
           activity_type: string

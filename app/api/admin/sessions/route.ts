@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { getTrustedUserRole } from "@/lib/supabase/user-role";
+import { verifyAdminDeviceBinding } from "@/lib/account/admin-device-binding";
 import {
   extractClientIpFromHeaders,
   extractSessionIdFromAccessToken,
@@ -80,6 +81,17 @@ async function authenticateAdmin() {
   const role = await getTrustedUserRole(supabase, user.id).catch(() => null);
   if (role !== "admin") {
     return { ok: false as const, status: 403, error: "Forbidden" };
+  }
+
+  const admin = getSafeAdminClient();
+  if (!admin) {
+    return { ok: false as const, status: 503, error: "Security service unavailable" };
+  }
+
+  const deviceBinding = await verifyAdminDeviceBinding(admin, supabase, user.id, true).catch(() => ({ ok: false as const }));
+  if (!deviceBinding.ok) {
+    await supabase.auth.signOut({ scope: "local" });
+    return { ok: false as const, status: 403, error: "Admin device is not linked" };
   }
 
   return {

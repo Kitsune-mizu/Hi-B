@@ -134,3 +134,68 @@ test("logout routing resolves the admin role from the database profile", async (
   assert.match(logoutRoute, /getTrustedUserRole\(supabase, user\.id\)/);
   assert.doesNotMatch(logoutRoute, /user_metadata\??\.role/);
 });
+
+test("admin first login creates a server-only single-device binding", async () => {
+  const migration = await source(
+    "../supabase/migrations/20261212113143_admin_device_binding.sql",
+  );
+  const enforcementMigration = await source(
+    "../supabase/migrations/20261212161000_enforce_admin_device_session_rls.sql",
+  );
+  const baseline = await source("../script/database/hibi_database_baseline.sql");
+  const binding = await source("../lib/account/admin-device-binding.ts");
+  const authActions = await source("../app/actions/auth-actions.ts");
+
+  assert.match(migration, /create table if not exists public\.admin_device_links/i);
+  assert.match(baseline, /create table if not exists public\.admin_device_links/i);
+  assert.match(baseline, /device_link\.session_id::text[\s\S]*auth\.jwt\(\)/i);
+  assert.match(migration, /enable row level security/i);
+  assert.match(migration, /grant select, insert, update, delete[\s\S]*to service_role/i);
+  assert.match(migration, /session_id uuid not null unique/i);
+  assert.doesNotMatch(migration, /create or replace function private\.is_admin_safe/i);
+  assert.match(enforcementMigration, /device_link\.session_id::text[\s\S]*auth\.jwt\(\)/i);
+  assert.match(binding, /randomBytes\(32\)\.toString\("hex"\)/);
+  assert.match(binding, /createHash\("sha256"\)/);
+  assert.match(binding, /extractSessionIdFromAccessToken/);
+  assert.match(binding, /data\.session_id !== sessionId/);
+  assert.match(binding, /httpOnly:\s*true/);
+  assert.match(binding, /secure:\s*process\.env\.NODE_ENV === "production"/);
+  assert.match(authActions, /bindAdminDeviceOnLogin\(/);
+  assert.match(authActions, /scope:\s*"local"/);
+  assert.match(authActions, /admin_device_login_blocked/);
+  assert.doesNotMatch(migration, /token\s+text\s+not null/i);
+});
+
+test("admin pages, API routes, and settings actions verify the linked device", async () => {
+  const layout = await source("../app/admin/layout.tsx");
+  const adminApi = await source("../lib/supabase/admin-auth.ts");
+  const sessionApi = await source("../app/api/admin/sessions/route.ts");
+  const monitoringApi = await source("../app/api/admin/monitoring/route.ts");
+  const settingsAction = await source("../app/actions/admin-settings.ts");
+
+  for (const content of [layout, adminApi, sessionApi, monitoringApi, settingsAction]) {
+    assert.match(content, /verifyAdminDeviceBinding/);
+  }
+  assert.match(adminApi, /device_not_linked/);
+  assert.match(layout, /device_linked/);
+});
+
+test("admin device unlink requires password re-authentication before removing the binding", async () => {
+  const action = await source("../app/actions/admin-settings.ts");
+  const binding = await source("../lib/account/admin-device-binding.ts");
+  const settingsUi = await source("../components/admin/admin-settings-content.tsx");
+
+  const unlinkAction = action.match(
+    /export async function unlinkAdminDevice[\s\S]*$/,
+  )?.[0];
+  assert.ok(unlinkAction);
+  assert.match(unlinkAction, /signInWithPassword/);
+  assert.match(unlinkAction, /reauthData\.user\?\.id !== session\.user\.id/);
+  assert.match(unlinkAction, /unlinkCurrentAdminDevice\(/);
+  assert.match(unlinkAction, /signOut\(\{ scope: "local" \}\)/);
+  assert.match(binding, /\.eq\("token_hash", tokenHash\)/);
+  assert.match(settingsUi, /UNLINK DEVICE/);
+  assert.match(settingsUi, /Current account password/);
+  assert.match(settingsUi, /Secure logout in progress/);
+});
+

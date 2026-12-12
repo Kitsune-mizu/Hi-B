@@ -97,6 +97,27 @@ COMMENT ON COLUMN public.users.postal_code IS 'Postal or ZIP code (5 digits for 
 COMMENT ON COLUMN public.users.street      IS 'Street address including building number, apartment, etc.';
 
 -- =====================================================
+-- ADMIN DEVICE BINDINGS
+-- =====================================================
+-- The database stores only a token hash and the active Supabase Auth session.
+create table if not exists public.admin_device_links (
+  user_id uuid primary key references public.users(id) on delete cascade,
+  token_hash text not null check (token_hash ~ '^[a-f0-9]{64}$'),
+  session_id uuid not null unique,
+  device_label text not null default 'Unknown device',
+  device_type text not null default 'desktop'
+    check (device_type in ('desktop', 'mobile', 'tablet')),
+  browser text not null default 'Browser',
+  os text not null default 'Unknown OS',
+  linked_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+comment on table public.admin_device_links is
+  'Server-only administrator device binding. Stores a token hash, never the raw browser token.';
+
+-- =====================================================
 -- PRODUCTS
 -- =====================================================
 
@@ -742,12 +763,17 @@ stable
 security definer
 set search_path = pg_catalog, pg_temp
 as $$
-  select exists (
-    select 1
-    from public.users as u
-    where u.id = auth.uid()
-      and u.role = 'admin'
-  );
+  select
+    auth.role() = 'service_role'
+    or exists (
+      select 1
+      from public.users as u
+      join public.admin_device_links as device_link
+        on device_link.user_id = u.id
+      where u.id = auth.uid()
+        and u.role = 'admin'
+        and device_link.session_id::text = coalesce(auth.jwt() ->> 'session_id', '')
+    );
 $$;
 
 -- Alias: kept for backward-compatibility with existing RLS policies.
@@ -2698,6 +2724,7 @@ grant usage on schema private to anon;
 
 revoke all on table
   public.users,
+  public.admin_device_links,
   public.products,
   public.orders,
   public.order_items,
@@ -2726,6 +2753,7 @@ from public, anon, authenticated, service_role;
 -- =====================================================
 
 alter table public.users                 enable row level security;
+alter table public.admin_device_links   enable row level security;
 alter table public.products              enable row level security;
 alter table public.orders                enable row level security;
 alter table public.order_items           enable row level security;
@@ -2754,6 +2782,7 @@ alter table public.integration_dead_letter_queue enable row level security;
 revoke select (id, name) on public.users from PUBLIC, anon;
 
 grant select on public.users to authenticated, service_role;
+grant select, insert, update, delete on public.admin_device_links to service_role;
 
 revoke all on public.review_authors
 from PUBLIC, anon, authenticated, service_role;

@@ -116,7 +116,13 @@ function AdminPanelLoginForm() {
       ? "Invalid email or password"
       : error === "unauthorized"
         ? "You are not authorized to access admin panel"
-        : null,
+        : error === "device_linked"
+          ? "This admin account is already linked to a different device. Use the linked device to unlink it before signing in here."
+          : error === "device_session_required"
+            ? "Your administrator session needs to be refreshed. Sign in again from the browser you want to link."
+            : error === "device_unlinked"
+              ? "Device unlinked successfully. Sign in here to link this browser as your new admin device."
+              : null,
   );
 
   // Pulihkan state peringatan & lockout dari localStorage (tahan hard refresh)
@@ -219,6 +225,12 @@ function AdminPanelLoginForm() {
       const result = await signInUser(email, password, "admin");
 
       if (!result.success) {
+        if (result.details?.errorType === "admin_device_mismatch") {
+          setErrorMessage(result.error || "This account is linked to another device. Unlink it from the currently linked device first.");
+          setIsLoading(false);
+          return;
+        }
+
         registerFailedAttempt(result.error || "Invalid email or password");
         if (result.redirectTo) {
           const safeTarget = getSafeRedirectPath(result.redirectTo, "/panel/login");
