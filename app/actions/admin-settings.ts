@@ -794,7 +794,8 @@ export async function unlinkAdminDevice(password: string): Promise<{
     // while a previously issued access-token JWT is still within its lifetime.
     await session.supabase.auth.signOut({ scope: "local" }).catch(() => null);
     await clearAdminDeviceCookie(session.user.id).catch(() => {});
-    revalidatePath("/admin", "layout");
+    // Do not revalidate the admin layout here: keep the success modal visible
+    // for the promised five-second logout countdown.
     return { success: true, logoutAfterSeconds: 5 };
   } catch (error) {
     console.error("[ADMIN_DEVICE_UNLINK] Failed to unlink device:", error);
