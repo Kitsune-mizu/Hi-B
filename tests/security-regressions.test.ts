@@ -137,7 +137,7 @@ test("logout routing resolves the admin role from the database profile", async (
 
 test("admin first login creates a server-only single-device binding", async () => {
   const migration = await source(
-    "../supabase/migrations/20261212160000_admin_device_binding.sql",
+    "../supabase/migrations/20261212113143_admin_device_binding.sql",
   );
   const enforcementMigration = await source(
     "../supabase/migrations/20261212161000_enforce_admin_device_session_rls.sql",
