@@ -3,7 +3,7 @@ import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { ParsedDeviceInfo } from "@/lib/account/session-device";
+import { extractSessionIdFromAccessToken, type ParsedDeviceInfo } from "@/lib/account/session-device";
 
 const COOKIE_PREFIX = "hibi_admin_device_";
 const COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
@@ -23,6 +23,13 @@ export interface AdminDeviceBindingStatus {
 interface AdminDeviceBindingRow extends AdminDeviceBindingStatus {
   userId: string;
   tokenHash: string;
+  sessionId: string;
+}
+
+async function getCurrentAuthSessionId(authClient: SupabaseClient): Promise<string | null> {
+  const { data, error } = await authClient.auth.getSession();
+  if (error || !data.session?.access_token) return null;
+  return extractSessionIdFromAccessToken(data.session.access_token);
 }
 
 function getCookieName(userId: string): string {
@@ -67,12 +74,16 @@ async function readCurrentToken(userId: string): Promise<string | null> {
 
 export async function bindAdminDeviceOnLogin(
   admin: SupabaseClient,
+  authClient: SupabaseClient,
   userId: string,
   device: AdminDeviceDescriptor,
 ): Promise<
   | { success: true; status: AdminDeviceBindingStatus }
   | { success: false; reason: "already_linked" | "unavailable" }
 > {
+  const sessionId = await getCurrentAuthSessionId(authClient);
+  if (!sessionId) return { success: false, reason: "unavailable" };
+
   const cookieStore = await cookies();
   let token = cookieStore.get(getCookieName(userId))?.value ?? "";
   if (!/^[a-f0-9]{64}$/.test(token)) {
@@ -90,6 +101,7 @@ export async function bindAdminDeviceOnLogin(
   const { error: insertError } = await admin.from("admin_device_links").insert({
     user_id: userId,
     token_hash: tokenHash,
+    session_id: sessionId,
     ...deviceValues,
   });
 
@@ -118,7 +130,7 @@ export async function bindAdminDeviceOnLogin(
 
   const { data: existing, error: readError } = await admin
     .from("admin_device_links")
-    .select("user_id, token_hash, device_label, device_type, browser, os, linked_at, last_seen_at")
+    .select("user_id, token_hash, session_id, device_label, device_type, browser, os, linked_at, last_seen_at")
     .eq("user_id", userId)
     .maybeSingle();
 
@@ -134,6 +146,7 @@ export async function bindAdminDeviceOnLogin(
     .from("admin_device_links")
     .update({
       ...deviceValues,
+      session_id: sessionId,
       last_seen_at: now,
       updated_at: now,
     })
@@ -161,26 +174,36 @@ export async function bindAdminDeviceOnLogin(
 
 export async function getAdminDeviceBinding(
   admin: SupabaseClient,
+  authClient: SupabaseClient,
   userId: string,
   touchLastSeen = false,
 ): Promise<AdminDeviceBindingRow | null> {
-  const token = await readCurrentToken(userId);
-  if (!token) return null;
+  const [token, sessionId] = await Promise.all([
+    readCurrentToken(userId),
+    getCurrentAuthSessionId(authClient),
+  ]);
+  if (!token || !sessionId) return null;
 
   const tokenHash = hashToken(token);
   const { data, error } = await admin
     .from("admin_device_links")
-    .select("user_id, token_hash, device_label, device_type, browser, os, linked_at, last_seen_at")
+    .select("user_id, token_hash, session_id, device_label, device_type, browser, os, linked_at, last_seen_at")
     .eq("user_id", userId)
     .maybeSingle();
 
-  if (error || !data || !safeHashEquals(data.token_hash, tokenHash)) {
+  if (
+    error ||
+    !data ||
+    !safeHashEquals(data.token_hash, tokenHash) ||
+    data.session_id !== sessionId
+  ) {
     return null;
   }
 
   const status: AdminDeviceBindingRow = {
     userId,
     tokenHash,
+    sessionId,
     deviceLabel: data.device_label,
     deviceType: data.device_type,
     browser: data.browser,
@@ -212,10 +235,11 @@ export async function getAdminDeviceBinding(
 
 export async function verifyAdminDeviceBinding(
   admin: SupabaseClient,
+  authClient: SupabaseClient,
   userId: string,
   touchLastSeen = false,
 ): Promise<{ ok: true; status: AdminDeviceBindingStatus } | { ok: false }> {
-  const binding = await getAdminDeviceBinding(admin, userId, touchLastSeen);
+  const binding = await getAdminDeviceBinding(admin, authClient, userId, touchLastSeen);
   if (!binding) return { ok: false };
 
   return {
@@ -235,12 +259,14 @@ export async function unlinkCurrentAdminDevice(
   admin: SupabaseClient,
   userId: string,
   tokenHash: string,
+  sessionId: string,
 ): Promise<boolean> {
   const { data, error } = await admin
     .from("admin_device_links")
     .delete()
     .eq("user_id", userId)
     .eq("token_hash", tokenHash)
+    .eq("session_id", sessionId)
     .select("user_id")
     .maybeSingle();
 
