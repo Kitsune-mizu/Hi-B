@@ -58,7 +58,9 @@ export default async function AdminLayout({
 
   return (
     <AdminModeProvider deviceLinkRequired={deviceLinkRequired}>
-      {!deviceLinkRequired && <AdminSessionRevocationGuard />}
+      <AdminSessionRevocationGuard
+        mode={deviceLinkRequired ? "linked-device" : "auth-session"}
+      />
       <div className="flex min-h-screen flex-col overflow-x-clip bg-white text-slate-950 selection:bg-red-600 selection:text-white">
         <AdminHeader user={userProfile} sessionManagementEnabled={!deviceLinkRequired} />
         <div className="flex flex-1 relative items-start">
