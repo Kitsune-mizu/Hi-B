@@ -607,3 +607,31 @@ test("admin session labels include browser names from the server User-Agent", as
   assert.match(sessionsApi, /hasBrowserUserAgent/);
   assert.match(sessionsApi, /browser: parsed\.browser,[\s\S]*?userAgent,/);
 });
+
+
+test("linked admin browsers automatically sign out when the device binding moves", async () => {
+  const adminLayout = await source("../app/admin/layout.tsx");
+  const sessionStatus = await source("../app/api/admin/session-status/route.ts");
+  const sessionGuard = await source(
+    "../components/admin/admin-session-revocation-guard.tsx",
+  );
+  const binding = await source("../lib/account/admin-device-binding.ts");
+  const loginAction = await source("../app/actions/admin-settings.ts");
+
+  assert.match(adminLayout, /mode=\{deviceLinkRequired \? "linked-device" : "auth-session"\}/);
+  assert.match(adminLayout, /<AdminSessionRevocationGuard/);
+  assert.match(sessionStatus, /verifyAdminDeviceBinding\(/);
+  assert.match(sessionStatus, /getAdminDeviceLinkRequired\(/);
+  assert.match(sessionStatus, /DEVICE_BINDING_REPLACED/);
+  assert.match(binding, /data\.session_id !== sessionId/);
+  assert.match(binding, /safeHashEquals\(data\.token_hash, tokenHash\)/);
+  assert.match(
+    loginAction,
+    /restoreAdminDeviceBindingAfterPasskey\([\s\S]*?credentialId/,
+  );
+  assert.match(sessionGuard, /SESSION_CHECK_INTERVAL_MS = 4_000/);
+  assert.match(sessionGuard, /mode === "linked-device"/);
+  assert.match(sessionGuard, /signOut\(\{ scope: "local" \}\)/);
+  assert.match(sessionGuard, /device_session_required/);
+  assert.match(sessionGuard, /document\.visibilityState === "visible"/);
+});
