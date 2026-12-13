@@ -9,6 +9,7 @@ import { AdminModeProvider } from "@/components/admin/admin-mode-context";
 import { Suspense } from "react";
 import { CyberGridBackdrop } from "@/components/ui/neo-tokyo-accents";
 import { AdminTransitionLoader } from "@/components/loaders/admin-transition-loader";
+import { AdminSessionRevocationGuard } from "@/components/admin/admin-session-revocation-guard";
 
 export default async function AdminLayout({
   children,
@@ -57,6 +58,7 @@ export default async function AdminLayout({
 
   return (
     <AdminModeProvider deviceLinkRequired={deviceLinkRequired}>
+      {!deviceLinkRequired && <AdminSessionRevocationGuard />}
       <div className="flex min-h-screen flex-col overflow-x-clip bg-white text-slate-950 selection:bg-red-600 selection:text-white">
         <AdminHeader user={userProfile} sessionManagementEnabled={!deviceLinkRequired} />
         <div className="flex flex-1 relative items-start">
