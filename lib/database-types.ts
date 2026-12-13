@@ -171,6 +171,8 @@ export type Database = {
           last_seen_at: string
           linked_at: string
           os: string
+          passkey_credential_id: string | null
+          passkey_record_id: string | null
           token_hash: string
           session_id: string
           updated_at: string
@@ -184,6 +186,8 @@ export type Database = {
           last_seen_at?: string
           linked_at?: string
           os?: string
+          passkey_credential_id?: string | null
+          passkey_record_id?: string | null
           token_hash: string
           session_id: string
           updated_at?: string
@@ -196,6 +200,8 @@ export type Database = {
           last_seen_at?: string
           linked_at?: string
           os?: string
+          passkey_credential_id?: string | null
+          passkey_record_id?: string | null
           token_hash?: string
           session_id?: string
           updated_at?: string
