@@ -347,7 +347,7 @@ export function AdminSettingsContent({
           <span className="rounded-[4px] bg-slate-100 border border-slate-200 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-slate-600">
             {String(telemetry.sessions.length).padStart(2, "0")} ACTIVE{" "}
             {telemetry.sessions.length === 1 ? "SESSION" : "SESSIONS"} ·{" "}
-            {uniqueAdminCount} {uniqueAdminCount > 1 ? "ADMINS" : "ADMIN"}
+            {scopeSelfOnly ? "YOUR ACCOUNT" : `${uniqueAdminCount} ${uniqueAdminCount > 1 ? "ADMINS" : "ADMIN"}`}
           </span>
         </div>
 
@@ -476,11 +476,13 @@ export function AdminSettingsContent({
               <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
                 VIEWING:{" "}
                 <span className="text-slate-900 font-black">
-                  {scopeFilter === "all"
-                    ? "ALL ACTIVE SESSIONS"
-                    : scopeFilter === "own"
-                      ? "MY ACCOUNT DEVICES"
-                      : "OTHER ADMINISTRATOR ACCOUNTS"}
+                  {scopeSelfOnly
+                    ? "MY ACTIVE DEVICE SESSIONS"
+                    : scopeFilter === "all"
+                      ? "ALL ACTIVE SESSIONS"
+                      : scopeFilter === "own"
+                        ? "MY ACCOUNT DEVICES"
+                        : "OTHER ADMINISTRATOR ACCOUNTS"}
                 </span>
               </span>
               <span className="rounded-[4px] bg-slate-100 border border-slate-200 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-600">
