@@ -754,8 +754,36 @@ export async function revokeSingleAdminSession(
     return { success: false, error: session.error };
   }
 
-  if (!session.deviceLinkRequired && targetUserId !== session.user.id) {
-    return { success: false, error: "Operators can only revoke sessions from their own account." };
+  if (targetUserId !== session.user.id) {
+    return {
+      success: false,
+      error: "Only sessions belonging to your own admin account can be revoked.",
+    };
+  }
+
+  if (
+    !targetSessionId ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetSessionId)
+  ) {
+    return {
+      success: false,
+      error: "This session cannot be revoked because its session ID is unavailable. Refresh the session list and try again.",
+    };
+  }
+
+  const [{ data: sessionData }, headerStore] = await Promise.all([
+    session.supabase.auth.getSession(),
+    headers(),
+  ]);
+  const currentSessionId = extractSessionIdFromAccessToken(
+    sessionData.session?.access_token,
+  );
+
+  if (!currentSessionId || targetSessionId === currentSessionId) {
+    return {
+      success: false,
+      error: "You cannot revoke the session currently in use.",
+    };
   }
 
   const admin = getSafeAdminClient();
@@ -763,17 +791,32 @@ export async function revokeSingleAdminSession(
     return { success: false, error: "Security service is unavailable." };
   }
 
-  await admin.from("auth_logs").insert({
-    user_id: targetUserId || session.user.id,
-    email: session.email,
-    activity_type: "session_signed_out",
-    metadata: {
-      role: "admin",
-      sessionId: targetSessionId,
-      deviceLabel: targetDeviceLabel,
-      revokedBy: session.user.id,
+  const parsed = parseSessionDevice(
+    enrichUserAgentWithClientHints(headerStore.get("user-agent") || "", headerStore),
+    headerStore,
+  );
+  const { data: revoked, error: revokeError } = await admin.rpc(
+    "revoke_admin_auth_session",
+    {
+      p_user_id: session.user.id,
+      p_session_id: targetSessionId,
+      p_current_session_id: currentSessionId,
+      p_revoked_by: session.user.id,
+      p_device_label: targetDeviceLabel || parsed.label,
     },
-  });
+  );
+
+  if (revokeError) {
+    console.error("[ADMIN_SESSION_REVOKE_ERROR]", revokeError);
+    return { success: false, error: "Failed to revoke this admin session." };
+  }
+
+  if (revoked !== true) {
+    return {
+      success: false,
+      error: "This session is no longer active. Refresh the session list.",
+    };
+  }
 
   revalidatePath("/admin/settings");
   revalidatePath("/admin", "layout");
