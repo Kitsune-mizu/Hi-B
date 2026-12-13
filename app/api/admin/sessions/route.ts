@@ -457,7 +457,7 @@ export async function POST(request: NextRequest) {
 
     if (targetUserId !== auth.user.id) {
       return NextResponse.json(
-        { success: false, error: "Only sessions belonging to your own admin account can be revoked." },
+        { success: false, error: "Operators can only revoke their own sessions." },
         { status: 403, headers: NO_STORE_HEADERS },
       );
     }
