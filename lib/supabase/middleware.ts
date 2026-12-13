@@ -79,6 +79,7 @@ export async function updateSession(
 
     const routePath = request.nextUrl.pathname;
     const hasSessionCookie = hasSupabaseSessionCookie(request);
+    const isAdminApiPath = routePath.startsWith("/api/admin/");
     const isNoCookieAdminPath = routePath.startsWith("/admin");
     const isNoCookiePanelPath = routePath.startsWith("/panel");
     const isNoCookieAuthPath = routePath.startsWith("/auth");
@@ -92,6 +93,13 @@ export async function updateSession(
       supabaseResponse.headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
       supabaseResponse.headers.set("Pragma", "no-cache");
       supabaseResponse.headers.set("Expires", "0");
+
+      if (isAdminApiPath) {
+        return NextResponse.json(
+          { success: false, error: "Unauthorized" },
+          { status: 401, headers: { "Cache-Control": "no-store" } },
+        );
+      }
 
       if (
         (isNoCookieAdminPath || isNoCookiePanelPath || isNoCookieCustomerPath) &&
@@ -110,13 +118,18 @@ export async function updateSession(
       return supabaseResponse;
     }
 
-    if (routePath.startsWith("/api/")) {
+    if (routePath.startsWith("/api/") && !isAdminApiPath) {
       supabaseResponse.headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
       return supabaseResponse;
     }
 
+    if (isAdminApiPath) {
+      supabaseResponse.headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
+    }
+
     const requiresUserRecord =
       routePath.startsWith("/admin") ||
+      isAdminApiPath ||
       routePath.startsWith("/panel") ||
       routePath.startsWith("/account") ||
       routePath.startsWith("/cart") ||
@@ -255,7 +268,7 @@ export async function updateSession(
     const isVerified = !!user?.email_confirmed_at;
     const { pathname } = request.nextUrl;
 
-    const isAdminPath = pathname.startsWith("/admin");
+    const isAdminPath = pathname.startsWith("/admin") || isAdminApiPath;
     const isAuthPath = pathname.startsWith("/auth");
     const isAuthCallbackPath = pathname === "/auth/callback";
     const isPasswordResetPath = pathname === "/auth/reset-password";
@@ -272,6 +285,14 @@ export async function updateSession(
     // instead of falsely logging the user out or causing redirect loops.
     if (isTransientAuthOutage && hasSessionCookie) {
       return supabaseResponse;
+    }
+
+    // API callers receive JSON instead of following a browser login redirect.
+    if (isAdminApiPath && (!user || !isVerified)) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401, headers: { "Cache-Control": "no-store" } },
+      );
     }
 
     // 1. Redirect unauthenticated or unverified users from protected routes
@@ -315,9 +336,41 @@ export async function updateSession(
             role: userRole,
           }).catch(() => {});
 
+          if (isAdminApiPath) {
+            return NextResponse.json(
+              { success: false, error: "Forbidden" },
+              { status: 403, headers: { "Cache-Control": "no-store" } },
+            );
+          }
+
           const url = request.nextUrl.clone();
           url.pathname = "/";
           url.searchParams.set("error", "unauthorized");
+          return NextResponse.redirect(url);
+        }
+
+        const { data: activeAdminSession, error: activeSessionError } =
+          await supabase.rpc("is_current_admin_auth_session_active");
+
+        if (activeSessionError) throw activeSessionError;
+
+        if (activeAdminSession !== true) {
+          clearStaleSupabaseCookies(request, supabaseResponse);
+
+          if (isAdminApiPath) {
+            return NextResponse.json(
+              {
+                success: false,
+                error: "This admin session has been revoked.",
+                code: "SESSION_REVOKED",
+              },
+              { status: 401, headers: { "Cache-Control": "no-store" } },
+            );
+          }
+
+          const url = request.nextUrl.clone();
+          url.pathname = "/panel/login";
+          url.searchParams.set("error", "session_revoked");
           return NextResponse.redirect(url);
         }
       } catch (dbError) {
