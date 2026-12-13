@@ -438,7 +438,6 @@ async function buildAdminSettingsTelemetry(
     const uid = typeof row.user_id === "string" ? row.user_id : session.user.id;
     const rowCreatedAt =
       typeof row.created_at === "string" ? row.created_at : nowIso;
-    const rowTime = Date.parse(rowCreatedAt);
 
     let rawUa = typeof row.user_agent === "string" ? row.user_agent.trim() : "";
     let rawIp = typeof row.ip_address === "string" ? row.ip_address.trim() : "";
