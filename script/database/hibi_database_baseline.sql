@@ -100,7 +100,7 @@ COMMENT ON COLUMN public.users.street      IS 'Street address including building
 -- =====================================================
 -- ADMIN DEVICE BINDINGS
 -- =====================================================
--- The database stores only a token hash and the active Supabase Auth session.
+-- Stores a hash of the fast-path cookie, the active Auth session, and a platform passkey reference; never a raw token, private key, or biometric data.
 create table if not exists public.admin_device_links (
   user_id uuid primary key references public.users(id) on delete cascade,
   token_hash text not null check (token_hash ~ '^[a-f0-9]{64}$'),
