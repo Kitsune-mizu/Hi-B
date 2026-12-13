@@ -217,6 +217,45 @@ export type Database = {
           },
         ]
       }
+      admin_session_revocations: {
+        Row: {
+          device_label: string
+          revoked_at: string
+          revoked_by: string
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          device_label?: string
+          revoked_at?: string
+          revoked_by: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          device_label?: string
+          revoked_at?: string
+          revoked_by?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_session_revocations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admin_session_revocations_revoked_by_fkey"
+            columns: ["revoked_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       auth_logs: {
         Row: {
           activity_type: string
