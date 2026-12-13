@@ -11,7 +11,7 @@ import { isMissingRelationError } from "@/lib/helpers/inventory-ledger";
 
 export async function GET() {
   try {
-    const auth = await requireAdminApiSession();
+    const auth = await requireAdminApiSession("payments");
     if (!auth.ok) {
       return auth.response;
     }
@@ -48,7 +48,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireAdminApiSession();
+    const auth = await requireAdminApiSession("payments");
     if (!auth.ok) {
       return auth.response;
     }
