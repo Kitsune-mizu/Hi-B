@@ -320,7 +320,7 @@ export function NotificationCenter({
 
             {loading ? (
               <div className="flex-1 min-h-0 flex flex-col items-center justify-center text-slate-400 gap-2">
-                <Loader2 className="h-5 w-5 animate-spin text-red-600" />
+                <Loader2 className="h-5 w-5 aspect-square shrink-0 origin-center animate-spin text-[#E10600]" />
                 <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
                   LOADING NOTIFICATIONS...
                 </p>

@@ -217,7 +217,7 @@ export function NotificationsList({ userRole = "customer" }: { userRole?: string
   if (isLoading) {
     return (
       <div className="w-full min-h-[320px] flex flex-col items-center justify-center text-slate-400 gap-2">
-        <Loader2 className="h-5 w-5 animate-spin text-red-600" />
+        <Loader2 className="h-5 w-5 aspect-square shrink-0 origin-center animate-spin text-[#E10600]" />
         <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
           LOADING NOTIFICATIONS...
         </p>
@@ -285,7 +285,7 @@ export function NotificationsList({ userRole = "customer" }: { userRole?: string
             >
               {isPending ? (
                 <div className="flex items-center gap-1.5">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2 className="h-3.5 w-3.5 aspect-square shrink-0 origin-center animate-spin" />
                   <span>CLEARING...</span>
                 </div>
               ) : (
