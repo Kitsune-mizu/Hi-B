@@ -119,7 +119,7 @@ function AdminPanelLoginForm() {
     error === "device_unlinked"
       ? "Device unlinked successfully. Sign in here to link this device again."
       : status === "signed_out"
-        ? "Session closed. Your linked device registration remains active on this browser."
+        ? "Session closed. Your linked device registration remains active on this device."
         : null,
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(
@@ -130,7 +130,7 @@ function AdminPanelLoginForm() {
         : error === "device_linked"
           ? "This admin account is already linked to a different device. Use the linked device to unlink it before signing in here."
           : error === "device_session_required"
-            ? "Your administrator session needs to be refreshed. Sign in again from the browser you want to link."
+            ? "Your administrator session needs to be refreshed. Sign in again and verify the linked device."
             : null,
   );
 
