@@ -53,9 +53,11 @@ Tabel berikut sudah dikeluarkan dari schema aktif oleh migration `20261128002422
 Rollout Production dipisah menjadi beberapa tahap:
 - `20261212113143_admin_device_binding.sql` membuat tabel binding perangkat dan grant server-only.
 - `20261212161000_enforce_admin_device_session_rls.sql` sudah diterapkan di Production dan harus dipertahankan tanpa perubahan; migration ini menegakkan kecocokan perangkat dan Auth session.
-- `20261212170000_admin_device_link_modes.sql` telah diterapkan di Production sebagai migration forward-only. Migration ini menambahkan `users.device_link_required` (default `true`) lalu memperbarui helper RLS untuk mendukung kedua mode. Akun admin yang sudah ada tetap `true` dan tetap membutuhkan session yang cocok dengan binding.
-- Deploy aplikasi setelah PR di-merge (migration Production sudah tersedia). Mode `true` menampilkan hanya Linked Device dan tidak menjalankan Session Management/heartbeat/polling. Mode `false` menampilkan hanya Session Management, tetapi tetap memiliki hak admin penuh; ini bukan role operator terbatas.
-- Setelah deployment, login ulang dari browser yang sebelumnya terhubung agar binding dapat mencatat Auth session baru. Jangan mengubah flag menjadi `false` sampai akses multi-device dengan hak admin penuh memang disetujui.
+- `20261212170000_admin_device_link_modes.sql` telah diterapkan di Production sebagai migration forward-only. Migration ini menambahkan `users.device_link_required` (default `true`); akun admin yang sudah ada tetap `true` dan tetap membutuhkan session yang cocok dengan binding.
+- `20261213011500_admin_operator_module_access.sql` adalah migration lanjutan di branch operator-access dan **belum diterapkan ke Production**. Migration ini membuat `private.is_admin_safe()` hanya mengizinkan linked admin penuh dan memperkenalkan `private.is_admin_or_operator_safe()` untuk operasi Products, Orders, Inventory, dan notifikasi order.
+- Mode `true`: menu full admin, Linked Device, Admin Account, Security & Clearance, Login Audit History, dan tombol Sign Out terpisah dari Unlink. Sign Out mempertahankan binding/cookie; Unlink tetap meminta password dan melepas binding.
+- Mode `false`: hanya Dashboard, Products, Orders, Notifications, dan Settings. Settings hanya menampilkan Session Management untuk perangkat/sesi akun itu sendiri; tidak menampilkan Admin Account, Security & Clearance, atau Login Audit History. Customers, Analytics, Monitoring, pembayaran/reconciliation, audit global, dan penghapusan order arsip tetap khusus linked admin.
+- Operator tetap dapat mengelola katalog/stok dan memproses order. RLS serta API server membatasi akses, bukan sekadar menyembunyikan menu. Setelah PR divalidasi dan migration baru diterapkan, akun mode false akan memakai akses operator terbatas tersebut.
 
 
 ## 3. File opsional - jangan dijalankan sebagai bootstrap wajib
