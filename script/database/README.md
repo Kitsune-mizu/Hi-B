@@ -62,6 +62,7 @@ Rollout Production dipisah menjadi beberapa tahap:
 
 
 - `20261213080610_admin_device_platform_passkeys.sql` telah diterapkan ke Production. Migration ini menambah pasangan referensi passkey platform pada tabel binding; kolom nullable mempertahankan semua binding lama tanpa memutus sesi yang sedang terhubung.
+- `20261213081800_secure_admin_device_passkey_credential.sql` dan `20261213081900_normalize_device_passkey_credential_id.sql` menambah RPC server-only yang memeriksa credential ID terhadap `auth.webauthn_credentials` dan menolak credential yang dapat disinkronkan atau telah tersinkron. Hanya `service_role` yang dapat memanggilnya.
 
 ## 3. File opsional - jangan dijalankan sebagai bootstrap wajib
 
