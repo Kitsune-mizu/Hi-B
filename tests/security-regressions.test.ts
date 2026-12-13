@@ -575,7 +575,7 @@ test("operator session slots use canonical Auth session creation timestamps acro
 
 test("admin session labels include browser names from the server User-Agent", async () => {
   const migration = await source(
-    "../supabase/migrations/20261213123800_enrich_admin_session_browser_user_agents.sql",
+    "../supabase/migrations/20261213123724_enrich_admin_session_browser_user_agents.sql",
   );
   const baseline = await source("../script/database/hibi_database_baseline.sql");
   const settingsAction = await source("../app/actions/admin-settings.ts");
