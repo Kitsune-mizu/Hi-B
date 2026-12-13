@@ -1,19 +1,25 @@
 "use server";
 
 import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/server";
 import { requireAdminApiSession } from "@/lib/supabase/admin-auth";
 
 export async function GET() {
   try {
-    const auth = await requireAdminApiSession();
+    const auth = await requireAdminApiSession("dashboard");
 
     if (!auth.ok) {
       return auth.response;
     }
 
-    const { supabase } = auth;
+    const admin = createAdminClient();
+    if (!admin) {
+      return NextResponse.json({ error: "Admin data service unavailable" }, { status: 503 });
+    }
 
-    const { data: orders, error } = await supabase
+    // Expose only the minimal dashboard projection; operators do not receive
+    // general read access to customer profiles just to render recent orders.
+    const { data: orders, error } = await admin
       .from("orders")
       .select(
         `

@@ -1,9 +1,11 @@
+import { requireLinkedAdminPageAccess } from "@/lib/account/admin-account-mode";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { MonitoringDashboard } from "@/components/admin/monitoring-dashboard";
 
 export const dynamic = "force-dynamic";
 
-export default function AdminMonitoringPage() {
+export default async function AdminMonitoringPage() {
+  await requireLinkedAdminPageAccess();
   return (
     <div className="p-6 lg:p-10 space-y-8">
       <AdminPageHeader

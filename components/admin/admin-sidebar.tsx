@@ -34,8 +34,19 @@ const navItems = [
   { code: "08", icon: Settings, label: "Settings", jp: "\u8a2d\u5b9a", href: "/admin/settings" },
 ];
 
-export function AdminSidebar() {
+export function AdminSidebar({ deviceLinkRequired }: { deviceLinkRequired: boolean }) {
   const pathname = usePathname();
+  const visibleNavItems = deviceLinkRequired
+    ? navItems
+    : navItems.filter((item) =>
+        [
+          "/admin/dashboard",
+          "/admin/products",
+          "/admin/orders",
+          "/admin/notifications",
+          "/admin/settings",
+        ].includes(item.href),
+      );
   const [cancelledCount, setCancelledCount] = useState<number | null>(null);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState<number | null>(null);
   const [digitalClock, setDigitalClock] = useState<string>("--:--:--");
@@ -169,7 +180,7 @@ export function AdminSidebar() {
 
       {/* Navigation Items (Non-Capsule, No Red Line on Hover) */}
       <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 space-y-1.5">
-        {navItems.map((item) => {
+        {visibleNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
 
@@ -245,7 +256,9 @@ export function AdminSidebar() {
       <div className="p-4 border-t border-slate-200/80 mt-auto bg-slate-50/40 flex items-center justify-between relative">
         <span className="absolute -top-[7px] left-2 font-mono text-[10px] text-slate-400">+</span>
         <div>
-          <p className="font-mono text-[9px] tracking-[0.22em] text-slate-400 uppercase">SECTOR.01 {"//"} ADMIN</p>
+          <p className="font-mono text-[9px] tracking-[0.22em] text-slate-400 uppercase">
+            SECTOR.01 {"//"} {deviceLinkRequired ? "ADMIN" : "OPERATOR"}
+          </p>
           <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-600 mt-0.5">HIKARU BOUKEN</p>
         </div>
         <HankoStamp

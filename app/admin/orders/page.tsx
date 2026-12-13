@@ -1,11 +1,17 @@
-"use client";
-
 import { Suspense } from "react";
+import { createClient } from "@/lib/supabase/server";
+import { getAdminDeviceLinkRequired } from "@/lib/account/admin-account-mode";
 import { RealtimeOrdersTable } from "@/components/admin/realtime-orders-table";
 import { AdminCornerTicks, AdminPageHeader } from "@/components/admin/admin-page-header";
 import { Loader2 } from "lucide-react";
 
-export default function AdminOrdersPage() {
+export default async function AdminOrdersPage() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const canDeleteArchivedOrders = user
+    ? await getAdminDeviceLinkRequired(supabase, user.id).catch(() => false)
+    : false;
+
   return (
     <div className="space-y-6 p-6 lg:p-8 select-none relative">
       <AdminCornerTicks />
@@ -37,7 +43,7 @@ export default function AdminOrdersPage() {
           </div>
         }
       >
-        <RealtimeOrdersTable />
+        <RealtimeOrdersTable canDeleteArchivedOrders={canDeleteArchivedOrders} />
       </Suspense>
     </div>
   );

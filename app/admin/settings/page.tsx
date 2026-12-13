@@ -27,7 +27,11 @@ export default async function AdminSettingsPage() {
         sectorNumber="08"
         title="SETTINGS"
         japaneseTitle={"\u30b7\u30b9\u30c6\u30e0\u8a2d\u5b9a\u30bb\u30f3\u30bf\u30fc"}
-        subtitle="ADMINISTRATOR CREDENTIALS & ACTIVE SESSION TELEMETRY // ACCESS CONTROL"
+        subtitle={
+          settingsResult.data.mode === "linked"
+            ? "LINKED DEVICE SECURITY // ADMIN ACCOUNT & LOGIN AUDIT"
+            : "OPERATOR SESSION MANAGEMENT // DEVICE ACCESS"
+        }
         statusLabel="SECURITY // ARMED"
         logLabel={"CONFIG.LOG // \u7ba1\u7406\u8a2d\u5b9a"}
         stampTopChar={"\u8a2d\u5b9a"}
@@ -41,6 +45,8 @@ export default async function AdminSettingsPage() {
       <AdminSettingsContent
         initialData={settingsResult.data.telemetry}
         showSessionManagement={settingsResult.data.mode === "sessions"}
+        showAdministratorDetails={settingsResult.data.mode === "linked"}
+        scopeSelfOnly={settingsResult.data.mode === "sessions"}
       />
     </div>
   );

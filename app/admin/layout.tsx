@@ -27,7 +27,14 @@ export default async function AdminLayout({
 
   if (userRole !== "admin") redirect("/");
 
-  const deviceLinkRequired = await getAdminDeviceLinkRequired(supabase, user.id).catch(() => true);
+  let deviceLinkRequired: boolean;
+  try {
+    deviceLinkRequired = await getAdminDeviceLinkRequired(supabase, user.id);
+  } catch (error) {
+    console.error("[AdminLayout] Account mode lookup failed:", error);
+    await supabase.auth.signOut({ scope: "local" });
+    redirect("/panel/login?error=account_mode_unavailable");
+  }
 
   if (deviceLinkRequired) {
     const admin = createAdminClient();
@@ -51,7 +58,7 @@ export default async function AdminLayout({
     <div className="flex min-h-screen flex-col overflow-x-clip bg-white text-slate-950 selection:bg-red-600 selection:text-white">
       <AdminHeader user={userProfile} sessionManagementEnabled={!deviceLinkRequired} />
       <div className="flex flex-1 relative items-start">
-        <AdminSidebar />
+        <AdminSidebar deviceLinkRequired={deviceLinkRequired} />
         <main className="flex-1 min-w-0 relative bg-white min-h-[calc(100vh-4rem)]">
           <CyberGridBackdrop dense className="opacity-80" />
           <Suspense fallback={null}>

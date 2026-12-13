@@ -53,7 +53,7 @@ const BUCKET_NAME = "product-images";
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireAdminApiSession();
+    const auth = await requireAdminApiSession("products");
     if (!auth.ok) {
       return auth.response;
     }

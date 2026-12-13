@@ -122,10 +122,15 @@ async function ensureAdminSession(mode: "any" | "linked" | "sessions" = "any") {
     return { ok: false as const, error: "Access denied. Administrator privileges are required." };
   }
 
-  const deviceLinkRequired = await getAdminDeviceLinkRequired(
-    auth.supabase,
-    auth.user.id,
-  ).catch(() => true);
+  let deviceLinkRequired: boolean;
+  try {
+    deviceLinkRequired = await getAdminDeviceLinkRequired(
+      auth.supabase,
+      auth.user.id,
+    );
+  } catch {
+    return { ok: false as const, error: "Unable to verify administrator account mode. Please sign in again." };
+  }
 
   if (mode === "linked" && !deviceLinkRequired) {
     return { ok: false as const, error: "Device unlink is only available for linked administrator accounts." };
@@ -263,7 +268,10 @@ export async function getAdminSettingsTelemetry(): Promise<{
 }> {
   const session = await ensureAdminSession("sessions");
   if (!session.ok) return { success: false, error: session.error };
-  return buildAdminSettingsTelemetry(session);
+  return buildAdminSettingsTelemetry(session, {
+    includeSessionManagement: true,
+    includeAdministratorDetails: false,
+  });
 }
 
 type AdminSettingsSession = Extract<
@@ -273,9 +281,13 @@ type AdminSettingsSession = Extract<
 
 async function buildAdminSettingsTelemetry(
   session: AdminSettingsSession,
-  options: { includeSessionManagement?: boolean } = {},
+  options: {
+    includeSessionManagement?: boolean;
+    includeAdministratorDetails?: boolean;
+  } = {},
 ): Promise<{ success: boolean; data?: AdminSettingsTelemetry; error?: string }> {
   const includeSessionManagement = options.includeSessionManagement ?? true;
+  const includeAdministratorDetails = options.includeAdministratorDetails ?? false;
   const admin = session.admin;
   if (!admin) {
     return {
@@ -284,11 +296,15 @@ async function buildAdminSettingsTelemetry(
     };
   }
 
+  const adminUsersQuery = includeAdministratorDetails
+    ? admin.from("users").select("id, name, email, role").eq("role", "admin")
+    : admin.from("users").select("id, name, email, role").eq("id", session.user.id).limit(1);
+
   const [{ data: sessionData }, headerStore, { data: adminUsers }] =
     await Promise.all([
       session.supabase.auth.getSession(),
       headers(),
-      admin.from("users").select("id, name, email, role").eq("role", "admin"),
+      adminUsersQuery,
     ]);
 
   const currentSessionId = extractSessionIdFromAccessToken(
@@ -318,7 +334,9 @@ async function buildAdminSettingsTelemetry(
     email: session.email,
   };
 
-  const adminIds = Array.from(new Set([session.user.id, ...adminMap.keys()]));
+  const adminIds = includeAdministratorDetails
+    ? Array.from(new Set([session.user.id, ...adminMap.keys()]))
+    : [session.user.id];
 
   const sessionLogsQuery = includeSessionManagement
     ? admin
@@ -333,12 +351,14 @@ async function buildAdminSettingsTelemetry(
         .order("created_at", { ascending: false })
         .limit(120)
     : null;
-  const loginHistoryQuery = admin
-    .from("login_history")
-    .select("*")
-    .in("user_id", adminIds)
-    .order("created_at", { ascending: false })
-    .limit(20);
+  const loginHistoryQuery = includeAdministratorDetails
+    ? admin
+        .from("login_history")
+        .select("*")
+        .in("user_id", adminIds)
+        .order("created_at", { ascending: false })
+        .limit(20)
+    : null;
 
   const [sessionLogsRes, loginHistoryRes] = await Promise.all([
     sessionLogsQuery,
@@ -346,7 +366,7 @@ async function buildAdminSettingsTelemetry(
   ]);
 
   const sessionLogs = sessionLogsRes?.data || [];
-  const loginRows = (loginHistoryRes.data || []) as Record<string, unknown>[];
+  const loginRows = (loginHistoryRes?.data || []) as Record<string, unknown>[];
 
   const userRevokeCutoff = new Map<string, number>();
   const signedOutSessionIds = new Set<string>();
@@ -650,6 +670,7 @@ export async function getAdminSettingsPageData(): Promise<{
   // omitted for this mode.
   const telemetry = await buildAdminSettingsTelemetry(session, {
     includeSessionManagement: !session.deviceLinkRequired,
+    includeAdministratorDetails: session.deviceLinkRequired,
   });
   if (!telemetry.success || !telemetry.data) {
     return { success: false, error: telemetry.error || "Admin settings data is unavailable." };
@@ -731,6 +752,10 @@ export async function revokeSingleAdminSession(
     return { success: false, error: session.error };
   }
 
+  if (!session.deviceLinkRequired && targetUserId !== session.user.id) {
+    return { success: false, error: "Operators can only revoke sessions from their own account." };
+  }
+
   const admin = getSafeAdminClient();
   if (!admin) {
     return { success: false, error: "Security service is unavailable." };
@@ -794,6 +819,45 @@ export async function signOutCurrentAdminSession(): Promise<{
   return { success: true };
 }
 
+
+export async function signOutLinkedAdminSession(): Promise<{
+  success: boolean;
+  error?: string;
+}> {
+  const session = await ensureAdminSession("linked");
+  if (!session.ok) return { success: false, error: session.error };
+
+  const [{ data: sessionData }, headerStore] = await Promise.all([
+    session.supabase.auth.getSession(),
+    headers(),
+  ]);
+  const sessionId = extractSessionIdFromAccessToken(
+    sessionData.session?.access_token,
+  );
+  const parsed = parseSessionDevice(headerStore.get("user-agent") || "");
+
+  await session.admin.from("auth_logs").insert({
+    user_id: session.user.id,
+    email: session.email,
+    activity_type: "session_signed_out",
+    metadata: {
+      role: "admin",
+      sessionId,
+      deviceLabel: parsed.label,
+      reason: "linked_admin_manual_signout",
+    },
+  });
+
+  const { error } = await session.supabase.auth.signOut({ scope: "local" });
+  if (error) {
+    return { success: false, error: "Failed to sign out of this linked device." };
+  }
+
+  // Intentionally preserve admin_device_links and the HttpOnly device cookie.
+  // The same browser can sign in again without claiming a new device.
+  revalidatePath("/admin", "layout");
+  return { success: true };
+}
 
 export async function unlinkAdminDevice(password: string): Promise<{
   success: boolean;

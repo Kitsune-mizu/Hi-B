@@ -5,6 +5,24 @@ import { verifyAdminDeviceBinding } from "@/lib/account/admin-device-binding";
 import { getAdminDeviceLinkRequired } from "@/lib/account/admin-account-mode";
 import { NextResponse } from "next/server";
 
+export type AdminApiModule =
+  | "dashboard"
+  | "products"
+  | "orders"
+  | "order-delete"
+  | "settings"
+  | "customers"
+  | "analytics"
+  | "monitoring"
+  | "payments";
+
+const OPERATOR_ALLOWED_MODULES = new Set<AdminApiModule>([
+  "dashboard",
+  "products",
+  "orders",
+  "settings",
+]);
+
 async function getAuthenticatedAdminSession() {
   const auth = await getAuthenticatedUserSession();
 
@@ -23,7 +41,16 @@ async function getAuthenticatedAdminSession() {
     };
   }
 
-  const deviceLinkRequired = await getAdminDeviceLinkRequired(supabase, user.id).catch(() => true);
+  let deviceLinkRequired: boolean;
+  try {
+    deviceLinkRequired = await getAdminDeviceLinkRequired(supabase, user.id);
+  } catch {
+    return {
+      ok: false as const,
+      reason: "service_unavailable" as const,
+    };
+  }
+
   if (deviceLinkRequired) {
     const admin = createAdminClient();
     if (!admin) {
@@ -47,10 +74,11 @@ async function getAuthenticatedAdminSession() {
     ok: true as const,
     supabase,
     user,
+    deviceLinkRequired,
   };
 }
 
-export async function requireAdminApiSession() {
+export async function requireAdminApiSession(module: AdminApiModule) {
   const auth = await getAuthenticatedAdminSession();
 
   if (!auth.ok) {
@@ -69,6 +97,19 @@ export async function requireAdminApiSession() {
         },
         {
           status: isUnavailable ? 503 : isUnauthenticated ? 401 : 403,
+          headers: { "Cache-Control": "no-store" },
+        },
+      ),
+    };
+  }
+
+  if (!auth.deviceLinkRequired && !OPERATOR_ALLOWED_MODULES.has(module)) {
+    return {
+      ok: false as const,
+      response: NextResponse.json(
+        { error: "This module requires a linked administrator account." },
+        {
+          status: 403,
           headers: { "Cache-Control": "no-store" },
         },
       ),

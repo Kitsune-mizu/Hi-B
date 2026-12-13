@@ -58,7 +58,21 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const deviceLinkRequired = await getAdminDeviceLinkRequired(supabase, user.id).catch(() => true);
+  let deviceLinkRequired: boolean;
+  try {
+    deviceLinkRequired = await getAdminDeviceLinkRequired(supabase, user.id);
+  } catch {
+    return NextResponse.json(
+      { success: false, error: "Account mode verification unavailable" },
+      { status: 503, headers: NO_STORE_HEADERS },
+    );
+  }
+  if (!deviceLinkRequired) {
+    return NextResponse.json(
+      { success: false, error: "Monitoring is available only to linked administrators." },
+      { status: 403, headers: NO_STORE_HEADERS },
+    );
+  }
   if (deviceLinkRequired) {
     const deviceAdmin = createAdminClient();
     if (!deviceAdmin) {

@@ -9,7 +9,7 @@ import {
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminApiSession();
+    const auth = await requireAdminApiSession("products");
     if (!auth.ok) {
       return auth.response;
     }
@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
         actor_id,
         created_at,
         products(id, name, slug),
-        users:actor_id(id, name, email)
+        users:actor_id(id, name)
       `,
       )
       .order("created_at", { ascending: false })

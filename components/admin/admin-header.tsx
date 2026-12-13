@@ -227,7 +227,7 @@ export function AdminHeader({
               </span>
               <ShieldCheck className="h-3.5 w-3.5 text-[#E10600]" />
               <span className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-900 flex items-center">
-                ADMIN AREA
+                {sessionManagementEnabled ? "OPERATOR AREA" : "ADMIN AREA"}
                 <span className="text-[#E10600] mx-1.5 font-bold normal-case">
                   /
                 </span>

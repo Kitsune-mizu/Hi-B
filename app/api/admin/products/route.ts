@@ -7,7 +7,7 @@ import { recordInventoryMovementSafely } from "@/lib/helpers/inventory-ledger";
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireAdminApiSession();
+    const auth = await requireAdminApiSession("products");
 
     if (!auth.ok) {
       return auth.response;
