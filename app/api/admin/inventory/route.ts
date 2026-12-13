@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
         actor_id,
         created_at,
         products(id, name, slug),
-        users:actor_id(id, name, email)
+        users:actor_id(id, name)
       `,
       )
       .order("created_at", { ascending: false })
