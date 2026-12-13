@@ -310,7 +310,11 @@ export async function POST(request: NextRequest) {
   const currentSessionId = extractSessionIdFromAccessToken(
     sessionData.session?.access_token,
   );
-  const parsed = parseSessionDevice(enrichUserAgentWithClientHints(headerStore.get("user-agent") || "", headerStore), headerStore);
+  const userAgent = enrichUserAgentWithClientHints(
+    headerStore.get("user-agent") || "",
+    headerStore,
+  );
+  const parsed = parseSessionDevice(userAgent, headerStore);
   const ipAddress = extractClientIpFromHeaders(headerStore);
 
   if (action === "heartbeat") {
@@ -331,7 +335,13 @@ export async function POST(request: NextRequest) {
       const sameDevice = currentSessionId
         ? rowSid === currentSessionId
         : rowLabel === parsed.label;
-      return sameDevice && Date.parse(row.created_at) > cutoff;
+      const hasBrowserUserAgent =
+        typeof meta.userAgent === "string" && meta.userAgent.trim().length > 0;
+      return (
+        sameDevice &&
+        hasBrowserUserAgent &&
+        Date.parse(row.created_at) > cutoff
+      );
     });
 
     if (!isFresh) {
@@ -359,6 +369,7 @@ export async function POST(request: NextRequest) {
           deviceType: parsed.deviceType,
           browser: parsed.browser,
           os: parsed.os,
+          userAgent,
           ipAddress,
           signedInAt: auth.user.last_sign_in_at || new Date().toISOString(),
         },
