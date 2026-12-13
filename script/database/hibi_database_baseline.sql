@@ -755,9 +755,35 @@ CREATE INDEX IF NOT EXISTS idx_inventory_movements_actor_id
 -- NOTE: search_path uses pg_catalog, pg_temp (not 'public') throughout.
 -- Public schema tables are accessed with explicit public. prefix.
 
--- Primary admin check used by RLS policies and other helpers.
--- Migration canonical form: direct query, stable, no dependency on other private fn.
+-- Primary admin check used by full-privilege RLS policies.
+-- Only linked administrators with a matching Auth session receive full admin access.
 create or replace function private.is_admin_safe()
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, pg_temp
+as $$
+  select
+    coalesce(auth.jwt() ->> 'role', '') = 'service_role'
+    or exists (
+      select 1
+      from public.users as u
+      where u.id = auth.uid()
+        and u.role = 'admin'
+        and u.device_link_required is true
+        and exists (
+          select 1
+          from public.admin_device_links as device_link
+          where device_link.user_id = u.id
+            and device_link.session_id::text = coalesce(auth.jwt() ->> 'session_id', '')
+        )
+    );
+$$;
+
+-- Scoped helper for Products, Orders, Inventory, and order notifications.
+-- The API layer separately allowlists the operator's enabled modules.
+create or replace function private.is_admin_or_operator_safe()
 returns boolean
 language sql
 stable
@@ -1828,6 +1854,8 @@ revoke all on function private.validate_stock(integer) from public, anon, authen
 -- is_admin_safe: used by RLS policies; authenticated and service_role need EXECUTE.
 revoke all on function private.is_admin_safe() from public, anon;
 grant execute on function private.is_admin_safe() to authenticated, service_role;
+revoke all on function private.is_admin_or_operator_safe() from public, anon;
+grant execute on function private.is_admin_or_operator_safe() to authenticated, service_role;
 
 -- provision_user: service_role only (called from server-side app code).
 revoke all on function public.provision_user(uuid, text, text) from public, anon, authenticated;
@@ -2503,7 +2531,8 @@ declare
   v_delta integer;
   v_movement_id uuid;
 begin
-  if auth.role() <> 'service_role' and not private.is_admin_safe() then
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role'
+     and not private.is_admin_or_operator_safe() then
     raise exception using errcode = '42501', message = 'Admin authorization required';
   end if;
   if p_product_id is null then
@@ -2857,21 +2886,21 @@ on public.products for select to anon using (is_active = true);
 drop policy if exists "products_read_active_or_admin" on public.products;
 create policy "products_read_active_or_admin"
 on public.products for select to authenticated
-using (is_active = true or (select private.is_admin_safe()));
+using (is_active = true or (select private.is_admin_or_operator_safe()));
 
 drop policy if exists "products_admin_manage" on public.products;
 drop policy if exists "admin_all_products" on public.products;
 drop policy if exists "products_admin_insert" on public.products;
 create policy "products_admin_insert"
-on public.products for insert to authenticated with check ((select private.is_admin_safe()));
+on public.products for insert to authenticated with check ((select private.is_admin_or_operator_safe()));
 
 drop policy if exists "products_admin_update" on public.products;
 create policy "products_admin_update"
-on public.products for update to authenticated using ((select private.is_admin_safe())) with check ((select private.is_admin_safe()));
+on public.products for update to authenticated using ((select private.is_admin_or_operator_safe())) with check ((select private.is_admin_or_operator_safe()));
 
 drop policy if exists "products_admin_delete" on public.products;
 create policy "products_admin_delete"
-on public.products for delete to authenticated using ((select private.is_admin_safe()));
+on public.products for delete to authenticated using ((select private.is_admin_or_operator_safe()));
 
 drop policy if exists "service_role_products" on public.products;
 create policy "service_role_products"
@@ -2954,14 +2983,14 @@ drop policy if exists "orders_read_own"            on public.orders;
 create policy "orders_read_owner_or_admin"
 on public.orders for select
 to authenticated
-using (user_id = (select auth.uid()) or (select private.is_admin_safe()));
+using (user_id = (select auth.uid()) or (select private.is_admin_or_operator_safe()));
 
 drop policy if exists "orders_admin_update" on public.orders;
 create policy "orders_admin_update"
 on public.orders for update
 to authenticated
-using      ((select private.is_admin_safe()))
-with check ((select private.is_admin_safe()));
+using      ((select private.is_admin_or_operator_safe()))
+with check ((select private.is_admin_or_operator_safe()));
 
 drop policy if exists "orders_admin_delete_terminal" on public.orders;
 create policy "orders_admin_delete_terminal"
@@ -2988,7 +3017,7 @@ create policy "order_items_read_owner_or_admin"
 on public.order_items for select
 to authenticated
 using (
-  (select private.is_admin_safe())
+  (select private.is_admin_or_operator_safe())
   or exists (
     select 1
     from public.orders as o
@@ -3136,7 +3165,7 @@ drop policy if exists "notifications_owner_or_admin_insert" on public.notificati
 create policy "notifications_owner_or_admin_insert"
 on public.notifications for insert
 to authenticated
-with check (user_id = (select auth.uid()) or (select private.is_admin_safe()));
+with check (user_id = (select auth.uid()) or (select private.is_admin_or_operator_safe()));
 
 drop policy if exists "notifications_owner_or_admin_update" on public.notifications;
 create policy "notifications_owner_or_admin_update"
@@ -3308,7 +3337,7 @@ grant select, insert, update, delete on public.inventory_movements to service_ro
 drop policy if exists "inventory_movements_admin_read" on public.inventory_movements;
 create policy "inventory_movements_admin_read"
 on public.inventory_movements for select to authenticated
-using ((select private.is_admin_safe()));
+using ((select private.is_admin_or_operator_safe()));
 
 drop policy if exists "service_role_inventory_movements" on public.inventory_movements;
 create policy "service_role_inventory_movements"
@@ -3319,8 +3348,8 @@ grant select, insert, update, delete on public.inventory_alert_settings to authe
 drop policy if exists "inventory_alert_settings_admin_all" on public.inventory_alert_settings;
 create policy "inventory_alert_settings_admin_all"
 on public.inventory_alert_settings for all to authenticated
-using ((select private.is_admin_safe()))
-with check ((select private.is_admin_safe()));
+using ((select private.is_admin_or_operator_safe()))
+with check ((select private.is_admin_or_operator_safe()));
 
 drop policy if exists "service_role_inventory_alert_settings" on public.inventory_alert_settings;
 create policy "service_role_inventory_alert_settings"
@@ -3331,8 +3360,8 @@ grant select, insert, update, delete on public.inventory_alert_states to authent
 drop policy if exists "inventory_alert_states_admin_all" on public.inventory_alert_states;
 create policy "inventory_alert_states_admin_all"
 on public.inventory_alert_states for all to authenticated
-using ((select private.is_admin_safe()))
-with check ((select private.is_admin_safe()));
+using ((select private.is_admin_or_operator_safe()))
+with check ((select private.is_admin_or_operator_safe()));
 
 drop policy if exists "service_role_inventory_alert_states" on public.inventory_alert_states;
 create policy "service_role_inventory_alert_states"
