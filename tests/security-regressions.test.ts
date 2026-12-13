@@ -338,7 +338,7 @@ test("operator RLS is module-scoped and preserves linked-only user and audit acc
 });
 
 
-test("operators share operational admin notifications while customer notification writes stay server-managed", async () => {
+test("operators share operational admin notifications while customer status notifications use the server-only helper", async () => {
   const notificationHelper = await source("../lib/helpers/notification-helpers.ts");
   const orderStatusApi = await source("../app/api/admin/orders/[id]/status/route.ts");
   const moduleAccessMigration = await source("../supabase/migrations/20261213011500_admin_operator_module_access.sql");
