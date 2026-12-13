@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { requireLinkedAdminPageAccess } from "@/lib/account/admin-account-mode";
 import { redirect } from "next/navigation";
 import { audiowide } from "@/lib/fonts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,6 +33,7 @@ export default async function CustomerDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireLinkedAdminPageAccess();
   const { id } = await params;
   const supabase = await createClient();
 
