@@ -1,7 +1,7 @@
-"use client";
-
+import { requireLinkedAdminPageAccess } from "@/lib/account/admin-account-mode";
 import { CustomersManagement } from "@/components/admin/customers-management";
 
-export default function AdminCustomersPage() {
+export default async function AdminCustomersPage() {
+  await requireLinkedAdminPageAccess();
   return <CustomersManagement />;
 }
