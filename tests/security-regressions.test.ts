@@ -306,7 +306,7 @@ test("admin device unlink requires password re-authentication before removing th
   assert.match(binding, /\.eq\("token_hash", tokenHash\)/);
   assert.match(settingsUi, /UNLINK DEVICE/);
   assert.match(settingsUi, /Current account password/);
-  assert.match(settingsUi, /Secure logout in progress/);
+  assert.match(settingsUi, /\/panel\/login\?error=device_unlinked/);
 });
 
 

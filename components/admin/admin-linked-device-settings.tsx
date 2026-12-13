@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, m } from "motion/react";
 import { audiowide } from "@/lib/fonts";
@@ -59,8 +59,6 @@ export function AdminLinkedDeviceSettings({
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isUnlinking, setIsUnlinking] = useState(false);
-  const [unlinkComplete, setUnlinkComplete] = useState(false);
-  const [countdown, setCountdown] = useState<number | null>(null);
   const [passkeyRegistered, setPasskeyRegistered] = useState(initialBinding.passkeyRegistered);
   const [isRegisteringPasskey, setIsRegisteringPasskey] = useState(false);
   const [passkeyError, setPasskeyError] = useState<string | null>(null);
@@ -69,21 +67,8 @@ export function AdminLinkedDeviceSettings({
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (countdown === null) return;
-    if (countdown <= 0) {
-      router.replace("/panel/login?error=device_unlinked");
-      router.refresh();
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setCountdown((value) => (value === null ? null : value - 1));
-    }, 1000);
-    return () => window.clearTimeout(timer);
-  }, [countdown, router]);
-
   const handleUnlink = async () => {
-    if (isUnlinking || unlinkComplete) return;
+    if (isUnlinking) return;
     setIsUnlinking(true);
     setError(null);
     try {
@@ -93,9 +78,9 @@ export function AdminLinkedDeviceSettings({
         setIsUnlinking(false);
         return;
       }
-      setUnlinkComplete(true);
       setPassword("");
-      setCountdown(result.logoutAfterSeconds ?? 5);
+      router.replace("/panel/login?error=device_unlinked");
+      router.refresh();
     } catch {
       setError("An unexpected error occurred. The device is still linked.");
       setIsUnlinking(false);
@@ -167,7 +152,7 @@ export function AdminLinkedDeviceSettings({
   };
 
   const closeDialog = () => {
-    if (isUnlinking || unlinkComplete) return;
+    if (isUnlinking) return;
     setIsDialogOpen(false);
     setPassword("");
     setError(null);
@@ -394,62 +379,43 @@ export function AdminLinkedDeviceSettings({
                 <p className="mt-1 font-mono text-[10px] font-semibold uppercase tracking-wide text-slate-500">SECURITY ACTION // PASSWORD RE-AUTHENTICATION</p>
               </div>
               <div className="space-y-4 p-5">
-                {unlinkComplete ? (
-                  <div className="space-y-3 py-2 text-center">
-                    <m.div
-                      initial={{ scale: 0.8, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      transition={{ duration: 0.3, ease: CYBER_EASE }}
-                      className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700"
-                    >
-                      <ShieldCheck className="h-6 w-6" />
-                    </m.div>
-                    <p className="text-sm font-black text-slate-900">Device successfully unlinked</p>
-                    <p className="text-xs leading-relaxed text-slate-600">This session is being closed. The next successful admin login can claim a new device.</p>
-                    <p className="font-mono text-2xl font-black tabular-nums text-[#E10600]">00:0{Math.max(0, countdown ?? 0)}</p>
-                    <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-slate-400">Secure logout in progress</p>
-                  </div>
-                ) : (
-                  <>
-                    <div className="rounded-[7px] border border-amber-200 bg-amber-50/70 p-3 text-xs leading-relaxed text-amber-900">
-                      Unlinking immediately removes this device lock and signs out this browser. You will need to sign in again on the device you want to link next.
-                    </div>
-                    <div className="space-y-2">
-                      <label htmlFor="unlink-admin-password" className="font-mono text-[10px] font-black uppercase tracking-wider text-slate-600">Current account password</label>
-                      <input id="unlink-admin-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} disabled={isUnlinking} className="h-10 w-full rounded-[6px] border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 outline-none transition focus:border-[#E10600] focus:ring-2 focus:ring-red-100 disabled:opacity-60" placeholder="Enter your password" />
-                    </div>
-                    {error && <p role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">{error}</p>}
-                    <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={closeDialog}
-                        disabled={isUnlinking}
-                        className="h-9 rounded-full border-slate-300 bg-white px-4 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-700 shadow-none transition-all duration-200 hover:border-slate-400 hover:bg-slate-100 hover:text-slate-950"
-                      >
-                        CANCEL
-                      </Button>
-                      <Button
-                        type="button"
-                        onClick={() => void handleUnlink()}
-                        disabled={isUnlinking || !password}
-                        className="h-9 rounded-full bg-[#E10600] px-4 font-mono text-[10px] font-black uppercase tracking-wider text-white shadow-none transition-all duration-200 hover:bg-red-700 disabled:opacity-60"
-                      >
-                        {isUnlinking ? (
-                          <>
-                            <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
-                            <span className="leading-none">UNLINKING...</span>
-                          </>
-                        ) : (
-                          <>
-                            <PowerOff className="h-3.5 w-3.5 shrink-0" />
-                            <span className="leading-none">CONFIRM &amp; LOG OUT</span>
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </>
-                )}
+                <div className="rounded-[7px] border border-amber-200 bg-amber-50/70 p-3 text-xs leading-relaxed text-amber-900">
+                  Unlinking immediately removes this device lock and signs out this browser. You will need to sign in again on the device you want to link next.
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="unlink-admin-password" className="font-mono text-[10px] font-black uppercase tracking-wider text-slate-600">Current account password</label>
+                  <input id="unlink-admin-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} disabled={isUnlinking} className="h-10 w-full rounded-[6px] border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 outline-none transition focus:border-[#E10600] focus:ring-2 focus:ring-red-100 disabled:opacity-60" placeholder="Enter your password" />
+                </div>
+                {error && <p role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">{error}</p>}
+                <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={closeDialog}
+                    disabled={isUnlinking}
+                    className="h-9 rounded-full border-slate-300 bg-white px-4 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-700 shadow-none transition-all duration-200 hover:border-slate-400 hover:bg-slate-100 hover:text-slate-950"
+                  >
+                    CANCEL
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => void handleUnlink()}
+                    disabled={isUnlinking || !password}
+                    className="h-9 rounded-full bg-[#E10600] px-4 font-mono text-[10px] font-black uppercase tracking-wider text-white shadow-none transition-all duration-200 hover:bg-red-700 disabled:opacity-60"
+                  >
+                    {isUnlinking ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                        <span className="leading-none">UNLINKING...</span>
+                      </>
+                    ) : (
+                      <>
+                        <PowerOff className="h-3.5 w-3.5 shrink-0" />
+                        <span className="leading-none">CONFIRM &amp; LOG OUT</span>
+                      </>
+                    )}
+                  </Button>
+                </div>
               </div>
             </m.div>
           </m.div>
