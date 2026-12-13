@@ -268,6 +268,9 @@ test("non-linked admin is restricted to the operator modules at navigation, page
   assert.match(sidebar, /"\/admin\/notifications"/);
   assert.match(sidebar, /"\/admin\/settings"/);
   assert.match(layout, /AdminSidebar deviceLinkRequired=\{deviceLinkRequired\}/);
+  const header = await source("../components/admin/admin-header.tsx");
+  assert.match(header, /sessionManagementEnabled \? "OPERATOR AREA" : "ADMIN AREA"/);
+  assert.match(sidebar, /deviceLinkRequired \? "ADMIN" : "OPERATOR"/);
 
   assert.match(adminAuth, /OPERATOR_ALLOWED_MODULES/);
   assert.match(adminAuth, /"dashboard",[\s\S]*"products",[\s\S]*"orders",[\s\S]*"settings"/);
