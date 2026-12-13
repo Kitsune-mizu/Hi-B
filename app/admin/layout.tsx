@@ -27,7 +27,14 @@ export default async function AdminLayout({
 
   if (userRole !== "admin") redirect("/");
 
-  const deviceLinkRequired = await getAdminDeviceLinkRequired(supabase, user.id).catch(() => true);
+  let deviceLinkRequired: boolean;
+  try {
+    deviceLinkRequired = await getAdminDeviceLinkRequired(supabase, user.id);
+  } catch (error) {
+    console.error("[AdminLayout] Account mode lookup failed:", error);
+    await supabase.auth.signOut({ scope: "local" });
+    redirect("/panel/login?error=account_mode_unavailable");
+  }
 
   if (deviceLinkRequired) {
     const admin = createAdminClient();
