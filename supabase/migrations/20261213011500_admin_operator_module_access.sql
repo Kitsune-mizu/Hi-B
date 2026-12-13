@@ -121,6 +121,10 @@ using (
   )
 );
 
+-- Notification INSERT remains linked-admin-only through the existing
+-- private.is_admin_safe() policy. Order-status notifications are created by
+-- server-only service-role helpers, so operators receive no generic INSERT grant.
+
 -- INVENTORY: product operators can inspect stock movement and stock alert settings.
 drop policy if exists "inventory_movements_admin_read" on public.inventory_movements;
 create policy "inventory_movements_admin_read"
