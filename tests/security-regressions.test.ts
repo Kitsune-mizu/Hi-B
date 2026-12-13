@@ -175,6 +175,45 @@ test("admin first login creates a server-only single-device binding", async () =
   assert.doesNotMatch(migration, /token\s+text\s+not null/i);
 });
 
+test("linked admin devices use a platform passkey when the fast-path cookie is missing", async () => {
+  const migration = await source(
+    "../supabase/migrations/20261213080610_admin_device_platform_passkeys.sql",
+  );
+  const baseline = await source("../script/database/hibi_database_baseline.sql");
+  const binding = await source("../lib/account/admin-device-binding.ts");
+  const webauthn = await source("../lib/account/admin-device-webauthn.ts");
+  const login = await source("../app/panel/login/page.tsx");
+  const authActions = await source("../app/actions/auth-actions.ts");
+  const settingsActions = await source("../app/actions/admin-settings.ts");
+  const settingsUi = await source("../components/admin/admin-linked-device-settings.tsx");
+
+  assert.match(migration, /add column if not exists passkey_credential_id text/i);
+  assert.match(migration, /add column if not exists passkey_record_id uuid/i);
+  assert.match(migration, /admin_device_links_passkey_credential_id_uidx/i);
+  assert.match(baseline, /passkey_credential_id text/i);
+  assert.match(baseline, /passkey_record_id uuid/i);
+  assert.match(binding, /device_verification_required/);
+  assert.match(binding, /passkey_credential_id/);
+  assert.match(binding, /createAdminDevicePasskeyIntent/);
+  assert.match(binding, /entry\?\.method === "passkey"/);
+  assert.match(binding, /httpOnly:\s*true/);
+  assert.match(webauthn, /authenticatorAttachment:\s*"platform"/);
+  assert.match(webauthn, /userVerification:\s*"required"/);
+  assert.match(webauthn, /backupEligible/);
+  assert.match(webauthn, /flags\.backupEligible/);
+  assert.match(webauthn, /allowCredentials/);
+  assert.match(webauthn, /transports:\s*\["internal"\]/);
+  assert.match(authActions, /admin_device_passkey_required/);
+  assert.match(authActions, /createAdminDevicePasskeyIntent/);
+  assert.match(login, /authenticateDeviceBoundAdminPasskey/);
+  assert.match(login, /completeAdminDevicePasskeyLogin/);
+  assert.match(settingsActions, /registerAdminDevicePasskey/);
+  assert.match(settingsActions, /completeAdminDevicePasskeyLogin/);
+  assert.match(settingsActions, /restoreAdminDeviceBindingAfterPasskey/);
+  assert.match(settingsUi, /REGISTER DEVICE PASSKEY/);
+  assert.match(settingsUi, /another browser can verify this device/);
+});
+
 test("admin pages, API routes, and settings actions verify the linked device", async () => {
   const layout = await source("../app/admin/layout.tsx");
   const adminApi = await source("../lib/supabase/admin-auth.ts");
