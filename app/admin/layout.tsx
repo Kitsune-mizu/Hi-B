@@ -51,7 +51,7 @@ export default async function AdminLayout({
     <div className="flex min-h-screen flex-col overflow-x-clip bg-white text-slate-950 selection:bg-red-600 selection:text-white">
       <AdminHeader user={userProfile} sessionManagementEnabled={!deviceLinkRequired} />
       <div className="flex flex-1 relative items-start">
-        <AdminSidebar />
+        <AdminSidebar deviceLinkRequired={deviceLinkRequired} />
         <main className="flex-1 min-w-0 relative bg-white min-h-[calc(100vh-4rem)]">
           <CyberGridBackdrop dense className="opacity-80" />
           <Suspense fallback={null}>
