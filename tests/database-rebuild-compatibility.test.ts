@@ -430,3 +430,30 @@ test("atomic profile address and security RPCs exist in the rebuild baseline", a
   assert.match(types, /delete_profile_address:/);
   assert.match(types, /record_auth_security_attempt:/);
 });
+
+
+test("canonical baseline synchronizes operational notifications across administrator modes", async () => {
+  const baseline = await source("script/database/hibi_database_baseline.sql");
+  const migration = await source("supabase/migrations/20261213064928_admin_operator_notifications_parity.sql");
+
+  for (const policy of [
+    "notifications_owner_read",
+    "notifications_owner_or_admin_insert",
+    "notifications_owner_or_admin_update",
+    "notifications_owner_or_admin_delete",
+  ]) {
+    const pattern = new RegExp(
+      `create policy "${policy}"[\\s\\S]*?private\\.is_admin_or_operator_safe\\(\\)`,
+      "i",
+    );
+    assert.match(migration, pattern);
+    assert.match(baseline, pattern);
+  }
+
+  for (const sql of [migration, baseline]) {
+    assert.match(sql, /create or replace function private\\.sync_admin_notifications_on_role/);
+    assert.match(sql, /security definer[\\s\\S]*set search_path = pg_catalog, pg_temp/i);
+    assert.match(sql, /create trigger users_sync_admin_notifications[\\s\\S]*after insert or update of role on public\\.users/i);
+    assert.match(sql, /date_trunc\\('second', .*created_at\\)/);
+  }
+});
