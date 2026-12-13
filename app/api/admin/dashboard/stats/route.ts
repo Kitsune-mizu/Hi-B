@@ -78,7 +78,7 @@ async function computeDashboardStats(userId: string): Promise<StatsPayload> {
 
 export async function GET() {
   try {
-    const auth = await requireAdminApiSession();
+    const auth = await requireAdminApiSession("dashboard");
 
     if (!auth.ok) {
       return auth.response;
