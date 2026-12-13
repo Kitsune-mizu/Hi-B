@@ -474,6 +474,9 @@ test("single admin session revoke deletes the Auth session and forces the target
   const migration = await source(
     "../supabase/migrations/20261213115810_revoke_individual_admin_sessions.sql",
   );
+  const hardeningMigration = await source(
+    "../supabase/migrations/20261213120401_harden_admin_session_revocation_checks.sql",
+  );
   const baseline = await source("../script/database/hibi_database_baseline.sql");
   const middleware = await source("../lib/supabase/middleware.ts");
   const sessionsApi = await source("../app/api/admin/sessions/route.ts");
@@ -487,12 +490,26 @@ test("single admin session revoke deletes the Auth session and forces the target
     "../components/admin/admin-settings-content.tsx",
   );
 
-  for (const sql of [migration, baseline]) {
+  for (const sql of [migration, hardeningMigration, baseline]) {
     assert.match(sql, /delete from auth\.sessions/i);
     assert.match(sql, /is_current_admin_auth_session_active/i);
     assert.match(sql, /revoke_admin_auth_session/i);
     assert.match(sql, /from public, anon, authenticated/i);
   }
+
+  assert.match(hardeningMigration, /create table if not exists public\.admin_session_revocations/i);
+  assert.match(hardeningMigration, /enable row level security/i);
+  assert.match(hardeningMigration, /admin_session_revocations_read_own/i);
+  assert.match(hardeningMigration, /using \(\(select auth\.uid\(\)\) = user_id\)/i);
+  assert.match(
+    hardeningMigration,
+    /function public\.is_current_admin_auth_session_active\(\)[\s\S]*?security invoker/i,
+  );
+  assert.match(hardeningMigration, /grant execute on function public\.is_current_admin_auth_session_active\(\)[\s\S]*?to authenticated, service_role/i);
+  assert.match(
+    baseline,
+    /function public\.is_current_admin_auth_session_active\(\)[\s\S]*?security invoker/i,
+  );
 
   assert.match(middleware, /isAdminApiPath/);
   assert.match(middleware, /rpc\("is_current_admin_auth_session_active"\)/);
