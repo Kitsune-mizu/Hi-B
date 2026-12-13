@@ -3165,7 +3165,7 @@ drop policy if exists "notifications_owner_or_admin_insert" on public.notificati
 create policy "notifications_owner_or_admin_insert"
 on public.notifications for insert
 to authenticated
-with check (user_id = (select auth.uid()) or (select private.is_admin_or_operator_safe()));
+with check (user_id = (select auth.uid()) or (select private.is_admin_safe()));
 
 drop policy if exists "notifications_owner_or_admin_update" on public.notifications;
 create policy "notifications_owner_or_admin_update"
