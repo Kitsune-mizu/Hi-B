@@ -2,6 +2,7 @@
 
 import { NextResponse } from "next/server";
 import { requireUserApiSession } from "@/lib/supabase/auth-session";
+import { requireAdminApiSession } from "@/lib/supabase/admin-auth";
 
 export async function GET(
   _request: Request,
@@ -23,6 +24,11 @@ export async function GET(
       .single();
 
     const isAdmin = userData?.role === "admin";
+
+    if (isAdmin) {
+      const adminAuth = await requireAdminApiSession("orders");
+      if (!adminAuth.ok) return adminAuth.response;
+    }
 
     if (!isAdmin) {
       const { data: orderOwner, error: ownerError } = await supabase
