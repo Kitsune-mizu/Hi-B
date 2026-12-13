@@ -359,11 +359,11 @@ export function AdminSettingsContent({
           >
             {(
               scopeSelfOnly
-                ? [{ id: "all", label: "MY DEVICES", count: sessionCounts.own }]
+                ? [{ id: "all" as const, label: "MY DEVICES", count: sessionCounts.own }]
                 : [
-                    { id: "all", label: "ALL SESSIONS", count: sessionCounts.all },
-                    { id: "own", label: "MY DEVICES", count: sessionCounts.own },
-                    { id: "team", label: "OTHER ADMINS", count: sessionCounts.team },
+                    { id: "all" as const, label: "ALL SESSIONS", count: sessionCounts.all },
+                    { id: "own" as const, label: "MY DEVICES", count: sessionCounts.own },
+                    { id: "team" as const, label: "OTHER ADMINS", count: sessionCounts.team },
                   ]
             ).map((tab) => {
               const isSelected = scopeFilter === tab.id;
