@@ -928,6 +928,10 @@ export async function registerAdminDevicePasskey(
 export async function completeAdminDevicePasskeyLogin(
   credentialId: string,
 ): Promise<{ success: boolean; error?: string }> {
+  if (typeof credentialId !== "string" || !/^[A-Za-z0-9_-]{20,512}$/.test(credentialId)) {
+    return { success: false, error: "The platform device credential is invalid." };
+  }
+
   const auth = await getAuthenticatedUserSession();
   if (!auth.ok || !auth.user.email) {
     return { success: false, error: "The administrator sign-in session expired. Please sign in again." };
