@@ -21,7 +21,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const auth = await requireAdminApiSession();
+    const auth = await requireAdminApiSession("orders");
 
     if (!auth.ok) {
       return auth.response;
