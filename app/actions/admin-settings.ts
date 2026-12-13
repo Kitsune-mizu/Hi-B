@@ -887,6 +887,21 @@ export async function registerAdminDevicePasskey(
     return { success: false, error: "The current linked device could not be verified." };
   }
 
+  const { data: deviceBoundPasskey, error: passkeyValidationError } = await session.admin.rpc(
+    "is_admin_device_bound_passkey",
+    {
+      p_user_id: session.user.id,
+      p_credential_id: credentialId,
+    },
+  );
+  if (passkeyValidationError || deviceBoundPasskey !== true) {
+    console.error("[ADMIN_DEVICE_PASSKEY] Rejected credential that is not confirmed device-bound:", passkeyValidationError);
+    return {
+      success: false,
+      error: "Supabase Auth did not confirm that this is a single-device platform passkey. Synced or cross-device credentials are not accepted.",
+    };
+  }
+
   if (binding.passkeyRegistered) {
     return { success: false, error: "A device passkey is already registered. Unlink and relink only when replacing the trusted device." };
   }
@@ -966,6 +981,28 @@ export async function completeAdminDevicePasskeyLogin(
     headerStore,
   );
   const device = parseSessionDevice(userAgent, headerStore);
+  const { data: deviceBoundPasskey, error: passkeyValidationError } = await admin.rpc(
+    "is_admin_device_bound_passkey",
+    {
+      p_user_id: auth.user.id,
+      p_credential_id: credentialId,
+    },
+  );
+
+  if (passkeyValidationError || deviceBoundPasskey !== true) {
+    console.error("[ADMIN_DEVICE_PASSKEY] Device recovery rejected an untrusted credential:", passkeyValidationError);
+    await admin.from("auth_logs").insert({
+      user_id: auth.user.id,
+      email: auth.user.email,
+      activity_type: "admin_device_passkey_login_blocked",
+      metadata: { role: "admin", reason: "credential_not_device_bound" },
+    });
+    await auth.supabase.auth.signOut({ scope: "local" }).catch(() => null);
+    return {
+      success: false,
+      error: "The registered passkey is not confirmed as a single-device platform credential. Access was not restored.",
+    };
+  }
 
   const restored = await restoreAdminDeviceBindingAfterPasskey(
     admin,
