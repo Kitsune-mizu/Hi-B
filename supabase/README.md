@@ -58,11 +58,12 @@ Migration berikut juga telah tercatat di Production:
 
 Migration berikut telah masuk ke `main` dan tercatat **sudah diterapkan ke Production pada 13 Desember 2026**, setelah deployment aplikasi berhasil:
 
+- `20261213064928_admin_operator_notifications_parity` - menyamakan RLS empat policy notifikasi untuk linked admin dan operator, melakukan backfill riwayat notifikasi operasional dengan deduplikasi per detik, dan memasang trigger otomatis saat akun menjadi admin.
 - `20261213011500_admin_operator_module_access` - membatasi `private.is_admin_safe()` untuk linked admin, memperkenalkan helper RLS khusus modul operator, dan membatasi Products/Orders/Inventory/notification policy sesuai akses operator.
 
 Mode akun setelah migration lanjutan (aktif di Production):
 - `device_link_required=true`: linked admin penuh; menu lengkap, Linked Device, Admin Account, Security & Clearance, Login Audit History, dan Sign Out yang tidak menghapus binding.
-- `device_link_required=false`: operator multi-device dengan menu Dashboard, Products, Orders, Notifications, dan Settings saja. Settings hanya berisi Session Management untuk sesi milik akun itu sendiri; tidak ada panel Admin Account/Security/History atau daftar email admin lain.
+- `device_link_required=false`: operator multi-device dengan menu Dashboard, Products, Orders, Notifications, dan Settings saja. Pusat notifikasi operasional memakai riwayat bersama dengan linked admin; notifikasi pelanggan tetap dibatasi pada pemiliknya. Settings hanya berisi Session Management untuk sesi milik akun itu sendiri; tidak ada panel Admin Account/Security/History atau daftar email admin lain.
 - Customers, Analytics, Monitoring, payment reconciliation, admin audit global, dan penghapusan order arsip hanya untuk linked admin. Operator tetap dapat mengelola produk/stok dan memproses order.
 
 Status Production Hikaru (13 Desember 2026): PR #5 telah di-merge ke `main`, deployment Vercel berstatus success, dan migration `20261213011500_admin_operator_module_access` tercatat di riwayat Supabase Production. Verifikasi schema mengonfirmasi helper dan policy RLS aktif. Terdapat satu akun admin linked dan satu akun admin non-linked; migration tidak mengubah flag akun. Akun non-linked kini tunduk pada akses operator. Jangan mengubah flag akun tanpa instruksi provisioning yang eksplisit. Migration ini forward-only; jangan mengedit migration versi lama yang sudah applied.
