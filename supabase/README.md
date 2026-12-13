@@ -66,6 +66,7 @@ Migration linked-device terbaru:
 - `20261213080610_admin_device_platform_passkeys` - menambahkan referensi passkey platform pada `public.admin_device_links`. Cookie HttpOnly tetap menjadi jalur cepat; saat cookie hilang, linked admin harus membuktikan kepemilikan autentikator platform yang sama melalui WebAuthn.
 - `20261213081449_secure_admin_device_passkey_credential` dan `20261213081515_normalize_device_passkey_credential_id` - memverifikasi dari server bahwa credential ID benar-benar dimiliki akun terkait dan flag Supabase Auth menyatakan `backup_eligible=false` serta `backed_up=false`. Credential yang tersinkron ke perangkat lain ditolak.
 - `20261213081642_reload_passkey_verifier_schema` - memuat ulang cache schema PostgREST agar RPC verifier tersedia bagi service-role client.
+- `20261213082053_fix_device_passkey_credential_validation` - mengganti rentang kuantifier regex yang tidak kompatibel dengan PostgreSQL menjadi validasi panjang dan karakter credential yang aman.
 
 **Konfigurasi Auth Production yang wajib sebelum mengandalkan fallback passkey:**
 
