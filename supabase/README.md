@@ -61,6 +61,19 @@ Migration berikut telah masuk ke `main` dan tercatat **sudah diterapkan ke Produ
 - `20261213011500_admin_operator_module_access` - membatasi `private.is_admin_safe()` untuk linked admin dan memperkenalkan helper RLS khusus modul Products/Orders/Inventory. Policy notifikasi saat itu masih linked-admin-only; parity notifikasi diterapkan oleh migration berikutnya.
 - `20261213064928_admin_operator_notifications_parity` - menyamakan RLS empat policy notifikasi untuk linked admin dan operator, melakukan backfill riwayat notifikasi operasional dengan deduplikasi per detik, dan memasang trigger otomatis saat akun menjadi admin.
 
+Migration linked-device terbaru:
+
+- `20261213080610_admin_device_platform_passkeys` - menambahkan referensi passkey platform pada `public.admin_device_links`. Cookie HttpOnly tetap menjadi jalur cepat; saat cookie hilang, linked admin harus membuktikan kepemilikan autentikator platform yang sama melalui WebAuthn. Tidak menyimpan private key atau data biometrik.
+
+**Konfigurasi Auth Production yang wajib sebelum mengandalkan fallback passkey:**
+
+1. Buka Supabase Dashboard → Authentication → Passkeys, lalu aktifkan Passkey authentication.
+2. Tetapkan **Relying Party ID** ke domain produksi Hi-B tanpa skema atau path (contoh format: `shop.example.com`).
+3. Daftarkan origin produksi yang tepat pada **Relying Party Origins** (contoh format: `https://shop.example.com`). Gunakan origin yang sama dengan domain aplikasi yang dibuka admin.
+4. Jangan mengubah RP ID setelah passkey didaftarkan; kredensial yang sudah ada akan tidak berlaku bila RP ID berubah.
+
+Untuk pengembangan lokal, Auth passkey perlu diaktifkan pada konfigurasi Supabase lokal dengan RP ID dan origin yang sesuai dengan alamat yang digunakan browser. Passkey memerlukan HTTPS di Production; loopback localhost diperbolehkan untuk pengembangan.
+
 Mode akun setelah migration lanjutan (aktif di Production):
 - `device_link_required=true`: linked admin penuh; menu lengkap, Linked Device, Admin Account, Security & Clearance, Login Audit History, dan Sign Out yang tidak menghapus binding.
 - `device_link_required=false`: operator multi-device dengan menu Dashboard, Products, Orders, Notifications, dan Settings saja. Pusat notifikasi operasional memakai riwayat bersama dengan linked admin; notifikasi pelanggan tetap dibatasi pada pemiliknya. Settings hanya berisi Session Management untuk sesi milik akun itu sendiri; tidak ada panel Admin Account/Security/History atau daftar email admin lain.
