@@ -45,6 +45,8 @@ type SessionScopeFilter = "all" | "own" | "team";
 interface AdminSettingsContentProps {
   initialData: AdminSettingsTelemetry;
   showSessionManagement?: boolean;
+  showAdministratorDetails?: boolean;
+  scopeSelfOnly?: boolean;
 }
 
 function DeviceIcon({
@@ -104,6 +106,8 @@ function reindexSessions(sessions: AdminSessionRecord[]): AdminSessionRecord[] {
 export function AdminSettingsContent({
   initialData,
   showSessionManagement = true,
+  showAdministratorDetails = false,
+  scopeSelfOnly = false,
 }: AdminSettingsContentProps) {
   const router = useRouter();
   const [telemetry, setTelemetry] = useState<AdminSettingsTelemetry>(initialData);
@@ -354,11 +358,13 @@ export function AdminSettingsContent({
             className="inline-flex items-center rounded-[6px] border border-slate-200 bg-slate-50 p-0.5"
           >
             {(
-              [
-                { id: "all", label: "ALL SESSIONS", count: sessionCounts.all },
-                { id: "own", label: "MY DEVICES", count: sessionCounts.own },
-                { id: "team", label: "OTHER ADMINS", count: sessionCounts.team },
-              ] as const
+              scopeSelfOnly
+                ? [{ id: "all", label: "MY DEVICES", count: sessionCounts.own }]
+                : [
+                    { id: "all", label: "ALL SESSIONS", count: sessionCounts.all },
+                    { id: "own", label: "MY DEVICES", count: sessionCounts.own },
+                    { id: "team", label: "OTHER ADMINS", count: sessionCounts.team },
+                  ]
             ).map((tab) => {
               const isSelected = scopeFilter === tab.id;
               return (
@@ -544,7 +550,9 @@ export function AdminSettingsContent({
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] font-semibold text-slate-600">
                         <span className="inline-flex items-center gap-1.5 text-slate-800 font-bold">
                           <UserCheck className="h-3.5 w-3.5 text-[#E10600]" />
-                          {activeCurrentSession.adminName} ({activeCurrentSession.adminEmail})
+                          {scopeSelfOnly
+                            ? activeCurrentSession.adminName
+                            : `${activeCurrentSession.adminName} (${activeCurrentSession.adminEmail})`}
                         </span>
                         <span>OS: {activeCurrentSession.os}</span>
                         <span className="inline-flex items-center gap-1">
@@ -664,10 +672,14 @@ export function AdminSettingsContent({
                                 <span className="truncate">{item.deviceLabel}</span>
                               </p>
                               <p className="font-mono text-[11px] font-semibold text-slate-700 truncate">
-                                {item.adminName} ·{" "}
-                                <span className="text-slate-500">
-                                  {item.adminEmail}
-                                </span>
+                                {scopeSelfOnly ? "YOUR ACCOUNT" : (
+                                  <>
+                                    {item.adminName} ·{" "}
+                                    <span className="text-slate-500">
+                                      {item.adminEmail}
+                                    </span>
+                                  </>
+                                )}
                               </p>
                             </div>
                           </div>
@@ -726,6 +738,8 @@ export function AdminSettingsContent({
         </>
       )}
 
+      {showAdministratorDetails && (
+        <>
       {/* 2. Admin Account & Security Information (2 Columns, No Password Change) */}
       <m.div
         initial={{ opacity: 0, y: 12 }}
@@ -977,6 +991,8 @@ export function AdminSettingsContent({
           </CardContent>
         </Card>
       </m.div>
+        </>
+      )}
     </div>
   );
 }
