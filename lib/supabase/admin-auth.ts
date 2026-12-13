@@ -41,7 +41,16 @@ async function getAuthenticatedAdminSession() {
     };
   }
 
-  const deviceLinkRequired = await getAdminDeviceLinkRequired(supabase, user.id).catch(() => true);
+  let deviceLinkRequired: boolean;
+  try {
+    deviceLinkRequired = await getAdminDeviceLinkRequired(supabase, user.id);
+  } catch {
+    return {
+      ok: false as const,
+      reason: "service_unavailable" as const,
+    };
+  }
+
   if (deviceLinkRequired) {
     const admin = createAdminClient();
     if (!admin) {
