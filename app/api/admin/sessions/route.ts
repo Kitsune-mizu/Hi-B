@@ -92,6 +92,23 @@ async function authenticateAdmin() {
     };
   }
 
+  const { data: activeAdminSession, error: activeSessionError } =
+    await supabase.rpc("is_current_admin_auth_session_active");
+  if (activeSessionError) {
+    return {
+      ok: false as const,
+      status: 503,
+      error: "Unable to verify the current admin session.",
+    };
+  }
+  if (activeAdminSession !== true) {
+    return {
+      ok: false as const,
+      status: 401,
+      error: "This admin session has been revoked.",
+    };
+  }
+
   const admin = getSafeAdminClient();
   if (!admin) {
     return { ok: false as const, status: 503, error: "Security service unavailable" };
@@ -438,24 +455,55 @@ export async function POST(request: NextRequest) {
     const targetDeviceLabel =
       typeof body.targetDeviceLabel === "string" ? body.targetDeviceLabel : "";
 
-    if (!auth.deviceLinkRequired && targetUserId !== auth.user.id) {
+    if (targetUserId !== auth.user.id) {
       return NextResponse.json(
-        { success: false, error: "Operators can only revoke their own sessions." },
+        { success: false, error: "Only sessions belonging to your own admin account can be revoked." },
         { status: 403, headers: NO_STORE_HEADERS },
       );
     }
 
-    await admin.from("auth_logs").insert({
-      user_id: targetUserId,
-      email: auth.email,
-      activity_type: "session_signed_out",
-      metadata: {
-        role: "admin",
-        sessionId: targetSessionId,
-        deviceLabel: targetDeviceLabel,
-        revokedBy: auth.user.id,
+    if (
+      !targetSessionId ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetSessionId)
+    ) {
+      return NextResponse.json(
+        { success: false, error: "This session cannot be revoked because its session ID is unavailable. Refresh the session list and try again." },
+        { status: 400, headers: NO_STORE_HEADERS },
+      );
+    }
+
+    if (!currentSessionId || targetSessionId === currentSessionId) {
+      return NextResponse.json(
+        { success: false, error: "You cannot revoke the session currently in use." },
+        { status: 400, headers: NO_STORE_HEADERS },
+      );
+    }
+
+    const { data: revoked, error: revokeError } = await admin.rpc(
+      "revoke_admin_auth_session",
+      {
+        p_user_id: targetUserId,
+        p_session_id: targetSessionId,
+        p_current_session_id: currentSessionId,
+        p_revoked_by: auth.user.id,
+        p_device_label: targetDeviceLabel,
       },
-    });
+    );
+
+    if (revokeError) {
+      console.error("[ADMIN_SESSION_REVOKE_ERROR]", revokeError);
+      return NextResponse.json(
+        { success: false, error: "Failed to revoke this admin session." },
+        { status: 500, headers: NO_STORE_HEADERS },
+      );
+    }
+
+    if (revoked !== true) {
+      return NextResponse.json(
+        { success: false, error: "This session is no longer active. Refresh the session list." },
+        { status: 409, headers: NO_STORE_HEADERS },
+      );
+    }
 
     return NextResponse.json({ success: true }, { headers: NO_STORE_HEADERS });
   }
