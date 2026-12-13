@@ -855,8 +855,8 @@ export async function signOutLinkedAdminSession(): Promise<{
     return { success: false, error: "Failed to sign out of this linked device." };
   }
 
-  // Intentionally preserve admin_device_links and the HttpOnly device cookie.
-  // The same browser can sign in again without claiming a new device.
+  // Intentionally preserve admin_device_links and the HttpOnly fast-path cookie.
+  // The device passkey remains available to re-verify the same device in another browser.
   revalidatePath("/admin", "layout");
   return { success: true };
 }
@@ -901,6 +901,8 @@ export async function registerAdminDevicePasskey(
     .eq("user_id", session.user.id)
     .eq("token_hash", binding.tokenHash)
     .eq("session_id", binding.sessionId)
+    .is("passkey_credential_id", null)
+    .is("passkey_record_id", null)
     .select("user_id")
     .maybeSingle();
 
