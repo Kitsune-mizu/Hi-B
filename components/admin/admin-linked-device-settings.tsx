@@ -325,7 +325,7 @@ export function AdminLinkedDeviceSettings({
               </div>
               <div className="space-y-4 p-5">
                 <p className="rounded-[7px] border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">
-                  Sign Out closes this login session only. Your Linked Device registration remains in this browser, so you can sign in again here without unlinking it.
+                  Sign Out closes this login session only. Your device registration remains active; this browser can use its secure cookie, while another browser can verify the same device.
                 </p>
                 {signOutError && <p role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">{signOutError}</p>}
                 <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
