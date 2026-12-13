@@ -223,7 +223,7 @@ export function AdminLinkedDeviceSettings({
                   <p className="truncate text-sm font-black text-slate-900">{initialBinding.deviceLabel}</p>
                   <span className="inline-flex items-center gap-1 rounded-[4px] border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[9px] font-black uppercase tracking-wider text-emerald-800">
                     <Lock className="h-2.5 w-2.5" />
-                    DEVICE LOCKED
+                    {passkeyRegistered ? "PLATFORM DEVICE" : "COOKIE LINKED"}
                   </span>
                 </div>
                 <p className="mt-1 text-xs font-semibold text-slate-600">
