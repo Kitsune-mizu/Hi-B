@@ -571,3 +571,36 @@ test("operator session slots use canonical Auth session creation timestamps acro
     /const sortedSessions = sessionsWithoutSlots\.sort/,
   );
 });
+
+
+test("admin session labels include browser names from the server User-Agent", async () => {
+  const migration = await source(
+    "../supabase/migrations/20261213123800_enrich_admin_session_browser_user_agents.sql",
+  );
+  const baseline = await source("../script/database/hibi_database_baseline.sql");
+  const settingsAction = await source("../app/actions/admin-settings.ts");
+  const sessionsApi = await source("../app/api/admin/sessions/route.ts");
+  const deviceParser = await source("../lib/account/session-device.ts");
+
+  for (const sql of [migration, baseline]) {
+    assert.match(sql, /left join lateral/i);
+    assert.match(sql, /auth_log\.activity_type = 'session_heartbeat'/i);
+    assert.match(sql, /metadata ->> 'userAgent'/i);
+    assert.match(sql, /auth_session\.user_agent/i);
+  }
+
+  assert.match(
+    settingsAction,
+    /const userAgent = isCurrent\s*\? currentUserAgent/,
+  );
+  assert.match(
+    sessionsApi,
+    /const userAgent = isCurrent\s*\? enrichUserAgentWithClientHints/,
+  );
+  assert.match(settingsAction, /deviceLabel: parsed\.label/);
+  assert.match(sessionsApi, /deviceLabel: parsed\.label/);
+  assert.match(deviceParser, /browserName = "Edge"/);
+  assert.match(deviceParser, /browserName = "Chrome"/);
+  assert.match(deviceParser, /browserName = "Firefox"/);
+  assert.match(deviceParser, /return browserName \? `\$\{devicePrefix\}, \$\{browser\}` : devicePrefix/);
+});
