@@ -102,6 +102,7 @@ async function authenticateAdmin() {
     supabase,
     user,
     email: user.email,
+    deviceLinkRequired,
   };
 }
 
@@ -123,11 +124,19 @@ export async function GET() {
     );
   }
 
+  const adminUsersQuery = admin
+    .from("users")
+    .select("id, name, email")
+    .eq("role", "admin");
+  if (!auth.deviceLinkRequired) {
+    adminUsersQuery.eq("id", auth.user.id);
+  }
+
   const [{ data: sessionData }, headerStore, { data: adminUsers }] =
     await Promise.all([
       auth.supabase.auth.getSession(),
       headers(),
-      admin.from("users").select("id, name, email").eq("role", "admin"),
+      adminUsersQuery,
     ]);
 
   const currentSessionId = extractSessionIdFromAccessToken(
@@ -428,6 +437,13 @@ export async function POST(request: NextRequest) {
         : auth.user.id;
     const targetDeviceLabel =
       typeof body.targetDeviceLabel === "string" ? body.targetDeviceLabel : "";
+
+    if (!auth.deviceLinkRequired && targetUserId !== auth.user.id) {
+      return NextResponse.json(
+        { success: false, error: "Operators can only revoke their own sessions." },
+        { status: 403, headers: NO_STORE_HEADERS },
+      );
+    }
 
     await admin.from("auth_logs").insert({
       user_id: targetUserId,
