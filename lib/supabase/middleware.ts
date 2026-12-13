@@ -355,10 +355,8 @@ export async function updateSession(
         if (activeSessionError) throw activeSessionError;
 
         if (activeAdminSession !== true) {
-          clearStaleSupabaseCookies(request, supabaseResponse);
-
           if (isAdminApiPath) {
-            return NextResponse.json(
+            const revokedResponse = NextResponse.json(
               {
                 success: false,
                 error: "This admin session has been revoked.",
@@ -366,12 +364,16 @@ export async function updateSession(
               },
               { status: 401, headers: { "Cache-Control": "no-store" } },
             );
+            clearStaleSupabaseCookies(request, revokedResponse);
+            return revokedResponse;
           }
 
           const url = request.nextUrl.clone();
           url.pathname = "/panel/login";
           url.searchParams.set("error", "session_revoked");
-          return NextResponse.redirect(url);
+          const revokedResponse = NextResponse.redirect(url);
+          clearStaleSupabaseCookies(request, revokedResponse);
+          return revokedResponse;
         }
       } catch (dbError) {
         logClassifiedError(dbError, {
