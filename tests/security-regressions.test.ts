@@ -185,6 +185,9 @@ test("linked admin devices use a platform passkey when the fast-path cookie is m
   const normalizeCredentialMigration = await source(
     "../supabase/migrations/20261213081515_normalize_device_passkey_credential_id.sql",
   );
+  const reloadSchemaMigration = await source(
+    "../supabase/migrations/20261213081642_reload_passkey_verifier_schema.sql",
+  );
   const baseline = await source("../script/database/hibi_database_baseline.sql");
   const supabaseClient = await source("../lib/supabase/client.ts");
   const binding = await source("../lib/account/admin-device-binding.ts");
@@ -202,6 +205,7 @@ test("linked admin devices use a platform passkey when the fast-path cookie is m
   assert.match(secureCredentialMigration, /backed_up is false/);
   assert.match(secureCredentialMigration, /to service_role/);
   assert.match(normalizeCredentialMigration, /chr\\(10\\)/);
+  assert.match(reloadSchemaMigration, /notify pgrst, 'reload schema'/i);
   assert.match(baseline, /is_admin_device_bound_passkey/);
   assert.match(baseline, /backup_eligible is false/);
   assert.match(supabaseClient, /experimental:\s*\{\s*passkey:\s*true/);
