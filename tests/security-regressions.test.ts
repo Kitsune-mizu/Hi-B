@@ -602,5 +602,8 @@ test("admin session labels include browser names from the server User-Agent", as
   assert.match(deviceParser, /browserName = "Edge"/);
   assert.match(deviceParser, /browserName = "Chrome"/);
   assert.match(deviceParser, /browserName = "Firefox"/);
-  assert.match(deviceParser, /return browserName \? `\$\{devicePrefix\}, \$\{browser\}` : devicePrefix/);
+  assert.match(deviceParser, /label: browserName \?/);
+  assert.match(sessionsApi, /const userAgent = enrichUserAgentWithClientHints/);
+  assert.match(sessionsApi, /hasBrowserUserAgent/);
+  assert.match(sessionsApi, /browser: parsed\.browser,[\s\S]*?userAgent,/);
 });
