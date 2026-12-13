@@ -29,6 +29,7 @@ import {
   KeyRound,
 } from "lucide-react";
 import {
+  getAdminSettingsPageData,
   getAdminSettingsTelemetry,
   revokeAdminOtherSessions,
   revokeSingleAdminSession,
@@ -114,6 +115,11 @@ export function AdminSettingsContent({
   const [telemetry, setTelemetry] = useState<AdminSettingsTelemetry>(initialData);
   const [scopeFilter, setScopeFilter] = useState<SessionScopeFilter>("all");
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isRefreshingHistory, setIsRefreshingHistory] = useState(false);
+
+  useEffect(() => {
+    setTelemetry(initialData);
+  }, [initialData]);
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [isRevokingOthers, startRevokeOthers] = useTransition();
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -170,6 +176,25 @@ export function AdminSettingsContent({
     const ids = new Set(telemetry.sessions.map((s) => s.userId));
     return ids.size;
   }, [telemetry.sessions]);
+
+  const handleRefreshHistory = async () => {
+    if (isRefreshingHistory) return;
+    setIsRefreshingHistory(true);
+    try {
+      const res = await getAdminSettingsPageData();
+      if (!res.success || !res.data) {
+        toast.error(res.error || "Failed to refresh login audit history.");
+        return;
+      }
+      setTelemetry(res.data.telemetry);
+      router.refresh();
+      toast.success("Login audit history refreshed.");
+    } catch {
+      toast.error("An unexpected error occurred while refreshing login history.");
+    } finally {
+      setIsRefreshingHistory(false);
+    }
+  };
 
   const handleSyncTelemetry = async () => {
     if (isSyncing) return;
@@ -914,9 +939,38 @@ export function AdminSettingsContent({
                 {"\u30ed\u30b0\u30a4\u30f3\u5c65\u6b74"}
               </span>
             </CardTitle>
-            <span className="rounded-[4px] bg-slate-100 border border-slate-200 px-2.5 py-0.5 font-mono text-[10px] font-bold text-slate-600 uppercase">
-              {telemetry.loginHistory.length} RECENT EVENTS
-            </span>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="rounded-[4px] bg-slate-100 border border-slate-200 px-2.5 py-0.5 font-mono text-[10px] font-bold text-slate-600 uppercase">
+                {telemetry.loginHistory.length} RECENT EVENTS
+              </span>
+              {!showSessionManagement && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isRefreshingHistory}
+                  onClick={() => void handleRefreshHistory()}
+                  title="Refresh login audit history"
+                  aria-label="Refresh login audit history"
+                  className="h-8 rounded-full border-slate-300 bg-white px-3.5 font-mono text-[10px] font-black uppercase tracking-wider text-slate-700 hover:border-slate-400 hover:bg-slate-100 hover:text-slate-950 transition-colors duration-200 shadow-none inline-flex items-center justify-center"
+                >
+                  <span className="inline-flex items-center justify-center gap-1.5 leading-none">
+                    <span className="inline-flex size-3.5 shrink-0 items-center justify-center">
+                      <RefreshCw
+                        style={{ transformBox: "fill-box", transformOrigin: "center" }}
+                        className={cn(
+                          "size-3.5 shrink-0",
+                          isRefreshingHistory && "animate-spin",
+                        )}
+                      />
+                    </span>
+                    <span className="leading-none tracking-wider -mr-[0.05em]">
+                      REFRESH
+                    </span>
+                  </span>
+                </Button>
+              )}
+            </div>
           </CardHeader>
 
           <CardContent className="p-6">

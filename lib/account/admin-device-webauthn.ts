@@ -311,6 +311,37 @@ function assertWebAuthnAvailable(): void {
   }
 }
 
+function normalizeWebAuthnError(
+  error: unknown,
+  mode: "register" | "authenticate",
+): Error {
+  if (error instanceof DOMException) {
+    if (error.name === "NotAllowedError" || error.name === "AbortError") {
+      return new Error(
+        mode === "register"
+          ? "Passkey prompt timed out or was canceled. Enable Windows Hello, Touch ID, or device PIN, then approve the prompt to register this device."
+          : "Passkey prompt timed out or was canceled. Approve your device biometric or PIN prompt to verify this terminal.",
+      );
+    }
+    if (error.name === "InvalidStateError") {
+      return new Error("This device already has a passkey registered for this administrator account.");
+    }
+    if (error.name === "NotSupportedError") {
+      return new Error("This browser or operating system does not support platform passkey authentication.");
+    }
+    if (error.name === "SecurityError") {
+      return new Error("Device passkey verification is blocked by browser security settings or an untrusted origin.");
+    }
+  }
+
+  if (error instanceof Error) {
+    const cleaned = error.message.replace(/\s*See:\s*https?:\/\/\S+\.?/gi, "").trim();
+    return new Error(cleaned || "Device security verification failed.");
+  }
+
+  return new Error("Device security verification failed.");
+}
+
 export async function registerDeviceBoundAdminPasskey(
   supabase: SupabaseClient,
 ): Promise<{ credentialId: string; passkeyRecordId: string }> {
@@ -323,7 +354,12 @@ export async function registerDeviceBoundAdminPasskey(
   }
 
   const publicKey = deserializeCreationOptions(options.options);
-  const credential = await navigator.credentials.create({ publicKey });
+  let credential: Credential | null = null;
+  try {
+    credential = await navigator.credentials.create({ publicKey });
+  } catch (createError) {
+    throw normalizeWebAuthnError(createError, "register");
+  }
   if (!(credential instanceof PublicKeyCredential)) {
     throw new Error("The device did not return a valid security credential.");
   }
@@ -357,7 +393,12 @@ export async function authenticateDeviceBoundAdminPasskey(
   }
 
   const publicKey = deserializeRequestOptions(options.options, credentialId);
-  const credential = await navigator.credentials.get({ publicKey });
+  let credential: Credential | null = null;
+  try {
+    credential = await navigator.credentials.get({ publicKey });
+  } catch (getError) {
+    throw normalizeWebAuthnError(getError, "authenticate");
+  }
   if (!(credential instanceof PublicKeyCredential)) {
     throw new Error("The device did not return a valid security assertion.");
   }

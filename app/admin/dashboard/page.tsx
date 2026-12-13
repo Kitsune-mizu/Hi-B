@@ -7,12 +7,18 @@ import { DashboardStats } from "@/components/admin/dashboard-stats";
 import { RecentOrders } from "@/components/admin/recent-orders";
 import { LowStockAlerts } from "@/components/admin/low-stock-alerts";
 import { AdminCornerTicks } from "@/components/admin/admin-page-header";
+import { useAdminDeviceLinkRequired } from "@/components/admin/admin-mode-context";
+import { resolveAdminSectorForPath } from "@/lib/admin/admin-navigation";
 import { CyberHudLines, HankoStamp } from "@/components/ui/neo-tokyo-accents";
 import { Loader2 } from "lucide-react";
 
 const CYBER_EASE = [0.22, 1, 0.36, 1] as const;
 
 export default function AdminDashboard() {
+  const deviceLinkRequired = useAdminDeviceLinkRequired();
+  const dashboardSector = resolveAdminSectorForPath("/admin/dashboard", deviceLinkRequired);
+  const sectorNumber = dashboardSector?.sectorNumber ?? "01";
+
   return (
     <div className="space-y-8 p-6 lg:p-8 relative">
       <AdminCornerTicks />
@@ -50,12 +56,12 @@ export default function AdminDashboard() {
                 className="h-0.5 w-8 bg-[#E10600]"
               />
               <span className="font-mono text-[10px] font-bold tracking-[0.25em] text-slate-400 uppercase">
-                光る冒険 — HIKARU COMMAND // SECTOR.01
+                光る冒険 — HIKARU COMMAND // SECTOR.{sectorNumber}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <span className={`${audiowide.className} rounded-[6px] bg-[#FFE600] px-2.5 py-1 text-xs sm:text-sm tracking-[0.2em] text-black leading-none select-none`}>
-                01
+                {sectorNumber}
               </span>
               <h1 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-950 flex items-center uppercase">
                 DASHBOARD
@@ -72,7 +78,7 @@ export default function AdminDashboard() {
             <div className="flex flex-col items-end gap-1">
               <div className="flex items-center gap-1.5 font-mono text-[10px] tracking-[0.24em] text-slate-400 uppercase">
                 <span className="h-1.5 w-1.5 bg-[#E10600] animate-pulse" />
-                <span>SYS.01 // ACTIVE</span>
+                <span>SYS.{sectorNumber} // ACTIVE</span>
               </div>
               <div className="flex items-center gap-1">
                 <span className="h-px w-12 bg-slate-200" />

@@ -20,23 +20,29 @@ import { HankoStamp } from "@/components/ui/neo-tokyo-accents";
 import { cn } from "@/lib/utils";
 import { useNotificationsSync } from "@/lib/hooks/use-notifications-sync";
 import { createClient } from "@/lib/supabase/client";
+import {
+  ADMIN_NAV_ITEMS as navItems,
+  formatSectorCode,
+  type AdminNavIconKey,
+} from "@/lib/admin/admin-navigation";
+import type { LucideIcon } from "lucide-react";
 
 const CYBER_EASE = [0.22, 1, 0.36, 1] as const;
 
-const navItems = [
-  { code: "01", icon: LayoutDashboard, label: "Dashboard", jp: "\u7ba1\u7406\u753b\u9762", href: "/admin/dashboard" },
-  { code: "02", icon: Package, label: "Products", jp: "\u88fd\u54c1", href: "/admin/products" },
-  { code: "03", icon: ShoppingCart, label: "Orders", jp: "\u6ce8\u6587", href: "/admin/orders" },
-  { code: "04", icon: Users, label: "Customers", jp: "\u9867\u5ba2", href: "/admin/customers" },
-  { code: "05", icon: Bell, label: "Notifications", jp: "\u901a\u77e5", href: "/admin/notifications" },
-  { code: "06", icon: BarChart3, label: "Analytics", jp: "\u5206\u6790", href: "/admin/analytics" },
-  { code: "07", icon: Activity, label: "Monitoring", jp: "\u76e3\u8996", href: "/admin/monitoring" },
-  { code: "08", icon: Settings, label: "Settings", jp: "\u8a2d\u5b9a", href: "/admin/settings" },
-];
+const NAV_ICONS: Record<AdminNavIconKey, LucideIcon> = {
+  dashboard: LayoutDashboard,
+  products: Package,
+  orders: ShoppingCart,
+  customers: Users,
+  notifications: Bell,
+  analytics: BarChart3,
+  monitoring: Activity,
+  settings: Settings,
+};
 
 export function AdminSidebar({ deviceLinkRequired }: { deviceLinkRequired: boolean }) {
   const pathname = usePathname();
-  const visibleNavItems = deviceLinkRequired
+  const filteredNavItems = deviceLinkRequired
     ? navItems
     : navItems.filter((item) =>
         [
@@ -47,6 +53,10 @@ export function AdminSidebar({ deviceLinkRequired }: { deviceLinkRequired: boole
           "/admin/settings",
         ].includes(item.href),
       );
+  const visibleNavItems = filteredNavItems.map((item, index) => ({
+    ...item,
+    code: formatSectorCode(index),
+  }));
   const [cancelledCount, setCancelledCount] = useState<number | null>(null);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState<number | null>(null);
   const [digitalClock, setDigitalClock] = useState<string>("--:--:--");
@@ -181,7 +191,7 @@ export function AdminSidebar({ deviceLinkRequired }: { deviceLinkRequired: boole
       {/* Navigation Items (Non-Capsule, No Red Line on Hover) */}
       <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 space-y-1.5">
         {visibleNavItems.map((item) => {
-          const Icon = item.icon;
+          const Icon = NAV_ICONS[item.iconKey];
           const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
 
           return (

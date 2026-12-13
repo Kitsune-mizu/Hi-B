@@ -1,9 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { audiowide } from "@/lib/fonts";
 import { m } from "motion/react";
 import { CyberHudLines, HankoStamp } from "@/components/ui/neo-tokyo-accents";
+import { useAdminDeviceLinkRequired } from "@/components/admin/admin-mode-context";
+import { resolveAdminSectorForPath } from "@/lib/admin/admin-navigation";
 
 const CYBER_EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -30,10 +33,10 @@ export function AdminCornerTicks() {
 }
 
 export interface AdminPageHeaderProps {
-  hudCode: string;
+  hudCode?: string;
   hudJapaneseTag: string;
   eyebrow: string;
-  sectorNumber: string;
+  sectorNumber?: string;
   title: string;
   japaneseTitle: string;
   subtitle: ReactNode;
@@ -41,7 +44,7 @@ export interface AdminPageHeaderProps {
   logLabel?: string;
   stampTopChar: string;
   stampBottomChar: string;
-  stampSubLabel: string;
+  stampSubLabel?: string;
   action?: ReactNode;
 }
 
@@ -60,6 +63,17 @@ export function AdminPageHeader({
   stampSubLabel,
   action,
 }: AdminPageHeaderProps) {
+  const pathname = usePathname();
+  const deviceLinkRequired = useAdminDeviceLinkRequired();
+  const autoSector = pathname
+    ? resolveAdminSectorForPath(pathname, deviceLinkRequired)
+    : null;
+
+  const resolvedSectorNumber = autoSector?.sectorNumber ?? sectorNumber ?? "01";
+  const resolvedHudCode = autoSector?.hudCode ?? hudCode ?? `SEC // SECTOR.${resolvedSectorNumber}`;
+  const resolvedStampSubLabel =
+    autoSector?.stampSubLabel ?? stampSubLabel ?? `SEC.${resolvedSectorNumber}`;
+
   return (
     <m.section
       initial={{ opacity: 0, y: 14 }}
@@ -67,7 +81,7 @@ export function AdminPageHeader({
       transition={{ duration: 0.45, ease: CYBER_EASE }}
       className="relative overflow-hidden rounded-[8px] border border-slate-200/90 bg-white/95 p-6 shadow-2xs"
     >
-      <CyberHudLines code={hudCode} japaneseTag={hudJapaneseTag} hideBottomLeft hideVerticalRail />
+      <CyberHudLines code={resolvedHudCode} japaneseTag={hudJapaneseTag} hideBottomLeft hideVerticalRail />
       <m.span
         initial={{ scaleX: 0 }}
         animate={{ scaleX: 1 }}
@@ -96,7 +110,7 @@ export function AdminPageHeader({
             <span
               className={`${audiowide.className} rounded-[6px] bg-[#FFE600] px-2.5 py-1 text-xs tracking-[0.2em] text-black leading-none`}
             >
-              {sectorNumber}
+              {resolvedSectorNumber}
             </span>
             <h1 className="font-heading text-2xl sm:text-3xl font-black uppercase tracking-tight text-slate-950 flex items-center">
               {title} <span className="text-[#E10600] mx-2 font-bold normal-case">/</span>
@@ -129,7 +143,7 @@ export function AdminPageHeader({
           <HankoStamp
             topChar={stampTopChar}
             bottomChar={stampBottomChar}
-            subLabel={stampSubLabel}
+            subLabel={resolvedStampSubLabel}
             className={action ? "hidden md:inline-flex -rotate-3 bg-white/95" : "-rotate-3 bg-white/95"}
           />
           {action}
