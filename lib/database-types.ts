@@ -1363,6 +1363,20 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_current_admin_auth_session_active: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      revoke_admin_auth_session: {
+        Args: {
+          p_user_id: string
+          p_session_id: string
+          p_current_session_id: string
+          p_revoked_by: string
+          p_device_label: string
+        }
+        Returns: boolean
+      }
       create_order_from_cart: {
         Args: {
           p_carrier: string
