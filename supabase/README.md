@@ -56,16 +56,16 @@ Migration berikut juga telah tercatat di Production:
 
 - `20261212170000_admin_device_link_modes` - menambahkan `users.device_link_required` dengan default `true`. Akun yang sudah ada tetap berada dalam mode linked.
 
-Migration berikut berada di branch operator-access dan **belum diterapkan ke Production**:
+Migration berikut telah masuk ke `main` dan tercatat **sudah diterapkan ke Production pada 13 Desember 2026**, setelah deployment aplikasi berhasil:
 
 - `20261213011500_admin_operator_module_access` - membatasi `private.is_admin_safe()` untuk linked admin, memperkenalkan helper RLS khusus modul operator, dan membatasi Products/Orders/Inventory/notification policy sesuai akses operator.
 
-Mode akun setelah migration lanjutan:
+Mode akun setelah migration lanjutan (aktif di Production):
 - `device_link_required=true`: linked admin penuh; menu lengkap, Linked Device, Admin Account, Security & Clearance, Login Audit History, dan Sign Out yang tidak menghapus binding.
 - `device_link_required=false`: operator multi-device dengan menu Dashboard, Products, Orders, Notifications, dan Settings saja. Settings hanya berisi Session Management untuk sesi milik akun itu sendiri; tidak ada panel Admin Account/Security/History atau daftar email admin lain.
 - Customers, Analytics, Monitoring, payment reconciliation, admin audit global, dan penghapusan order arsip hanya untuk linked admin. Operator tetap dapat mengelola produk/stok dan memproses order.
 
-Urutan rollout Production Hikaru (13 Desember 2026): saat ini sudah ada satu akun admin linked dan satu akun admin non-linked. Karena itu deploy aplikasi terbaru ke `main` terlebih dahulu agar guard halaman/API membatasi akun operator yang sudah ada; setelah deployment sukses diverifikasi, segera terapkan migration `20261213011500_admin_operator_module_access.sql` untuk menyelaraskan RLS. Jangan ubah mode akun sampai kedua langkah berhasil. Pada instalasi baru yang seluruh adminnya masih linked (`true`), migration dapat diterapkan sebelum operator diaktifkan. Migration ini forward-only; jangan mengedit migration versi lama yang sudah applied.
+Status Production Hikaru (13 Desember 2026): PR #5 telah di-merge ke `main`, deployment Vercel berstatus success, dan migration `20261213011500_admin_operator_module_access` tercatat di riwayat Supabase Production. Verifikasi schema mengonfirmasi helper dan policy RLS aktif. Terdapat satu akun admin linked dan satu akun admin non-linked; migration tidak mengubah flag akun. Akun non-linked kini tunduk pada akses operator. Jangan mengubah flag akun tanpa instruksi provisioning yang eksplisit. Migration ini forward-only; jangan mengedit migration versi lama yang sudah applied.
 
 ## Migration akun dan keamanan (5 Desember 2026)
 
