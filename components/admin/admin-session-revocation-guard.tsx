@@ -6,31 +6,44 @@ import { createClient } from "@/lib/supabase/client";
 
 const SESSION_CHECK_INTERVAL_MS = 4_000;
 
-export function AdminSessionRevocationGuard() {
+type AdminSessionGuardMode = "linked-device" | "auth-session";
+
+export function AdminSessionRevocationGuard({
+  mode,
+}: {
+  mode: AdminSessionGuardMode;
+}) {
   useEffect(() => {
     let stopped = false;
     let revocationHandled = false;
     let checkInFlight = false;
     let redirectTimer: number | undefined;
 
-    const handleRevokedSession = async () => {
+    const handleInvalidSession = async () => {
       if (revocationHandled || stopped) return;
       revocationHandled = true;
 
+      const isLinkedDevice = mode === "linked-device";
       toast.error(
-        "Sesi admin ini telah dicabut. Anda akan diarahkan ke halaman login.",
-        { duration: 1_400 },
+        isLinkedDevice
+          ? "Akses Linked Admin telah dipindahkan ke browser lain. Anda akan diarahkan ke halaman login."
+          : "Sesi admin ini telah dicabut. Anda akan diarahkan ke halaman login.",
+        { duration: 1_600 },
       );
 
       try {
         const supabase = createClient();
         await supabase.auth.signOut({ scope: "local" });
       } catch {
-        // Redirect still prevents the revoked browser from remaining in the admin UI.
+        // Redirect still prevents the invalid browser from remaining in the admin UI.
       }
 
       redirectTimer = window.setTimeout(() => {
-        window.location.replace("/panel/login?error=session_revoked");
+        window.location.replace(
+          isLinkedDevice
+            ? "/panel/login?error=device_session_required"
+            : "/panel/login?error=session_revoked",
+        );
       }, 900);
     };
 
@@ -47,7 +60,7 @@ export function AdminSessionRevocationGuard() {
         });
 
         if (response.status === 401 || response.status === 403) {
-          await handleRevokedSession();
+          await handleInvalidSession();
         }
       } catch {
         // Temporary network failures must not sign the administrator out.
@@ -78,7 +91,7 @@ export function AdminSessionRevocationGuard() {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       if (redirectTimer !== undefined) window.clearTimeout(redirectTimer);
     };
-  }, []);
+  }, [mode]);
 
   return null;
 }
