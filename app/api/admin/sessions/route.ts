@@ -193,7 +193,17 @@ export async function GET() {
     );
   }
 
-  const sessionsWithoutSlots = (authSessionRows || []).map((row) => {
+  type AuthSessionTelemetryRow = {
+    session_id: string;
+    created_at: string;
+    last_active_at: string | null;
+    user_agent: string | null;
+    ip_address: string | null;
+  };
+
+  const sessionsWithoutSlots: Omit<SanitizedSessionItem, "slotNumber">[] = (
+    (authSessionRows || []) as AuthSessionTelemetryRow[]
+  ).map((row: AuthSessionTelemetryRow) => {
     const isCurrent = row.session_id === currentSessionId;
     const userAgent =
       typeof row.user_agent === "string" && row.user_agent.trim()
