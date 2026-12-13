@@ -843,7 +843,7 @@ export async function signOutLinkedAdminSession(): Promise<{
     },
   });
 
-  const { error } = await session.supabase.auth.signOut();
+  const { error } = await session.supabase.auth.signOut({ scope: "local" });
   if (error) {
     return { success: false, error: "Failed to sign out of this linked device." };
   }
