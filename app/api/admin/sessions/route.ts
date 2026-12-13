@@ -13,7 +13,6 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const SESSION_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
 const HEARTBEAT_DEDUPE_MS = 3 * 60 * 1000;
 
 const NO_STORE_HEADERS = {
@@ -36,13 +35,6 @@ interface SanitizedSessionItem {
   lastActiveAt: string;
   isCurrent: boolean;
   isOwnAccount: boolean;
-}
-
-function normalizeDeviceType(value: unknown): SessionDeviceType {
-  if (value === "mobile" || value === "tablet" || value === "desktop") {
-    return value;
-  }
-  return "desktop";
 }
 
 function formatNetworkIp(rawIp: string | null | undefined): string {
@@ -182,161 +174,87 @@ export async function GET() {
     email: auth.email,
   };
 
-  const adminIds = Array.from(new Set([auth.user.id, ...adminMap.keys()]));
-
-  const { data: sessionLogs } = await admin
-    .from("auth_logs")
-    .select("user_id, email, activity_type, metadata, created_at")
-    .in("user_id", adminIds)
-    .in("activity_type", [
-      "session_heartbeat",
-      "session_signed_out",
-      "session_revoke_others",
-    ])
-    .order("created_at", { ascending: false })
-    .limit(80);
-
-  const logs = sessionLogs || [];
-  const userRevokeCutoff = new Map<string, number>();
-  const signedOutSessionIds = new Set<string>();
-  const signedOutDeviceCutoff = new Map<string, number>();
-
-  for (const log of logs) {
-    const meta = (log.metadata as Record<string, unknown> | null) || {};
-    const logTime = Date.parse(log.created_at);
-    const uid = String(log.user_id || "");
-
-    if (log.activity_type === "session_revoke_others" && uid) {
-      const prev = userRevokeCutoff.get(uid) || 0;
-      if (logTime > prev) userRevokeCutoff.set(uid, logTime);
-    }
-
-    if (log.activity_type === "session_signed_out") {
-      const sid = typeof meta.sessionId === "string" ? meta.sessionId : null;
-      if (sid) signedOutSessionIds.add(sid);
-
-      const dLabel =
-        typeof meta.deviceLabel === "string" ? meta.deviceLabel : "";
-      if (uid && dLabel && Number.isFinite(logTime)) {
-        const key = `${uid}:${dLabel}`;
-        const prev = signedOutDeviceCutoff.get(key) || 0;
-        if (logTime > prev) signedOutDeviceCutoff.set(key, logTime);
-      }
-    }
+  if (!currentSessionId) {
+    return NextResponse.json(
+      { success: false, error: "The current administrator session could not be identified." },
+      { status: 401, headers: NO_STORE_HEADERS },
+    );
   }
 
-  const rawSessionsMap = new Map<
-    string,
-    Omit<SanitizedSessionItem, "slotNumber">
-  >();
+  const { data: authSessionRows, error: authSessionError } = await admin.rpc(
+    "get_admin_auth_session_telemetry",
+    { p_user_id: auth.user.id },
+  );
 
-  const currentKey = currentSessionId || `current:${auth.user.id}`;
-  rawSessionsMap.set(currentKey, {
-    id: currentKey,
-    sessionId: currentSessionId,
-    userId: auth.user.id,
-    adminName: currentAdminInfo.name,
-    adminEmail: currentAdminInfo.email,
-    deviceLabel: currentParsed.label,
-    deviceType: currentParsed.deviceType,
-    browser: currentParsed.browser,
-    os: currentParsed.os,
-    ipAddress: currentIp,
-    signedInAt: auth.user.last_sign_in_at || nowIso,
-    lastActiveAt: nowIso,
-    isCurrent: true,
-    isOwnAccount: true,
+  if (authSessionError) {
+    console.error("[ADMIN_SESSION_TELEMETRY_ERROR]", authSessionError);
+    return NextResponse.json(
+      { success: false, error: "Unable to load active administrator sessions." },
+      { status: 503, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  const sessionsWithoutSlots = (authSessionRows || []).map((row) => {
+    const isCurrent = row.session_id === currentSessionId;
+    const userAgent =
+      typeof row.user_agent === "string" && row.user_agent.trim()
+        ? row.user_agent
+        : isCurrent
+          ? enrichUserAgentWithClientHints(
+              headerStore.get("user-agent") || "",
+              headerStore,
+            )
+          : "";
+    const parsed = parseSessionDevice(
+      userAgent,
+      isCurrent ? headerStore : undefined,
+    );
+
+    return {
+      id: row.session_id,
+      sessionId: row.session_id,
+      userId: auth.user.id,
+      adminName: currentAdminInfo.name,
+      adminEmail: currentAdminInfo.email,
+      deviceLabel: parsed.label,
+      deviceType: parsed.deviceType,
+      browser: parsed.browser,
+      os: parsed.os,
+      ipAddress: formatNetworkIp(
+        row.ip_address || (isCurrent ? currentIp : null),
+      ),
+      signedInAt: row.created_at || nowIso,
+      lastActiveAt: row.last_active_at || row.created_at || nowIso,
+      isCurrent,
+      isOwnAccount: true,
+    };
   });
 
-  for (const log of logs) {
-    if (log.activity_type !== "session_heartbeat") continue;
-    const uid = String(log.user_id || "");
-    if (!uid) continue;
-
-    const logTime = Date.parse(log.created_at);
-    const minValid = Math.max(
-      userRevokeCutoff.get(uid) || 0,
-      nowMs - SESSION_WINDOW_MS,
+  if (!sessionsWithoutSlots.some((item) => item.isCurrent)) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: "The current administrator session is no longer active.",
+        code: "SESSION_REVOKED",
+      },
+      { status: 401, headers: NO_STORE_HEADERS },
     );
-    if (!Number.isFinite(logTime) || logTime < minValid) continue;
-
-    const meta = (log.metadata as Record<string, unknown> | null) || {};
-    const sid = typeof meta.sessionId === "string" ? meta.sessionId : null;
-
-    if (sid && (sid === currentSessionId || signedOutSessionIds.has(sid))) {
-      continue;
-    }
-
-    const deviceLabel =
-      typeof meta.deviceLabel === "string" && meta.deviceLabel
-        ? meta.deviceLabel
-        : "Desktop Browser";
-    const os = typeof meta.os === "string" ? meta.os : "Unknown OS";
-    const browser = typeof meta.browser === "string" ? meta.browser : "Browser";
-    const deviceType = normalizeDeviceType(meta.deviceType);
-
-    const deviceCutoff =
-      signedOutDeviceCutoff.get(`${uid}:${deviceLabel}`) || 0;
-    if (!sid && logTime <= deviceCutoff) continue;
-
-    if (
-      !sid &&
-      uid === auth.user.id &&
-      deviceLabel === currentParsed.label &&
-      os === currentParsed.os
-    ) {
-      continue;
-    }
-
-    const dedupeKey = sid || `hb:${uid}:${deviceLabel}:${os}`;
-    if (rawSessionsMap.has(dedupeKey)) continue;
-
-    const owner = adminMap.get(uid) || {
-      name:
-        (typeof meta.adminName === "string" && meta.adminName) ||
-        (typeof log.email === "string"
-          ? log.email.split("@")[0]
-          : "Administrator"),
-      email: typeof log.email === "string" ? log.email : "",
-    };
-
-    rawSessionsMap.set(dedupeKey, {
-      id: dedupeKey,
-      sessionId: sid,
-      userId: uid,
-      adminName: owner.name,
-      adminEmail: owner.email,
-      deviceLabel,
-      deviceType,
-      browser,
-      os,
-      ipAddress: formatNetworkIp(
-        typeof meta.ipAddress === "string" ? meta.ipAddress : null,
-      ),
-      signedInAt:
-        typeof meta.signedInAt === "string" && meta.signedInAt
-          ? meta.signedInAt
-          : log.created_at,
-      lastActiveAt: log.created_at,
-      isCurrent: false,
-      isOwnAccount: uid === auth.user.id,
-    });
   }
 
-  const sorted = Array.from(rawSessionsMap.values()).sort((a, b) => {
+  const sortedSessions = sessionsWithoutSlots.sort((a, b) => {
     const timeA = Date.parse(a.signedInAt) || 0;
     const timeB = Date.parse(b.signedInAt) || 0;
     if (timeA !== timeB) return timeA - timeB;
     return a.id.localeCompare(b.id);
   });
 
-  const sessions: SanitizedSessionItem[] = sorted.map((item, idx) => ({
+  const sessions: SanitizedSessionItem[] = sortedSessions.map((item, idx) => ({
     ...item,
     slotNumber: idx + 1,
   }));
 
   const currentSlot =
-    sessions.find((s) => s.isCurrent)?.slotNumber ?? 1;
+    sessions.find((item) => item.isCurrent)?.slotNumber ?? 1;
 
   return NextResponse.json(
     {
