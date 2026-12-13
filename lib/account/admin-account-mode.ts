@@ -43,9 +43,9 @@ export async function requireLinkedAdminPageAccess(): Promise<void> {
   const linkedMode = await getAdminDeviceLinkRequired(
     supabase,
     user.id,
-  ).catch(() => true);
+  ).catch(() => null);
 
-  if (!linkedMode) {
+  if (linkedMode !== true) {
     redirect("/admin/dashboard?access=restricted");
   }
 }
