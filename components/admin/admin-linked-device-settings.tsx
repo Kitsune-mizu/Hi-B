@@ -18,9 +18,12 @@ import {
   LogOut,
 } from "lucide-react";
 import {
+  registerAdminDevicePasskey,
   unlinkAdminDevice,
   signOutLinkedAdminSession,
 } from "@/app/actions/admin-settings";
+import { createClient } from "@/lib/supabase/client";
+import { registerDeviceBoundAdminPasskey } from "@/lib/account/admin-device-webauthn";
 import type { AdminDeviceBindingStatus } from "@/lib/account/admin-device-binding";
 
 const CYBER_EASE = [0.22, 1, 0.36, 1] as const;
@@ -58,6 +61,10 @@ export function AdminLinkedDeviceSettings({
   const [isUnlinking, setIsUnlinking] = useState(false);
   const [unlinkComplete, setUnlinkComplete] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
+  const [passkeyRegistered, setPasskeyRegistered] = useState(initialBinding.passkeyRegistered);
+  const [isRegisteringPasskey, setIsRegisteringPasskey] = useState(false);
+  const [passkeyError, setPasskeyError] = useState<string | null>(null);
+  const [passkeyNotice, setPasskeyNotice] = useState<string | null>(null);
   const [isSignOutDialogOpen, setIsSignOutDialogOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
@@ -92,6 +99,50 @@ export function AdminLinkedDeviceSettings({
     } catch {
       setError("An unexpected error occurred. The device is still linked.");
       setIsUnlinking(false);
+    }
+  };
+
+  const handleRegisterPasskey = async () => {
+    if (isRegisteringPasskey || passkeyRegistered) return;
+    setIsRegisteringPasskey(true);
+    setPasskeyError(null);
+    setPasskeyNotice(null);
+
+    const supabase = createClient();
+    let registeredPasskeyId: string | null = null;
+    try {
+      const registered = await registerDeviceBoundAdminPasskey(supabase);
+      registeredPasskeyId = registered.passkeyRecordId;
+      const saved = await registerAdminDevicePasskey(
+        registered.credentialId,
+        registered.passkeyRecordId,
+      );
+
+      if (!saved.success) {
+        await supabase.auth.passkey.delete({
+          passkeyId: registered.passkeyRecordId,
+        }).catch(() => null);
+        setPasskeyError(saved.error || "The platform security key could not be saved.");
+        setIsRegisteringPasskey(false);
+        return;
+      }
+
+      setPasskeyRegistered(true);
+      setPasskeyNotice("Device Passkey registered. This device can now be verified from another browser.");
+      router.refresh();
+    } catch (registrationError) {
+      if (registeredPasskeyId) {
+        await supabase.auth.passkey.delete({
+          passkeyId: registeredPasskeyId,
+        }).catch(() => null);
+      }
+      setPasskeyError(
+        registrationError instanceof Error
+          ? registrationError.message
+          : "The platform security key could not be registered.",
+      );
+    } finally {
+      setIsRegisteringPasskey(false);
     }
   };
 
@@ -158,7 +209,7 @@ export function AdminLinkedDeviceSettings({
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-600" />
               </span>
-              HARDWARE BOUND
+              {passkeyRegistered ? "DEVICE-BOUND" : "COOKIE FAST-PATH"}
             </span>
           </CardHeader>
           <CardContent className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
@@ -182,8 +233,32 @@ export function AdminLinkedDeviceSettings({
                   Linked {formatLinkedAt(initialBinding.linkedAt)} · Last seen {formatLinkedAt(initialBinding.lastSeenAt)}
                 </p>
                 <p className="mt-2 max-w-2xl text-xs leading-relaxed text-slate-600">
-                  This administrator account can only be used from this browser profile. To move it to another device, unlink this device here first.
+                  This device is trusted independently of the browser. The secure cookie keeps sign-in fast; when it is missing, another browser can verify this device with its platform security key.
                 </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {passkeyRegistered ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-[9px] font-black uppercase tracking-wider text-emerald-800">
+                      <ShieldCheck className="h-3 w-3" />
+                      PLATFORM PASSKEY REGISTERED
+                    </span>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={isBusy || isRegisteringPasskey}
+                      onClick={handleRegisterPasskey}
+                      className="h-8 rounded-full bg-emerald-700 px-3 font-mono text-[9px] font-black uppercase tracking-wider text-white hover:bg-emerald-800"
+                    >
+                      {isRegisteringPasskey ? (
+                        <><Loader2 className="mr-1.5 h-3 w-3 animate-spin" /> REGISTERING DEVICE KEY</>
+                      ) : (
+                        <><Lock className="mr-1.5 h-3 w-3" /> REGISTER DEVICE PASSKEY</>
+                      )}
+                    </Button>
+                  )}
+                </div>
+                {passkeyError && <p role="alert" className="mt-2 text-xs font-semibold text-red-700">{passkeyError}</p>}
+                {passkeyNotice && <p role="status" className="mt-2 text-xs font-semibold text-emerald-700">{passkeyNotice}</p>}
               </div>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2.5">
