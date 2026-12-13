@@ -281,7 +281,7 @@ test("non-linked admin is restricted to the operator modules at navigation, page
   }
   assert.match(customersApi, /requireAdminApiSession\("customers"\)/);
   assert.match(analyticsApi, /requireAdminApiSession\("analytics"\)/);
-  assert.match(monitoringApi, /Only to linked administrators/);
+  assert.match(monitoringApi, /only to linked administrators/i);
   assert.match(orderDeleteApi, /requireAdminApiSession\("order-delete"\)/);
 });
 
