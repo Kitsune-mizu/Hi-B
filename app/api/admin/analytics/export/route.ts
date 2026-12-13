@@ -37,7 +37,7 @@ const exportQuerySchema = z.object({
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminApiSession();
+    const auth = await requireAdminApiSession("analytics");
     if (!auth.ok) {
       return auth.response;
     }
