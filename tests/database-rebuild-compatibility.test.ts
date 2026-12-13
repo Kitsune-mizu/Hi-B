@@ -452,8 +452,8 @@ test("canonical baseline synchronizes operational notifications across administr
 
   for (const sql of [migration, baseline]) {
     assert.match(sql, /create or replace function private\.sync_admin_notifications_on_role/);
-    assert.match(sql, /security definer[\\s\\S]*set search_path = pg_catalog, pg_temp/i);
-    assert.match(sql, /create trigger users_sync_admin_notifications[\\s\\S]*after insert or update of role on public\\.users/i);
+    assert.match(sql, /security definer[\s\S]*set search_path = pg_catalog, pg_temp/i);
+    assert.match(sql, /create trigger users_sync_admin_notifications[\s\S]*after insert or update of role on public\.users/i);
     assert.match(sql, /date_trunc\('second', .*created_at\)/);
   }
 });
