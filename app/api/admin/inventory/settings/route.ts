@@ -10,7 +10,7 @@ import {
 
 export async function GET() {
   try {
-    const auth = await requireAdminApiSession();
+    const auth = await requireAdminApiSession("products");
     if (!auth.ok) {
       return auth.response;
     }
@@ -32,7 +32,7 @@ export async function GET() {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = await requireAdminApiSession();
+    const auth = await requireAdminApiSession("products");
     if (!auth.ok) {
       return auth.response;
     }
