@@ -10,7 +10,9 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { getServerSupabaseConfig } from "@/lib/env/server";
 import {
   clearAdminDeviceCookie,
+  consumeAdminDevicePasskeyIntent,
   getAdminDeviceBinding,
+  restoreAdminDeviceBindingAfterPasskey,
   unlinkCurrentAdminDevice,
   verifyAdminDeviceBinding,
   type AdminDeviceBindingStatus,
@@ -855,6 +857,148 @@ export async function signOutLinkedAdminSession(): Promise<{
 
   // Intentionally preserve admin_device_links and the HttpOnly device cookie.
   // The same browser can sign in again without claiming a new device.
+  revalidatePath("/admin", "layout");
+  return { success: true };
+}
+
+
+export async function registerAdminDevicePasskey(
+  credentialId: string,
+  passkeyRecordId: string,
+): Promise<{ success: boolean; error?: string }> {
+  const session = await ensureAdminSession("linked");
+  if (!session.ok) return { success: false, error: session.error };
+
+  if (
+    typeof credentialId !== "string" ||
+    !/^[A-Za-z0-9_-]{20,512}$/.test(credentialId) ||
+    typeof passkeyRecordId !== "string" ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(passkeyRecordId)
+  ) {
+    return { success: false, error: "The device security credential is invalid." };
+  }
+
+  const binding = await getAdminDeviceBinding(
+    session.admin,
+    session.supabase,
+    session.user.id,
+  );
+  if (!binding) {
+    return { success: false, error: "The current linked device could not be verified." };
+  }
+
+  if (binding.passkeyRegistered) {
+    return { success: false, error: "A device passkey is already registered. Unlink and relink only when replacing the trusted device." };
+  }
+
+  const { data, error } = await session.admin
+    .from("admin_device_links")
+    .update({
+      passkey_credential_id: credentialId,
+      passkey_record_id: passkeyRecordId,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("user_id", session.user.id)
+    .eq("token_hash", binding.tokenHash)
+    .eq("session_id", binding.sessionId)
+    .select("user_id")
+    .maybeSingle();
+
+  if (error || !data) {
+    console.error("[ADMIN_DEVICE_PASSKEY] Failed to save device credential:", error);
+    return { success: false, error: "The device security key could not be saved. Please try again." };
+  }
+
+  await session.admin.from("auth_logs").insert({
+    user_id: session.user.id,
+    email: session.email,
+    activity_type: "admin_device_passkey_registered",
+    metadata: {
+      role: "admin",
+      deviceLabel: binding.deviceLabel,
+      os: binding.os,
+      browser: binding.browser,
+    },
+  });
+
+  revalidatePath("/admin/settings");
+  return { success: true };
+}
+
+export async function completeAdminDevicePasskeyLogin(
+  credentialId: string,
+): Promise<{ success: boolean; error?: string }> {
+  const auth = await getAuthenticatedUserSession();
+  if (!auth.ok || !auth.user.email) {
+    return { success: false, error: "The administrator sign-in session expired. Please sign in again." };
+  }
+
+  // This signed, short-lived HttpOnly intent ties the WebAuthn login to the
+  // account whose password was just checked, preventing account switching.
+  const validIntent = await consumeAdminDevicePasskeyIntent(auth.user.id);
+  if (!validIntent) {
+    await auth.supabase.auth.signOut({ scope: "local" }).catch(() => null);
+    return { success: false, error: "The device verification request expired or belongs to another account. Please sign in again." };
+  }
+
+  const role = await getTrustedUserRole(auth.supabase, auth.user.id).catch(() => null);
+  const linkedMode = await getAdminDeviceLinkRequired(auth.supabase, auth.user.id).catch(() => false);
+  if (role !== "admin" || linkedMode !== true) {
+    await auth.supabase.auth.signOut({ scope: "local" }).catch(() => null);
+    return { success: false, error: "Device passkey verification is only available to linked administrator accounts." };
+  }
+
+  const admin = getSafeAdminClient();
+  if (!admin) {
+    await auth.supabase.auth.signOut({ scope: "local" }).catch(() => null);
+    return { success: false, error: "The device security service is unavailable." };
+  }
+
+  const headerStore = await headers();
+  const userAgent = enrichUserAgentWithClientHints(
+    headerStore.get("user-agent") || "",
+    headerStore,
+  );
+  const device = parseSessionDevice(userAgent, headerStore);
+
+  const restored = await restoreAdminDeviceBindingAfterPasskey(
+    admin,
+    auth.supabase,
+    auth.user.id,
+    credentialId,
+    device,
+  );
+
+  if (!restored) {
+    await admin.from("auth_logs").insert({
+      user_id: auth.user.id,
+      email: auth.user.email,
+      activity_type: "admin_device_passkey_login_blocked",
+      metadata: {
+        role: "admin",
+        deviceLabel: device.label,
+        deviceType: device.deviceType,
+        browser: device.browser,
+        os: device.os,
+      },
+    });
+    await auth.supabase.auth.signOut({ scope: "local" }).catch(() => null);
+    return { success: false, error: "The registered device could not be verified. Access was not restored." };
+  }
+
+  await admin.from("auth_logs").insert({
+    user_id: auth.user.id,
+    email: auth.user.email,
+    activity_type: "admin_device_passkey_login_allowed",
+    metadata: {
+      role: "admin",
+      deviceLabel: device.label,
+      deviceType: device.deviceType,
+      browser: device.browser,
+      os: device.os,
+    },
+  });
+
   revalidatePath("/admin", "layout");
   return { success: true };
 }
