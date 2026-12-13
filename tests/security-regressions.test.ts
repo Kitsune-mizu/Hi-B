@@ -477,6 +477,9 @@ test("single admin session revoke deletes the Auth session and forces the target
   const hardeningMigration = await source(
     "../supabase/migrations/20261213120401_harden_admin_session_revocation_checks.sql",
   );
+  const indexMigration = await source(
+    "../supabase/migrations/20261213120730_index_admin_session_revocations_revoked_by.sql",
+  );
   const baseline = await source("../script/database/hibi_database_baseline.sql");
   const middleware = await source("../lib/supabase/middleware.ts");
   const sessionsApi = await source("../app/api/admin/sessions/route.ts");
@@ -510,6 +513,8 @@ test("single admin session revoke deletes the Auth session and forces the target
     baseline,
     /function public\.is_current_admin_auth_session_active\(\)[\s\S]*?security invoker/i,
   );
+  assert.match(indexMigration, /admin_session_revocations_revoked_by_idx/i);
+  assert.match(baseline, /admin_session_revocations_revoked_by_idx/i);
 
   assert.match(middleware, /isAdminApiPath/);
   assert.match(middleware, /rpc\("is_current_admin_auth_session_active"\)/);
