@@ -4048,6 +4048,10 @@ after insert or update of role on public.users
 for each row
 execute function private.sync_admin_notifications_on_role();
 
+-- Trigger functions are not callable as a public RPC surface.
+revoke all on function private.sync_admin_notifications_on_role()
+  from public, anon, authenticated, service_role;
+
 
 -- =====================================================
 -- SECTION 5 – GRANTS & REVOCATIONS
