@@ -67,7 +67,7 @@ async function setDeviceCookie(userId: string, token: string): Promise<void> {
   });
 }
 
-export async function setAdminDeviceCookie(userId: string, token: string): Promise<void> {\n  await setDeviceCookie(userId, token);\n}\n\nexport async function clearAdminDeviceCookie(userId: string): Promise<void> {
+export async function clearAdminDeviceCookie(userId: string): Promise<void> {
   const store = await cookies();
   store.delete(getCookieName(userId));
 }
@@ -85,16 +85,22 @@ export async function bindAdminDeviceOnLogin(
   device: AdminDeviceDescriptor,
 ): Promise<
   | { success: true; status: AdminDeviceBindingStatus }
-  | { success: false; reason: "already_linked" | "device_verification_required" | "device_recovery_required" | "unavailable"; passkeyCredentialId?: string }
+  | {
+      success: false;
+      reason:
+        | "already_linked"
+        | "device_verification_required"
+        | "device_recovery_required"
+        | "unavailable";
+      passkeyCredentialId?: string;
+    }
 > {
   const sessionId = await getCurrentAuthSessionId(authClient);
   if (!sessionId) return { success: false, reason: "unavailable" };
 
   const cookieStore = await cookies();
   let token = cookieStore.get(getCookieName(userId))?.value ?? "";
-  if (!/^[a-f0-9]{64}$/.test(token)) {
-    token = randomBytes(32).toString("hex");
-  }
+  if (!/^[a-f0-9]{64}$/.test(token)) token = randomBytes(32).toString("hex");
 
   const tokenHash = hashToken(token);
   const deviceValues = {
@@ -123,12 +129,11 @@ export async function bindAdminDeviceOnLogin(
         os: device.os,
         linkedAt: now,
         lastSeenAt: now,
+        passkeyRegistered: false,
       },
     };
   }
 
-  // A unique-key conflict means another request has already completed the
-  // first-device bind. Only the browser holding that exact token may proceed.
   if (insertError.code !== "23505") {
     console.error("[ADMIN_DEVICE_BIND] Failed to create device binding:", insertError);
     return { success: false, reason: "unavailable" };
@@ -136,15 +141,23 @@ export async function bindAdminDeviceOnLogin(
 
   const { data: existing, error: readError } = await admin
     .from("admin_device_links")
-    .select("user_id, token_hash, session_id, device_label, device_type, browser, os, linked_at, last_seen_at, passkey_credential_id, passkey_record_id")
+    .select(
+      "user_id, token_hash, session_id, device_label, device_type, browser, os, linked_at, last_seen_at, passkey_credential_id, passkey_record_id",
+    )
     .eq("user_id", userId)
     .maybeSingle();
 
-  if (readError || !existing) {
-    return { success: false, reason: "unavailable" };
-  }
+  if (readError || !existing) return { success: false, reason: "unavailable" };
+
   if (!safeHashEquals(existing.token_hash, tokenHash)) {
-    return { success: false, reason: "already_linked" };
+    if (typeof existing.passkey_credential_id === "string" && existing.passkey_credential_id) {
+      return {
+        success: false,
+        reason: "device_verification_required",
+        passkeyCredentialId: existing.passkey_credential_id,
+      };
+    }
+    return { success: false, reason: "device_recovery_required" };
   }
 
   const now = new Date().toISOString();
@@ -174,6 +187,7 @@ export async function bindAdminDeviceOnLogin(
       os: existing.os,
       linkedAt: existing.linked_at,
       lastSeenAt: now,
+      passkeyRegistered: !!existing.passkey_credential_id,
     },
   };
 }
@@ -193,7 +207,9 @@ export async function getAdminDeviceBinding(
   const tokenHash = hashToken(token);
   const { data, error } = await admin
     .from("admin_device_links")
-    .select("user_id, token_hash, session_id, device_label, device_type, browser, os, linked_at, last_seen_at, passkey_credential_id, passkey_record_id")
+    .select(
+      "user_id, token_hash, session_id, device_label, device_type, browser, os, linked_at, last_seen_at, passkey_credential_id, passkey_record_id",
+    )
     .eq("user_id", userId)
     .maybeSingle();
 
@@ -210,12 +226,15 @@ export async function getAdminDeviceBinding(
     userId,
     tokenHash,
     sessionId,
+    passkeyCredentialId: data.passkey_credential_id,
+    passkeyRecordId: data.passkey_record_id,
     deviceLabel: data.device_label,
     deviceType: data.device_type,
     browser: data.browser,
     os: data.os,
     linkedAt: data.linked_at,
     lastSeenAt: data.last_seen_at,
+    passkeyRegistered: !!data.passkey_credential_id,
   };
 
   if (touchLastSeen) {
@@ -257,6 +276,7 @@ export async function verifyAdminDeviceBinding(
       os: binding.os,
       linkedAt: binding.linkedAt,
       lastSeenAt: binding.lastSeenAt,
+      passkeyRegistered: binding.passkeyRegistered,
     },
   };
 }
@@ -303,6 +323,7 @@ export async function consumeAdminDevicePasskeyIntent(expectedUserId: string): P
   if (parts.length !== 4) return false;
   const [userId, rawExpiry, nonce, signature] = parts;
   if (!userId || !rawExpiry || !nonce || !signature || userId !== expectedUserId) return false;
+
   const expiresAt = Number(rawExpiry);
   if (!Number.isInteger(expiresAt) || expiresAt < Math.floor(Date.now() / 1000)) return false;
 
