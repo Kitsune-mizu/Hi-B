@@ -309,7 +309,7 @@ test("linked admin sign out preserves its device binding and is separate from un
   )?.[0];
   assert.ok(signOutAction);
   assert.match(signOutAction, /ensureAdminSession\("linked"\)/);
-  assert.match(signOutAction, /auth\.signOut\(\)/);
+  assert.match(signOutAction, /auth\.signOut\(\{ scope: "local" \}\)/);
   assert.match(signOutAction, /Intentionally preserve admin_device_links and the HttpOnly device cookie/);
   assert.doesNotMatch(signOutAction, /unlinkCurrentAdminDevice|clearAdminDeviceCookie/);
   assert.match(linkedUi, /SIGN OUT/);
@@ -332,4 +332,50 @@ test("operator RLS is module-scoped and preserves linked-only user and audit acc
   assert.match(migration, /admin_adjust_product_stock_impl[\s\S]*private\.is_admin_or_operator_safe/);
   assert.match(baseline, /create or replace function private\.is_admin_or_operator_safe/);
   assert.match(baseline, /products_admin_insert[\s\S]*private\.is_admin_or_operator_safe/);
+});
+
+
+test("operator order workflows use server-only customer notifications without generic notification INSERT rights", async () => {
+  const notificationHelper = await source("../lib/helpers/notification-helpers.ts");
+  const orderStatusApi = await source("../app/api/admin/orders/[id]/status/route.ts");
+  const migration = await source("../supabase/migrations/20261213011500_admin_operator_module_access.sql");
+  const baseline = await source("../script/database/hibi_database_baseline.sql");
+
+  assert.match(notificationHelper, /createAdminClient\(\)/);
+  assert.match(notificationHelper, /export async function createOrderStatusUpdatedNotification/);
+  assert.match(orderStatusApi, /createOrderStatusUpdatedNotification/);
+  assert.doesNotMatch(orderStatusApi, /\.from\("notifications"\)/);
+  assert.doesNotMatch(migration, /notifications_owner_or_admin_insert/);
+  assert.match(
+    baseline,
+    /create policy "notifications_owner_or_admin_insert"[\s\S]*private\.is_admin_safe\(\)/,
+  );
+});
+
+test("operators cannot purge archived orders in the UI or through the delete API", async () => {
+  const ordersPage = await source("../app/admin/orders/page.tsx");
+  const ordersTable = await source("../components/admin/realtime-orders-table.tsx");
+  const deleteApi = await source("../app/api/admin/orders/[id]/route.ts");
+
+  assert.match(ordersPage, /getAdminDeviceLinkRequired/);
+  assert.match(ordersPage, /canDeleteArchivedOrders=\{canDeleteArchivedOrders\}/);
+  assert.match(ordersTable, /filterView === "archive" && canDeleteArchivedOrders/);
+  assert.match(ordersTable, /enableRowSelection: filterView === "archive" && canDeleteArchivedOrders/);
+  assert.match(ordersTable, /filterView === "archive" && canDeleteArchivedOrders && selectedIds.length > 0/);
+  assert.match(deleteApi, /requireAdminApiSession\("order-delete"\)/);
+});
+
+test("account mode lookup failures fail closed for privileged admin pages and APIs", async () => {
+  const layout = await source("../app/admin/layout.tsx");
+  const adminApi = await source("../lib/supabase/admin-auth.ts");
+  const pageGuard = await source("../lib/account/admin-account-mode.ts");
+  const settingsAction = await source("../app/actions/admin-settings.ts");
+  const monitoringApi = await source("../app/api/admin/monitoring/route.ts");
+
+  assert.match(layout, /Account mode lookup failed/);
+  assert.match(layout, /account_mode_unavailable/);
+  assert.match(adminApi, /Account mode verification unavailable|reason: "service_unavailable"/);
+  assert.match(pageGuard, /catch\(\(\) => null\)/);
+  assert.match(settingsAction, /Unable to verify administrator account mode/);
+  assert.match(monitoringApi, /Account mode verification unavailable/);
 });
