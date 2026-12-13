@@ -179,7 +179,14 @@ test("linked admin devices use a platform passkey when the fast-path cookie is m
   const migration = await source(
     "../supabase/migrations/20261213080610_admin_device_platform_passkeys.sql",
   );
+  const secureCredentialMigration = await source(
+    "../supabase/migrations/20261213081800_secure_admin_device_passkey_credential.sql",
+  );
+  const normalizeCredentialMigration = await source(
+    "../supabase/migrations/20261213081900_normalize_device_passkey_credential_id.sql",
+  );
   const baseline = await source("../script/database/hibi_database_baseline.sql");
+  const supabaseClient = await source("../lib/supabase/client.ts");
   const binding = await source("../lib/account/admin-device-binding.ts");
   const webauthn = await source("../lib/account/admin-device-webauthn.ts");
   const login = await source("../app/panel/login/page.tsx");
@@ -190,6 +197,14 @@ test("linked admin devices use a platform passkey when the fast-path cookie is m
   assert.match(migration, /add column if not exists passkey_credential_id text/i);
   assert.match(migration, /add column if not exists passkey_record_id uuid/i);
   assert.match(migration, /admin_device_links_passkey_credential_id_uidx/i);
+  assert.match(secureCredentialMigration, /auth\\.webauthn_credentials/);
+  assert.match(secureCredentialMigration, /backup_eligible is false/);
+  assert.match(secureCredentialMigration, /backed_up is false/);
+  assert.match(secureCredentialMigration, /to service_role/);
+  assert.match(normalizeCredentialMigration, /chr\\(10\\)/);
+  assert.match(baseline, /is_admin_device_bound_passkey/);
+  assert.match(baseline, /backup_eligible is false/);
+  assert.match(supabaseClient, /experimental:\s*\{\s*passkey:\s*true/);
   assert.match(baseline, /passkey_credential_id text/i);
   assert.match(baseline, /passkey_record_id uuid/i);
   assert.match(binding, /device_verification_required/);
@@ -209,6 +224,7 @@ test("linked admin devices use a platform passkey when the fast-path cookie is m
   assert.match(login, /completeAdminDevicePasskeyLogin/);
   assert.match(settingsActions, /registerAdminDevicePasskey/);
   assert.match(settingsActions, /completeAdminDevicePasskeyLogin/);
+  assert.match(settingsActions, /is_admin_device_bound_passkey/);
   assert.match(settingsActions, /restoreAdminDeviceBindingAfterPasskey/);
   assert.match(settingsUi, /REGISTER DEVICE PASSKEY/);
   assert.match(settingsUi, /another browser can verify this device/);
