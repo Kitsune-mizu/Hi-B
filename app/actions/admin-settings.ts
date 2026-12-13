@@ -122,10 +122,15 @@ async function ensureAdminSession(mode: "any" | "linked" | "sessions" = "any") {
     return { ok: false as const, error: "Access denied. Administrator privileges are required." };
   }
 
-  const deviceLinkRequired = await getAdminDeviceLinkRequired(
-    auth.supabase,
-    auth.user.id,
-  ).catch(() => true);
+  let deviceLinkRequired: boolean;
+  try {
+    deviceLinkRequired = await getAdminDeviceLinkRequired(
+      auth.supabase,
+      auth.user.id,
+    );
+  } catch {
+    return { ok: false as const, error: "Unable to verify administrator account mode. Please sign in again." };
+  }
 
   if (mode === "linked" && !deviceLinkRequired) {
     return { ok: false as const, error: "Device unlink is only available for linked administrator accounts." };
