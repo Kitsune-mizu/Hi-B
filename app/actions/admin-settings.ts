@@ -757,7 +757,7 @@ export async function revokeSingleAdminSession(
   if (targetUserId !== session.user.id) {
     return {
       success: false,
-      error: "Only sessions belonging to your own admin account can be revoked.",
+      error: "Operators can only revoke sessions from their own account.",
     };
   }
 
