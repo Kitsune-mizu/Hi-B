@@ -381,7 +381,20 @@ export async function updateSession(
 
         if (isTransientBackendError(dbError)) {
           supabaseResponse.headers.set("x-hibi-service-status", "degraded");
+          if (isAdminApiPath) {
+            return NextResponse.json(
+              { success: false, error: "Admin session validation is temporarily unavailable." },
+              { status: 503, headers: { "Cache-Control": "no-store" } },
+            );
+          }
           return supabaseResponse;
+        }
+
+        if (isAdminApiPath) {
+          return NextResponse.json(
+            { success: false, error: "Unable to validate admin access." },
+            { status: 503, headers: { "Cache-Control": "no-store" } },
+          );
         }
 
         const url = request.nextUrl.clone();
