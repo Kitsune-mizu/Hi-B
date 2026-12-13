@@ -25,8 +25,6 @@ import {
   type SessionDeviceType,
 } from "@/lib/account/session-device";
 
-const SESSION_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
-
 export interface AdminSessionRecord {
   id: string;
   slotNumber: number;
@@ -79,13 +77,6 @@ export type AdminSettingsPageData =
       telemetry: AdminSettingsTelemetry;
     }
   | { mode: "sessions"; telemetry: AdminSettingsTelemetry };
-
-function normalizeDeviceType(value: unknown): SessionDeviceType {
-  if (value === "mobile" || value === "tablet" || value === "desktop") {
-    return value;
-  }
-  return "desktop";
-}
 
 function formatNetworkIp(rawIp: string | null | undefined): string {
   const cleaned = typeof rawIp === "string" ? rawIp.trim() : "";
@@ -340,19 +331,6 @@ async function buildAdminSettingsTelemetry(
     ? Array.from(new Set([session.user.id, ...adminMap.keys()]))
     : [session.user.id];
 
-  const sessionLogsQuery = includeSessionManagement
-    ? admin
-        .from("auth_logs")
-        .select("id, user_id, email, activity_type, metadata, created_at")
-        .in("user_id", adminIds)
-        .in("activity_type", [
-          "session_heartbeat",
-          "session_signed_out",
-          "session_revoke_others",
-        ])
-        .order("created_at", { ascending: false })
-        .limit(120)
-    : null;
   const loginHistoryQuery = includeAdministratorDetails
     ? admin
         .from("login_history")
@@ -362,211 +340,84 @@ async function buildAdminSettingsTelemetry(
         .limit(20)
     : null;
 
-  const [sessionLogsRes, loginHistoryRes] = await Promise.all([
-    sessionLogsQuery,
-    loginHistoryQuery,
-  ]);
-
-  const sessionLogs = sessionLogsRes?.data || [];
+  const [loginHistoryRes] = await Promise.all([loginHistoryQuery]);
   const loginRows = (loginHistoryRes?.data || []) as Record<string, unknown>[];
 
-  const userRevokeCutoff = new Map<string, number>();
-  const signedOutSessionIds = new Set<string>();
-  const signedOutDeviceCutoff = new Map<string, number>();
+  type AuthSessionTelemetryRow = {
+    session_id: string;
+    created_at: string;
+    last_active_at: string;
+    user_agent: string | null;
+    ip_address: string | null;
+  };
 
-  for (const log of sessionLogs) {
-    const meta = (log.metadata as Record<string, unknown> | null) || {};
-    const logTime = Date.parse(log.created_at);
-    const uid = String(log.user_id || "");
-
-    if (log.activity_type === "session_revoke_others" && uid) {
-      const prev = userRevokeCutoff.get(uid) || 0;
-      if (logTime > prev) {
-        userRevokeCutoff.set(uid, logTime);
-      }
+  let authSessionRows: AuthSessionTelemetryRow[] = [];
+  if (includeSessionManagement) {
+    if (!currentSessionId) {
+      return {
+        success: false,
+        error: "The current administrator session could not be identified.",
+      };
     }
 
-    if (log.activity_type === "session_signed_out") {
-      const sid = typeof meta.sessionId === "string" ? meta.sessionId : null;
-      if (sid) {
-        signedOutSessionIds.add(sid);
-      }
-      const dLabel =
-        typeof meta.deviceLabel === "string" ? meta.deviceLabel : "";
-      if (uid && dLabel && Number.isFinite(logTime)) {
-        const key = `${uid}:${dLabel}`;
-        const prev = signedOutDeviceCutoff.get(key) || 0;
-        if (logTime > prev) {
-          signedOutDeviceCutoff.set(key, logTime);
-        }
-      }
+    const { data, error } = await admin.rpc(
+      "get_admin_auth_session_telemetry",
+      { p_user_id: session.user.id },
+    );
+    if (error) {
+      console.error("[ADMIN_SESSION_TELEMETRY_ERROR]", error);
+      return {
+        success: false,
+        error: "Unable to load active administrator sessions.",
+      };
+    }
+
+    authSessionRows = (data || []) as AuthSessionTelemetryRow[];
+    if (!authSessionRows.some((row) => row.session_id === currentSessionId)) {
+      return {
+        success: false,
+        error: "The current administrator session is no longer active.",
+      };
     }
   }
 
   const rawSessionsMap = new Map<string, Omit<AdminSessionRecord, "slotNumber">>();
 
-  if (includeSessionManagement) {
-    const currentKey = currentSessionId || `current:${session.user.id}`;
-    rawSessionsMap.set(currentKey, {
-      id: currentKey,
-      sessionId: currentSessionId,
+  for (const row of authSessionRows) {
+    const isCurrent = row.session_id === currentSessionId;
+    const userAgent =
+      typeof row.user_agent === "string" && row.user_agent.trim()
+        ? row.user_agent
+        : isCurrent
+          ? currentUserAgent
+          : "";
+    const parsed = parseSessionDevice(
+      isCurrent
+        ? enrichUserAgentWithClientHints(userAgent, headerStore)
+        : userAgent,
+      isCurrent ? headerStore : undefined,
+    );
+
+    rawSessionsMap.set(row.session_id, {
+      id: row.session_id,
+      sessionId: row.session_id,
       userId: session.user.id,
       adminName: currentAdminInfo.name,
       adminEmail: currentAdminInfo.email,
-      deviceLabel: currentParsed.label,
-      deviceType: currentParsed.deviceType,
-      browser: currentParsed.browser,
-      os: currentParsed.os,
-      ipAddress: currentIp,
-      signedInAt: session.user.last_sign_in_at || nowIso,
-      lastActiveAt: nowIso,
-      isCurrent: true,
-      isOwnAccount: true,
-    });
-  }
-
-  for (const log of sessionLogs) {
-    if (log.activity_type !== "session_heartbeat") continue;
-    const uid = String(log.user_id || "");
-    if (!uid) continue;
-
-    const logTime = Date.parse(log.created_at);
-    const minValid = Math.max(
-      userRevokeCutoff.get(uid) || 0,
-      nowMs - SESSION_WINDOW_MS,
-    );
-    if (!Number.isFinite(logTime) || logTime < minValid) continue;
-
-    const meta = (log.metadata as Record<string, unknown> | null) || {};
-    const sid = typeof meta.sessionId === "string" ? meta.sessionId : null;
-
-    if (sid && (sid === currentSessionId || signedOutSessionIds.has(sid))) {
-      continue;
-    }
-
-    const rawUa = typeof meta.userAgent === "string" ? meta.userAgent : "";
-    const parsed = rawUa
-      ? parseSessionDevice(rawUa)
-      : {
-          label:
-            typeof meta.deviceLabel === "string"
-              ? meta.deviceLabel
-              : "Desktop Browser",
-          deviceType: normalizeDeviceType(meta.deviceType),
-          browser: typeof meta.browser === "string" ? meta.browser : "Browser",
-          os: typeof meta.os === "string" ? meta.os : "Unknown OS",
-        };
-
-    const deviceCutoff = signedOutDeviceCutoff.get(`${uid}:${parsed.label}`) || 0;
-    if (!sid && logTime <= deviceCutoff) {
-      continue;
-    }
-
-    if (
-      !sid &&
-      uid === session.user.id &&
-      parsed.label === currentParsed.label &&
-      parsed.os === currentParsed.os
-    ) {
-      continue;
-    }
-
-    const dedupeKey = sid || `hb:${uid}:${parsed.label}:${parsed.os}`;
-    if (rawSessionsMap.has(dedupeKey)) continue;
-
-    const owner = adminMap.get(uid) || {
-      name:
-        (typeof meta.adminName === "string" && meta.adminName) ||
-        (typeof log.email === "string"
-          ? log.email.split("@")[0]
-          : "Administrator"),
-      email: typeof log.email === "string" ? log.email : "",
-    };
-
-    rawSessionsMap.set(dedupeKey, {
-      id: dedupeKey,
-      sessionId: sid,
-      userId: uid,
-      adminName: owner.name,
-      adminEmail: owner.email,
       deviceLabel: parsed.label,
       deviceType: parsed.deviceType,
       browser: parsed.browser,
       os: parsed.os,
       ipAddress: formatNetworkIp(
-        typeof meta.ipAddress === "string" ? meta.ipAddress : null,
+        row.ip_address || (isCurrent ? currentIp : null),
       ),
-      signedInAt:
-        typeof meta.signedInAt === "string" && meta.signedInAt
-          ? meta.signedInAt
-          : log.created_at,
-      lastActiveAt: log.created_at,
-      isCurrent: false,
-      isOwnAccount: uid === session.user.id,
+      signedInAt: row.created_at,
+      lastActiveAt: row.last_active_at || row.created_at,
+      isCurrent,
+      isOwnAccount: true,
     });
   }
 
-  if (includeSessionManagement) {
-    for (const row of loginRows) {
-      const uid = typeof row.user_id === "string" ? row.user_id : "";
-      const createdAt = typeof row.created_at === "string" ? row.created_at : "";
-      if (!uid || !createdAt) continue;
-
-      const rowTime = Date.parse(createdAt);
-      const minValid = Math.max(
-        userRevokeCutoff.get(uid) || 0,
-        nowMs - SESSION_WINDOW_MS,
-      );
-      if (!Number.isFinite(rowTime) || rowTime < minValid) continue;
-
-      const ua = typeof row.user_agent === "string" ? row.user_agent : "";
-      if (!ua.trim()) continue;
-
-      const parsed = parseSessionDevice(ua);
-      const deviceCutoff = signedOutDeviceCutoff.get(`${uid}:${parsed.label}`) || 0;
-      if (rowTime <= deviceCutoff) continue;
-
-      const alreadyExists = Array.from(rawSessionsMap.values()).some(
-        (s) =>
-          s.userId === uid &&
-          s.deviceLabel === parsed.label &&
-          s.os === parsed.os,
-      );
-      if (alreadyExists) continue;
-
-      const owner = adminMap.get(uid) || {
-        name: "Administrator",
-        email: "",
-      };
-
-      const fallbackId =
-        typeof row.id === "string"
-          ? `login:${row.id}`
-          : `login:${uid}:${parsed.label}:${createdAt}`;
-
-      rawSessionsMap.set(fallbackId, {
-        id: fallbackId,
-        sessionId: null,
-        userId: uid,
-        adminName: owner.name,
-        adminEmail: owner.email,
-        deviceLabel: parsed.label,
-        deviceType: parsed.deviceType,
-        browser: parsed.browser,
-        os: parsed.os,
-        ipAddress: formatNetworkIp(
-          typeof row.ip_address === "string" ? row.ip_address : null,
-        ),
-        signedInAt: createdAt,
-        lastActiveAt: createdAt,
-        isCurrent: false,
-        isOwnAccount: uid === session.user.id,
-      });
-    }
-  }
-
-  // Urutkan berdasarkan waktu login paling awal (earliest login = NO. 01, dst.)
-  // Jika admin NO. 01 keluar, admin NO. 02 otomatis naik menjadi NO. 01.
   const chronologicallySorted = Array.from(rawSessionsMap.values()).sort((a, b) => {
     const timeA = Date.parse(a.signedInAt) || 0;
     const timeB = Date.parse(b.signedInAt) || 0;
@@ -591,22 +442,6 @@ async function buildAdminSettingsTelemetry(
 
     let rawUa = typeof row.user_agent === "string" ? row.user_agent.trim() : "";
     let rawIp = typeof row.ip_address === "string" ? row.ip_address.trim() : "";
-
-    if ((!rawUa || !rawIp) && Number.isFinite(rowTime)) {
-      const matchedHeartbeat = sessionLogs.find((log) => {
-        if (String(log.user_id || "") !== uid) return false;
-        const logTime = Date.parse(log.created_at);
-        return Number.isFinite(logTime) && Math.abs(logTime - rowTime) <= 5 * 60_000;
-      });
-      const hbMeta =
-        (matchedHeartbeat?.metadata as Record<string, unknown> | null) || null;
-      if (!rawUa && typeof hbMeta?.userAgent === "string") {
-        rawUa = hbMeta.userAgent;
-      }
-      if (!rawIp && typeof hbMeta?.ipAddress === "string") {
-        rawIp = hbMeta.ipAddress;
-      }
-    }
 
     const parsed = rawUa
       ? parseSessionDevice(rawUa)
