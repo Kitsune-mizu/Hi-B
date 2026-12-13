@@ -121,17 +121,6 @@ using (
   )
 );
 
--- An operator can create customer order-status notifications, but can only
--- read/update/delete their own notification rows. Global admin notification
--- management remains linked-admin only.
-drop policy if exists "notifications_owner_or_admin_insert" on public.notifications;
-create policy "notifications_owner_or_admin_insert"
-on public.notifications for insert to authenticated
-with check (
-  user_id = (select auth.uid())
-  or (select private.is_admin_or_operator_safe())
-);
-
 -- INVENTORY: product operators can inspect stock movement and stock alert settings.
 drop policy if exists "inventory_movements_admin_read" on public.inventory_movements;
 create policy "inventory_movements_admin_read"
