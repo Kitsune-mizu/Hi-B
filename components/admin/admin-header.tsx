@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { audiowide } from "@/lib/fonts";
 import { m } from "motion/react";
-import { ShieldCheck } from "lucide-react";
+import { Lock, ShieldCheck } from "lucide-react";
 import { HikaruLogoMinimal } from "@/components/ui/hikaru-logo";
 import { NotificationCenter } from "@/components/notifications/notification-center";
 import { cn } from "@/lib/utils";
@@ -295,6 +295,39 @@ export function AdminHeader({
                   </div>
                   <span className="text-[9px] font-mono text-slate-500 font-semibold uppercase tracking-[0.18em] mt-0.5">
                     OP // UNIT-{paddedSlot} OF {paddedTotal}
+                  </span>
+                </div>
+              </Link>
+            )}
+
+            {!sessionManagementEnabled && mounted && user && (
+              <Link
+                href="/admin/settings"
+                title="Linked Administrator Device — Open Device Security Settings"
+                className="group relative overflow-hidden flex items-center gap-3 px-3 h-11 rounded-[8px] border border-slate-200/90 bg-slate-50/70 hover:bg-white hover:border-slate-300 transition-all duration-200 active:scale-[0.99] select-none"
+              >
+                <span className="absolute bottom-0 left-0 h-[2px] w-0 bg-[#E10600] transition-all duration-300 group-hover:w-full" />
+
+                <div className="relative h-8 min-w-[2.4rem] px-2 rounded-[6px] border border-emerald-200 bg-emerald-50 text-emerald-800 flex flex-col items-center justify-center shrink-0 transition-colors group-hover:border-emerald-300">
+                  <span className="absolute top-0 right-0 h-1.5 w-1.5 rounded-bl-[2px] bg-emerald-500" />
+                  <Lock className="h-3.5 w-3.5 text-emerald-700" />
+                  <span className="font-mono text-[7px] font-black uppercase tracking-widest leading-none mt-0.5">
+                    LOCK
+                  </span>
+                </div>
+
+                <div className="hidden sm:flex flex-col items-start leading-tight text-left">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-900">
+                      {displayName}
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-[4px] border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[8px] font-black uppercase leading-none text-emerald-700">
+                      <span className="h-1 w-1 rounded-full bg-emerald-500 animate-pulse" />
+                      LINKED
+                    </span>
+                  </div>
+                  <span className="text-[9px] font-mono text-slate-500 font-semibold uppercase tracking-[0.18em] mt-0.5">
+                    NODE // DEVICE-LOCKED
                   </span>
                 </div>
               </Link>

@@ -189,32 +189,35 @@ export function AdminSidebar({ deviceLinkRequired }: { deviceLinkRequired: boole
               <Button
                 variant="ghost"
                 className={cn(
-                  "w-full justify-between h-11 px-3.5 rounded-[8px] transition-colors duration-200 group relative border overflow-hidden",
+                  "w-full justify-between h-11 px-3.5 rounded-[8px] transition-all duration-200 active:scale-[0.99] group relative border overflow-hidden",
                   isActive
                     ? "bg-slate-100/95 hover:bg-slate-100 text-slate-950 hover:text-slate-950 border-slate-300/90 shadow-2xs"
-                    : "bg-transparent text-slate-600 border-transparent hover:bg-slate-50/90 hover:border-slate-200/90 hover:text-slate-950"
+                    : "bg-transparent text-slate-600 border-transparent hover:bg-slate-100/80 hover:border-slate-300/80 hover:text-slate-950"
                 )}
               >
-                {isActive && (
-                  <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-[2px] bg-[#E10600]" />
-                )}
+                <span
+                  className={cn(
+                    "absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-[2px] bg-[#E10600] transition-transform duration-200 origin-center",
+                    isActive ? "scale-y-100" : "scale-y-0 group-hover:scale-y-100 opacity-75"
+                  )}
+                />
 
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span
                     className={cn(
                       audiowide.className,
-                      "rounded-[4px] text-[9px] px-1.5 py-0.5 leading-none tracking-wider transition-colors shrink-0",
+                      "rounded-[4px] text-[9px] px-1.5 py-0.5 leading-none tracking-wider transition-colors duration-200 shrink-0",
                       isActive
                         ? "bg-[#FFE600] text-slate-950"
-                        : "bg-slate-100 text-slate-500 group-hover:bg-slate-200/80 group-hover:text-slate-800"
+                        : "bg-slate-100 text-slate-500 group-hover:bg-slate-900 group-hover:text-white"
                     )}
                   >
                     {item.code}
                   </span>
                   <Icon
                     className={cn(
-                      "h-3.5 w-3.5 shrink-0 transition-colors",
-                      isActive ? "text-[#E10600]" : "text-slate-400 group-hover:text-slate-700"
+                      "h-3.5 w-3.5 shrink-0 transition-colors duration-200",
+                      isActive ? "text-[#E10600]" : "text-slate-400 group-hover:text-[#E10600]"
                     )}
                   />
                   <span className="font-bold text-xs uppercase tracking-wider truncate">

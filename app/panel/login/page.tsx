@@ -8,7 +8,7 @@ import { AnimatePresence, m, MotionConfig } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Shield, ShieldAlert, Lock, Loader2, ArrowLeft } from "lucide-react";
+import { Shield, ShieldAlert, ShieldCheck, Lock, Loader2, ArrowLeft } from "lucide-react";
 import { signInUser } from "@/app/actions/auth-actions";
 import { useAuth } from "@/contexts/auth-context";
 import { getSafeRedirectPath } from "@/lib/helpers/auth-redirect";
@@ -107,10 +107,18 @@ function AdminPanelLoginForm() {
   const searchParams = useSearchParams();
   const { retryAuth } = useAuth();
   const error = searchParams.get("error");
+  const status = searchParams.get("status");
   const [isLoading, setIsLoading] = useState(false);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lockoutUntil, setLockoutUntil] = useState<number | null>(null);
   const [remainingSeconds, setRemainingSeconds] = useState(0);
+  const [statusNotice, setStatusNotice] = useState<string | null>(
+    error === "device_unlinked"
+      ? "Device unlinked successfully. Sign in here to link this browser as your new admin device."
+      : status === "signed_out"
+        ? "Session closed. Your linked device registration remains active on this browser."
+        : null,
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(
     error === "invalid"
       ? "Invalid email or password"
@@ -120,9 +128,7 @@ function AdminPanelLoginForm() {
           ? "This admin account is already linked to a different device. Use the linked device to unlink it before signing in here."
           : error === "device_session_required"
             ? "Your administrator session needs to be refreshed. Sign in again from the browser you want to link."
-            : error === "device_unlinked"
-              ? "Device unlinked successfully. Sign in here to link this browser as your new admin device."
-              : null,
+            : null,
   );
 
   // Pulihkan state peringatan & lockout dari localStorage (tahan hard refresh)
@@ -216,6 +222,7 @@ function AdminPanelLoginForm() {
     if (isLocked) return;
 
     setIsLoading(true);
+    setStatusNotice(null);
 
     const formData = new FormData(e.currentTarget);
     const email = ((formData.get("email") as string) || "").trim();
@@ -569,6 +576,22 @@ function AdminPanelLoginForm() {
             </div>
 
             <AnimatePresence mode="wait">
+              {/* Informational / Success Device Status Banner */}
+              {!isLocked && !errorMessage && statusNotice && (
+                <m.div
+                  key="status-notice-banner"
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.24, ease: CYBER_EASE }}
+                  role="status"
+                  className="mb-5 rounded-lg border border-emerald-500/45 bg-emerald-500/10 p-3 text-xs leading-relaxed text-emerald-300 flex items-start gap-2.5"
+                >
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400 mt-0.5" />
+                  <span>{statusNotice}</span>
+                </m.div>
+              )}
+
               {/* Restricted Lockout Alert Banner */}
               {isLocked && (
                 <m.div
