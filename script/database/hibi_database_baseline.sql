@@ -4158,6 +4158,7 @@ grant execute on function public.request_order_cancellation(uuid, text) to authe
 
 -- Return only safe per-session telemetry for the requested non-linked admin account.
 -- The Auth session creation timestamp is the canonical source for stable slot numbering.
+-- Return safe per-session telemetry and prefer the browser User-Agent captured by the server.
 create or replace function public.get_admin_auth_session_telemetry(
   p_user_id uuid
 )
@@ -4185,11 +4186,26 @@ as $function$
       auth_session.updated_at,
       auth_session.created_at
     ) as last_active_at,
-    auth_session.user_agent,
-    host(auth_session.ip) as ip_address
+    coalesce(
+      nullif(heartbeat.metadata ->> 'userAgent', ''),
+      nullif(auth_session.user_agent, '')
+    ) as user_agent,
+    coalesce(
+      host(auth_session.ip),
+      nullif(heartbeat.metadata ->> 'ipAddress', '')
+    ) as ip_address
   from auth.sessions as auth_session
   join public.users as app_user
     on app_user.id = auth_session.user_id
+  left join lateral (
+    select auth_log.metadata
+    from public.auth_logs as auth_log
+    where auth_log.user_id = auth_session.user_id
+      and auth_log.activity_type = 'session_heartbeat'
+      and auth_log.metadata ->> 'sessionId' = auth_session.id::text
+    order by auth_log.created_at desc
+    limit 1
+  ) as heartbeat on true
   where auth_session.user_id = p_user_id
     and app_user.role = 'admin'
     and app_user.device_link_required is false
