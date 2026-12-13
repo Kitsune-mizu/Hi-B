@@ -3159,26 +3159,26 @@ drop policy if exists "notifications_own"                     on public.notifica
 create policy "notifications_owner_read"
 on public.notifications for select
 to authenticated
-using (user_id = (select auth.uid()) or (select private.is_admin_safe()));
+using (user_id = (select auth.uid()) or (select private.is_admin_or_operator_safe()));
 
 drop policy if exists "notifications_owner_or_admin_insert" on public.notifications;
 create policy "notifications_owner_or_admin_insert"
 on public.notifications for insert
 to authenticated
-with check (user_id = (select auth.uid()) or (select private.is_admin_safe()));
+with check (user_id = (select auth.uid()) or (select private.is_admin_or_operator_safe()));
 
 drop policy if exists "notifications_owner_or_admin_update" on public.notifications;
 create policy "notifications_owner_or_admin_update"
 on public.notifications for update
 to authenticated
-using      (user_id = (select auth.uid()) or (select private.is_admin_safe()))
-with check (user_id = (select auth.uid()) or (select private.is_admin_safe()));
+using      (user_id = (select auth.uid()) or (select private.is_admin_or_operator_safe()))
+with check (user_id = (select auth.uid()) or (select private.is_admin_or_operator_safe()));
 
 drop policy if exists "notifications_owner_or_admin_delete" on public.notifications;
 create policy "notifications_owner_or_admin_delete"
 on public.notifications for delete
 to authenticated
-using (user_id = (select auth.uid()) or (select private.is_admin_safe()));
+using (user_id = (select auth.uid()) or (select private.is_admin_or_operator_safe()));
 
 drop policy if exists "service_role_notifications" on public.notifications;
 create policy "service_role_notifications"
@@ -3954,6 +3954,100 @@ before update of status on public.orders
 for each row
 when (old.status = 'canceled_request' and new.status = 'cancelled')
 execute function private.restore_order_stock_on_cancellation();
+
+-- A trusted trigger copies the current operational notification history to
+-- newly provisioned administrators and accounts promoted to administrator.
+create or replace function private.sync_admin_notifications_on_role()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, pg_temp
+as $function$
+begin
+  if new.role is distinct from 'admin' then
+    return new;
+  end if;
+
+  if tg_op = 'UPDATE' and old.role is not distinct from new.role then
+    return new;
+  end if;
+
+  with source_notifications as (
+    select distinct on (
+      n.type,
+      n.message,
+      n.link,
+      date_trunc('second', n.created_at)
+    )
+      n.title,
+      n.message,
+      n.link,
+      n.category,
+      n.priority,
+      n.type,
+      n.metadata,
+      n.created_at
+    from public.notifications as n
+    join public.users as source_admin
+      on source_admin.id = n.user_id
+     and source_admin.role = 'admin'
+    where coalesce(n.link, '') like '/admin/%'
+       or n.type in ('new_order', 'low_stock', 'product_update', 'order_cancelled')
+    order by
+      n.type,
+      n.message,
+      n.link,
+      date_trunc('second', n.created_at),
+      n.created_at,
+      n.id
+  )
+  insert into public.notifications (
+    user_id,
+    title,
+    message,
+    link,
+    category,
+    priority,
+    type,
+    metadata,
+    read_status,
+    read_at,
+    created_at
+  )
+  select
+    new.id,
+    source.title,
+    source.message,
+    source.link,
+    source.category,
+    source.priority,
+    source.type,
+    source.metadata,
+    false,
+    null,
+    source.created_at
+  from source_notifications as source
+  where not exists (
+    select 1
+    from public.notifications as existing
+    where existing.user_id = new.id
+      and existing.type is not distinct from source.type
+      and existing.message = source.message
+      and existing.link is not distinct from source.link
+      and date_trunc('second', existing.created_at) =
+          date_trunc('second', source.created_at)
+  );
+
+  return new;
+end;
+$function$;
+
+drop trigger if exists users_sync_admin_notifications on public.users;
+create trigger users_sync_admin_notifications
+after insert or update of role on public.users
+for each row
+execute function private.sync_admin_notifications_on_role();
+
 
 -- =====================================================
 -- SECTION 5 – GRANTS & REVOCATIONS
