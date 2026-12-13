@@ -54,9 +54,18 @@ Migration berikut telah tercatat di Production:
 
 Migration berikut juga telah tercatat di Production:
 
-- `20261212170000_admin_device_link_modes` - menambahkan `users.device_link_required` dengan default `true` dan memperbarui `private.is_admin_safe()` agar mode linked tetap memvalidasi session, sementara mode false mengizinkan admin multi-device.
+- `20261212170000_admin_device_link_modes` - menambahkan `users.device_link_required` dengan default `true`. Akun yang sudah ada tetap berada dalam mode linked.
 
-Aplikasi dapat dideploy setelah PR di-merge. Setelah rilis, login ulang dari browser yang sebelumnya terhubung untuk memperbarui pasangan Auth session. Jangan set `device_link_required=false` kecuali akun tersebut memang boleh memakai hak admin penuh dari beberapa perangkat; flag ini bukan sistem izin operator terbatas.
+Migration berikut berada di branch operator-access dan **belum diterapkan ke Production**:
+
+- `20261213011500_admin_operator_module_access` - membatasi `private.is_admin_safe()` untuk linked admin, memperkenalkan helper RLS khusus modul operator, dan membatasi Products/Orders/Inventory/notification policy sesuai akses operator.
+
+Mode akun setelah migration lanjutan:
+- `device_link_required=true`: linked admin penuh; menu lengkap, Linked Device, Admin Account, Security & Clearance, Login Audit History, dan Sign Out yang tidak menghapus binding.
+- `device_link_required=false`: operator multi-device dengan menu Dashboard, Products, Orders, Notifications, dan Settings saja. Settings hanya berisi Session Management untuk sesi milik akun itu sendiri; tidak ada panel Admin Account/Security/History atau daftar email admin lain.
+- Customers, Analytics, Monitoring, payment reconciliation, admin audit global, dan penghapusan order arsip hanya untuk linked admin. Operator tetap dapat mengelola produk/stok dan memproses order.
+
+Jangan mengubah akun menjadi mode operator sebelum aplikasi dan migration pembatasan ini sama-sama sudah dirilis. Migration baru ini forward-only dan harus diterapkan setelah PR selesai divalidasi; jangan mengedit migration versi lama yang sudah applied.
 
 ## Migration akun dan keamanan (5 Desember 2026)
 
