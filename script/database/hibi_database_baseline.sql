@@ -110,13 +110,24 @@ create table if not exists public.admin_device_links (
     check (device_type in ('desktop', 'mobile', 'tablet')),
   browser text not null default 'Browser',
   os text not null default 'Unknown OS',
+  passkey_credential_id text,
+  passkey_record_id uuid,
   linked_at timestamptz not null default now(),
   last_seen_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint admin_device_links_passkey_pair_check check (
+    (passkey_credential_id is null and passkey_record_id is null)
+    or
+    (passkey_credential_id is not null and passkey_record_id is not null)
+  )
 );
 
+create unique index if not exists admin_device_links_passkey_credential_id_uidx
+  on public.admin_device_links (passkey_credential_id)
+  where passkey_credential_id is not null;
+
 comment on table public.admin_device_links is
-  'Server-only administrator device binding. Stores a token hash, never the raw browser token.';
+  'Server-only administrator device binding. Stores a hashed fast-path cookie and a device-bound platform passkey reference; never stores private keys or biometric data.';
 
 -- =====================================================
 -- PRODUCTS
