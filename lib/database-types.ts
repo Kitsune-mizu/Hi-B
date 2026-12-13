@@ -1356,6 +1356,13 @@ export type Database = {
         }
         Returns: Json
       }
+      is_admin_device_bound_passkey: {
+        Args: {
+          p_user_id: string
+          p_credential_id: string
+        }
+        Returns: boolean
+      }
       create_order_from_cart: {
         Args: {
           p_carrier: string
