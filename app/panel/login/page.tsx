@@ -10,6 +10,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Shield, ShieldAlert, ShieldCheck, Lock, Loader2, ArrowLeft } from "lucide-react";
 import { signInUser } from "@/app/actions/auth-actions";
+import { completeAdminDevicePasskeyLogin } from "@/app/actions/admin-settings";
+import { createClient } from "@/lib/supabase/client";
+import { authenticateDeviceBoundAdminPasskey } from "@/lib/account/admin-device-webauthn";
 import { useAuth } from "@/contexts/auth-context";
 import { getSafeRedirectPath } from "@/lib/helpers/auth-redirect";
 import {
@@ -114,7 +117,7 @@ function AdminPanelLoginForm() {
   const [remainingSeconds, setRemainingSeconds] = useState(0);
   const [statusNotice, setStatusNotice] = useState<string | null>(
     error === "device_unlinked"
-      ? "Device unlinked successfully. Sign in here to link this browser as your new admin device."
+      ? "Device unlinked successfully. Sign in here to link this device again."
       : status === "signed_out"
         ? "Session closed. Your linked device registration remains active on this browser."
         : null,
@@ -232,20 +235,57 @@ function AdminPanelLoginForm() {
       const result = await signInUser(email, password, "admin");
 
       if (!result.success) {
-        if (result.details?.errorType === "admin_device_mismatch") {
-          setErrorMessage(result.error || "This account is linked to another device. Unlink it from the currently linked device first.");
+        if (result.details?.errorType === "admin_device_passkey_required") {
+          const credentialId = result.details.passkeyCredentialId;
+          if (typeof credentialId !== "string") {
+            setErrorMessage("The registered platform security key could not be identified. Sign in again.");
+            setIsLoading(false);
+            return;
+          }
+
+          try {
+            setStatusNotice("Verify this device using its built-in platform security.");
+            const supabase = createClient();
+            const verifiedCredentialId = await authenticateDeviceBoundAdminPasskey(
+              supabase,
+              credentialId,
+            );
+            const completion = await completeAdminDevicePasskeyLogin(verifiedCredentialId);
+            if (!completion.success) {
+              await supabase.auth.signOut({ scope: "local" }).catch(() => null);
+              setErrorMessage(completion.error || "Device verification failed.");
+              setStatusNotice(null);
+              setIsLoading(false);
+              return;
+            }
+          } catch (verificationError) {
+            await createClient().auth.signOut({ scope: "local" }).catch(() => null);
+            setErrorMessage(
+              verificationError instanceof Error
+                ? verificationError.message
+                : "The platform device could not be verified.",
+            );
+            setStatusNotice(null);
+            setIsLoading(false);
+            return;
+          }
+        } else if (result.details?.errorType === "admin_device_mismatch") {
+          setErrorMessage(
+            result.error ||
+              "This device has not registered its platform security key. Use the currently linked browser to register Device Passkey first.",
+          );
+          setIsLoading(false);
+          return;
+        } else {
+          registerFailedAttempt(result.error || "Invalid email or password");
+          if (result.redirectTo) {
+            const safeTarget = getSafeRedirectPath(result.redirectTo, "/panel/login");
+            router.replace(safeTarget);
+            return;
+          }
           setIsLoading(false);
           return;
         }
-
-        registerFailedAttempt(result.error || "Invalid email or password");
-        if (result.redirectTo) {
-          const safeTarget = getSafeRedirectPath(result.redirectTo, "/panel/login");
-          router.replace(safeTarget);
-          return;
-        }
-        setIsLoading(false);
-        return;
       }
 
       // Hapus seluruh peringatan & lockout hanya setelah login berhasil
