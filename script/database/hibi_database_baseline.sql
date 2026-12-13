@@ -4101,8 +4101,25 @@ as $function$
   select
     p_user_id is not null
     and p_credential_id is not null
-    and p_credential_id ~ '^[A-Za-z0-9_-]{20,512}
-  from public, anon, authenticated, service_role;
+    and length(p_credential_id) between 20 and 512
+    and p_credential_id !~ '[^A-Za-z0-9_-]'
+    and exists (
+      select 1
+      from auth.webauthn_credentials as credential
+      where credential.user_id = p_user_id
+        and rtrim(
+          translate(
+            replace(encode(credential.credential_id, 'base64'), chr(10), ''),
+            '+/',
+            '-_'
+          ),
+          '='
+        ) = p_credential_id
+        and credential.backup_eligible is false
+        and credential.backed_up is false
+    );
+$function$;
+
 revoke all on function private.restore_order_stock_on_cancellation()
   from public, anon, authenticated, service_role;
 revoke all on function private.create_order_from_cart_impl(text, text, text, text, text, text, uuid)
@@ -4120,23 +4137,6 @@ grant execute on function private.create_order_from_cart_impl(text, text, text, 
 grant execute on function private.request_order_cancellation_impl(uuid, text) to authenticated;
 grant execute on function public.create_order_from_cart(text, text, text, text, text, text, uuid) to authenticated;
 grant execute on function public.request_order_cancellation(uuid, text) to authenticated;
-
-    and exists (
-      select 1
-      from auth.webauthn_credentials as credential
-      where credential.user_id = p_user_id
-        and rtrim(
-          translate(
-            replace(encode(credential.credential_id, 'base64'), chr(10), ''),
-            '+/',
-            '-_'
-          ),
-          '='
-        ) = p_credential_id
-        and credential.backup_eligible is false
-        and credential.backed_up is false
-    );
-$function$;
 
 revoke all on function private.serialize_cart_user_writes()
   from public, anon, authenticated, service_role;
