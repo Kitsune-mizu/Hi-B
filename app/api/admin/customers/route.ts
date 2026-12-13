@@ -7,7 +7,7 @@ const ALLOWED_CUSTOMER_SORTS = new Set(["created_at", "name", "email"]);
 
 export async function GET(request: Request) {
   try {
-    const auth = await requireAdminApiSession();
+    const auth = await requireAdminApiSession("customers");
 
     if (!auth.ok) {
       return auth.response;
