@@ -205,15 +205,14 @@ export async function GET() {
     (authSessionRows || []) as AuthSessionTelemetryRow[]
   ).map((row: AuthSessionTelemetryRow) => {
     const isCurrent = row.session_id === currentSessionId;
-    const userAgent =
-      typeof row.user_agent === "string" && row.user_agent.trim()
+    const userAgent = isCurrent
+      ? enrichUserAgentWithClientHints(
+          headerStore.get("user-agent") || "",
+          headerStore,
+        )
+      : typeof row.user_agent === "string"
         ? row.user_agent
-        : isCurrent
-          ? enrichUserAgentWithClientHints(
-              headerStore.get("user-agent") || "",
-              headerStore,
-            )
-          : "";
+        : "";
     const parsed = parseSessionDevice(
       userAgent,
       isCurrent ? headerStore : undefined,
