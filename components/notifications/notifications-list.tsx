@@ -216,7 +216,7 @@ export function NotificationsList({ userRole = "customer" }: { userRole?: string
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center h-64 text-slate-400 gap-2">
+      <div className="w-full min-h-[320px] flex flex-col items-center justify-center text-slate-400 gap-2">
         <Loader2 className="h-5 w-5 animate-spin text-red-600" />
         <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
           LOADING NOTIFICATIONS...

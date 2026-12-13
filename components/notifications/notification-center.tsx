@@ -318,43 +318,45 @@ export function NotificationCenter({
               </div>
             </SheetHeader>
 
-            <ScrollArea className="flex-1 min-h-0 -mx-4 px-4">
-              {loading ? (
-                <div className="flex flex-col items-center justify-center h-64 text-slate-400 gap-2">
-                  <Loader2 className="h-5 w-5 animate-spin text-red-600" />
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
-                    LOADING NOTIFICATIONS...
-                  </p>
-                </div>
-              ) : headerNotifications.length > 0 ? (
-                <div className="space-y-3 py-4">
-                  <AnimatePresence initial={false}>
-                    {headerNotifications.map((notification: Notification) => (
-                      <NotificationItem
-                        key={notification.id}
-                        notification={notification}
-                        userRole={userRole}
-                        onMarkAsRead={handleMarkAsRead}
-                        onDelete={handleDelete}
-                      />
-                    ))}
-                  </AnimatePresence>
-                </div>
-              ) : (
-                <div className="py-4">
-                  <EmptyAccentCard
-                    icon={<Inbox className="h-5 w-5" />}
-                    title="No Notifications"
-                    japaneseTitle="通知なし"
-                    japaneseSubtitle="新しい通知はありません"
-                    description="You're all caught up! New updates and alerts will appear here."
-                    kanjiWatermark="通"
-                    embedded
-                    compact
-                  />
-                </div>
-              )}
-            </ScrollArea>
+            {loading ? (
+              <div className="flex-1 min-h-0 flex flex-col items-center justify-center text-slate-400 gap-2">
+                <Loader2 className="h-5 w-5 animate-spin text-red-600" />
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
+                  LOADING NOTIFICATIONS...
+                </p>
+              </div>
+            ) : (
+              <ScrollArea className="flex-1 min-h-0 -mx-4 px-4">
+                {headerNotifications.length > 0 ? (
+                  <div className="space-y-3 py-4">
+                    <AnimatePresence initial={false}>
+                      {headerNotifications.map((notification: Notification) => (
+                        <NotificationItem
+                          key={notification.id}
+                          notification={notification}
+                          userRole={userRole}
+                          onMarkAsRead={handleMarkAsRead}
+                          onDelete={handleDelete}
+                        />
+                      ))}
+                    </AnimatePresence>
+                  </div>
+                ) : (
+                  <div className="py-4">
+                    <EmptyAccentCard
+                      icon={<Inbox className="h-5 w-5" />}
+                      title="No Notifications"
+                      japaneseTitle="通知なし"
+                      japaneseSubtitle="新しい通知はありません"
+                      description="You're all caught up! New updates and alerts will appear here."
+                      kanjiWatermark="通"
+                      embedded
+                      compact
+                    />
+                  </div>
+                )}
+              </ScrollArea>
+            )}
 
             {headerNotifications.length > 0 && (
               <div className="border-t border-slate-200/80 pt-4 bg-white flex-shrink-0 flex items-center">

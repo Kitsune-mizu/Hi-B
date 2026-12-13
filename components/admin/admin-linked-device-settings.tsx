@@ -195,7 +195,7 @@ export function AdminLinkedDeviceSettings({
                   setSignOutError(null);
                   setIsSignOutDialogOpen(true);
                 }}
-                className="group relative h-9 overflow-hidden rounded-full border-slate-300 bg-white px-4 font-mono text-[10px] font-black uppercase tracking-wider text-slate-700 shadow-none transition-all duration-200 hover:border-slate-950 hover:bg-slate-950 hover:text-white"
+                className="group relative h-9 overflow-hidden rounded-full border-slate-300 bg-white px-4 font-mono text-[10px] font-black uppercase tracking-wider text-slate-700 shadow-none transition-all duration-200 hover:border-slate-400 hover:bg-slate-100 hover:text-slate-950"
               >
                 <LogOut className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:-translate-x-0.5" />
                 <span className="leading-none">SIGN OUT</span>
@@ -208,7 +208,7 @@ export function AdminLinkedDeviceSettings({
                   setError(null);
                   setIsDialogOpen(true);
                 }}
-                className="group h-9 rounded-full border-red-200 bg-red-50/70 px-4 font-mono text-[10px] font-black uppercase tracking-wider text-[#E10600] shadow-none transition-all duration-200 hover:border-[#E10600] hover:bg-[#E10600] hover:text-white"
+                className="group h-9 rounded-full border-red-200 bg-red-50/70 px-4 font-mono text-[10px] font-black uppercase tracking-wider text-[#E10600] shadow-none transition-all duration-200 hover:border-[#E10600] hover:bg-red-100 hover:text-[#E10600]"
               >
                 <PowerOff className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:scale-110" />
                 <span className="leading-none">UNLINK DEVICE</span>

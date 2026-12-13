@@ -404,7 +404,7 @@ export function AdminSettingsContent({
             size="sm"
             disabled={isSyncing}
             onClick={() => void handleSyncTelemetry()}
-            className="h-9 rounded-full border-slate-300 bg-white px-4 font-mono text-[10px] font-black uppercase tracking-wider text-slate-700 hover:border-slate-950 hover:bg-slate-950 hover:text-white transition-all duration-200 shadow-none inline-flex items-center justify-center"
+            className="h-9 rounded-full border-slate-300 bg-white px-4 font-mono text-[10px] font-black uppercase tracking-wider text-slate-700 hover:border-slate-400 hover:bg-slate-100 hover:text-slate-950 transition-all duration-200 shadow-none inline-flex items-center justify-center"
           >
             <span className="inline-flex items-center justify-center gap-1.5 leading-none">
               <RefreshCw
@@ -451,7 +451,7 @@ export function AdminSettingsContent({
                   size="sm"
                   disabled={isRevokingOthers}
                   onClick={handleRevokeOthers}
-                  className="h-8 rounded-full border-slate-300 bg-white px-3.5 font-mono text-[10px] font-black uppercase tracking-wider text-slate-700 hover:border-slate-950 hover:bg-slate-950 hover:text-white transition-all duration-200 shadow-none inline-flex items-center gap-1.5"
+                  className="h-8 rounded-full border-slate-300 bg-white px-3.5 font-mono text-[10px] font-black uppercase tracking-wider text-slate-700 hover:border-slate-400 hover:bg-slate-100 hover:text-slate-950 transition-all duration-200 shadow-none inline-flex items-center gap-1.5"
                 >
                   {isRevokingOthers ? <><Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" /><span className="leading-none">REVOKING...</span></> : <span className="leading-none">SIGN OUT OTHER DEVICES</span>}
                 </Button>
@@ -463,7 +463,7 @@ export function AdminSettingsContent({
                 size="sm"
                 disabled={isSigningOut}
                 onClick={() => void handleSignOutCurrent()}
-                className="h-8 rounded-full border-red-200 bg-red-50/70 px-3.5 font-mono text-[10px] font-black uppercase tracking-wider text-[#E10600] hover:border-[#E10600] hover:bg-[#E10600] hover:text-white transition-all duration-200 shadow-none inline-flex items-center gap-1.5"
+                className="h-8 rounded-full border-red-200 bg-red-50/70 px-3.5 font-mono text-[10px] font-black uppercase tracking-wider text-[#E10600] hover:border-[#E10600] hover:bg-red-100 hover:text-[#E10600] transition-all duration-200 shadow-none inline-flex items-center gap-1.5"
               >
                 {isSigningOut ? <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" /> : <LogOut className="h-3.5 w-3.5 shrink-0" />}
                 <span>{isSigningOut ? "SIGNING OUT..." : "SIGN OUT"}</span>
@@ -694,7 +694,7 @@ export function AdminSettingsContent({
                             disabled={revokingId === item.id}
                             onClick={() => void handleRevokeSingle(item)}
                             title="Terminate this device session"
-                            className="h-7 rounded-full border-slate-300 bg-white px-3 font-mono text-[9px] font-black uppercase tracking-wider text-slate-700 hover:border-[#E10600] hover:bg-[#E10600] hover:text-white transition-all duration-200 shadow-none shrink-0 inline-flex items-center gap-1.5"
+                            className="h-7 rounded-full border-slate-300 bg-white px-3 font-mono text-[9px] font-black uppercase tracking-wider text-slate-700 hover:border-[#E10600] hover:bg-red-100 hover:text-[#E10600] transition-all duration-200 shadow-none shrink-0 inline-flex items-center gap-1.5"
                           >
                             {revokingId === item.id ? (
                               <Loader2 className="h-3 w-3 animate-spin shrink-0" />

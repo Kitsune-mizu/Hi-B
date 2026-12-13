@@ -692,7 +692,7 @@ function AdminPanelLoginForm() {
                 className={`group relative overflow-hidden h-11 w-full rounded-full font-semibold tracking-wide transition-colors ${
                   isLocked
                     ? "border border-[#E10600]/40 bg-[#E10600]/15 text-[#ff5a54] hover:bg-[#E10600]/15 disabled:opacity-90"
-                    : "bg-white text-black hover:bg-neutral-200"
+                    : "bg-white text-black hover:bg-neutral-200 hover:text-black"
                 }`}
               >
                 {!isLocked && (
