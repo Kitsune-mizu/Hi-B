@@ -10,7 +10,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const auth = await requireAdminApiSession();
+    const auth = await requireAdminApiSession("products");
 
     if (!auth.ok) {
       return auth.response;
@@ -47,7 +47,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const auth = await requireAdminApiSession();
+    const auth = await requireAdminApiSession("products");
 
     if (!auth.ok) {
       return auth.response;
@@ -127,7 +127,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const auth = await requireAdminApiSession();
+    const auth = await requireAdminApiSession("products");
 
     if (!auth.ok) {
       return auth.response;
