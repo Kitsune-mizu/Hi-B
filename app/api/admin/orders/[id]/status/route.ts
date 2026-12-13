@@ -13,6 +13,7 @@ import {
   createOrderDeliveredNotification,
   createOrderCancelledByAdminNotification,
   createOrderCancelRejectedNotification,
+  createOrderStatusUpdatedNotification,
   parseCancelReason,
 } from "@/lib/helpers/notification-helpers";
 
@@ -161,12 +162,11 @@ export async function PATCH(
             break;
           default:
             if (updatedOrder.status !== "canceled_request") {
-              await supabase.from("notifications").insert({
-                user_id: updatedOrder.user_id,
-                message: `Order status updated to ${targetStatus}`,
-                type: "order_status",
-                link: `/account/orders/${id}`,
-              });
+              await createOrderStatusUpdatedNotification(
+                updatedOrder.user_id,
+                id,
+                targetStatus,
+              );
             }
         }
       }
