@@ -35,11 +35,13 @@ export default async function AdminSettingsPage() {
         stampSubLabel="SYS.08"
       />
 
-      {settingsResult.data.mode === "linked" ? (
+      {settingsResult.data.mode === "linked" && (
         <AdminLinkedDeviceSettings initialBinding={settingsResult.data.deviceBinding} />
-      ) : (
-        <AdminSettingsContent initialData={settingsResult.data.telemetry} />
       )}
+      <AdminSettingsContent
+        initialData={settingsResult.data.telemetry}
+        showSessionManagement={settingsResult.data.mode === "sessions"}
+      />
     </div>
   );
 }

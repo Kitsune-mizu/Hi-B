@@ -196,19 +196,28 @@ test("admin pages, API routes, and settings actions verify the linked device", a
   assert.match(header, /if \(!user \|\| !sessionManagementEnabled\) return/);
 });
 
-test("linked and session-managed administrator settings stay separate", async () => {
+test("linked admin settings hide only session management and retain account security and login history", async () => {
   const page = await source("../app/admin/settings/page.tsx");
   const linkedUi = await source("../components/admin/admin-linked-device-settings.tsx");
-  const sessionUi = await source("../components/admin/admin-settings-content.tsx");
+  const settingsUi = await source("../components/admin/admin-settings-content.tsx");
   const actions = await source("../app/actions/admin-settings.ts");
   const header = await source("../components/admin/admin-header.tsx");
 
-  assert.match(page, /settingsResult\.data\.mode === "linked"/);
+  assert.match(page, /settingsResult\.data\.mode === "linked" &&/);
   assert.match(page, /AdminLinkedDeviceSettings/);
+  assert.match(page, /initialData=\{settingsResult\.data\.telemetry\}/);
+  assert.match(page, /showSessionManagement=\{settingsResult\.data\.mode === "sessions"\}/);
   assert.match(linkedUi, /LINKED ADMIN DEVICE/);
   assert.match(linkedUi, /UNLINK DEVICE/);
-  assert.doesNotMatch(sessionUi, /LINKED ADMIN DEVICE|UNLINK DEVICE/);
-  assert.match(sessionUi, /SESSION MANAGEMENT/);
+  assert.doesNotMatch(settingsUi, /LINKED ADMIN DEVICE|UNLINK DEVICE/);
+  assert.match(settingsUi, /showSessionManagement &&/);
+  assert.match(settingsUi, /SESSION MANAGEMENT/);
+  assert.match(settingsUi, /ADMIN ACCOUNT/);
+  assert.match(settingsUi, /SECURITY &amp; CLEARANCE/);
+  assert.match(settingsUi, /LOGIN AUDIT HISTORY/);
+  assert.match(actions, /includeSessionManagement: !session\.deviceLinkRequired/);
+  assert.match(actions, /const sessionLogsQuery = includeSessionManagement/);
+  assert.match(actions, /const loginHistoryQuery = admin/);
   assert.match(actions, /ensureAdminSession\("sessions"\)/);
   assert.match(actions, /ensureAdminSession\("linked"\)/);
   assert.match(header, /sessionManagementEnabled/);
