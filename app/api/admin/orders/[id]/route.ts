@@ -8,7 +8,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const auth = await requireAdminApiSession();
+    const auth = await requireAdminApiSession("order-delete");
 
     if (!auth.ok) {
       return auth.response;
