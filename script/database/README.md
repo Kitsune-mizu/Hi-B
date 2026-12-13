@@ -20,7 +20,7 @@ Riwayat deployment incremental tetap dikelola melalui `supabase/migrations/`.
 Jangan menggabungkan atau menghapus migration yang sudah diterapkan ke Production.## 2. Tabel aktif yang menjadi target baseline
 
 - `users`
-- `admin_device_links` (server-only; one bound administrator browser/Auth session)
+- `admin_device_links` (server-only; HttpOnly cookie fast path plus device-bound platform passkey fallback; browser/OS fields are display telemetry only)
 - `products`
 - `orders`
 - `order_items`
@@ -48,10 +48,10 @@ Schema privat juga memiliki `private.phone_change_reservations` untuk mengunci s
 
 Tabel berikut sudah dikeluarkan dari schema aktif oleh migration `20261128002422_remove_unused_database_tables.sql` dan tidak boleh dibuat kembali di baseline: `categories`, `coupons`, `coupon_usage`, `shipping_methods`, `user_sessions`, `verification_logs`, dan `audit_logs`.
 
-`admin_device_links` menyimpan hash token perangkat dan `session_id` Auth yang terikat; token mentah hanya berada di cookie HttpOnly. Jangan memberi grant langsung ke `anon` atau `authenticated`.
+`admin_device_links` menyimpan hash token cookie dan `session_id` Auth yang terikat; token mentah hanya berada di cookie HttpOnly. Kolom passkey menyimpan credential ID publik dan ID record Supabase Auth, bukan private key atau data biometrik. Cookie menjadi jalur cepat; jika cookie hilang, verifikasi WebAuthn dari platform authenticator memulihkan binding di browser mana pun pada perangkat yang sama. Browser, OS, dan label perangkat hanya telemetri tampilan, bukan bukti identitas. Jangan memberi grant langsung ke `anon` atau `authenticated`.
 
 Rollout Production dipisah menjadi beberapa tahap:
-- `20261212113143_admin_device_binding.sql` membuat tabel binding perangkat dan grant server-only.
+- `20261212113143_admin_device_binding.sql` membuat tabel binding server-only. Cookie HttpOnly awalnya menjadi token fast-path.
 - `20261212161000_enforce_admin_device_session_rls.sql` sudah diterapkan di Production dan harus dipertahankan tanpa perubahan; migration ini menegakkan kecocokan perangkat dan Auth session.
 - `20261212170000_admin_device_link_modes.sql` telah diterapkan di Production sebagai migration forward-only. Migration ini menambahkan `users.device_link_required` (default `true`); akun admin yang sudah ada tetap `true` dan tetap membutuhkan session yang cocok dengan binding.
 - `20261213011500_admin_operator_module_access.sql` telah di-merge ke `main` dan tercatat **sudah diterapkan ke Production pada 13 Desember 2026**, setelah deployment aplikasi Vercel berstatus success. Verifikasi Production mengonfirmasi `private.is_admin_safe()` hanya mengizinkan linked admin penuh dan `private.is_admin_or_operator_safe()` mengizinkan operator pada Products, Orders, dan Inventory. Saat diverifikasi terdapat satu admin linked dan satu admin non-linked; migration tidak mengubah flag `device_link_required`.
@@ -60,6 +60,8 @@ Rollout Production dipisah menjadi beberapa tahap:
 - Mode `false`: hanya Dashboard, Products, Orders, Notifications, dan Settings. Pusat notifikasi operasional dibagi dengan linked admin; notifikasi pelanggan tetap owner-scoped. Settings hanya menampilkan Session Management untuk perangkat/sesi akun itu sendiri; tidak menampilkan Admin Account, Security & Clearance, atau Login Audit History. Customers, Analytics, Monitoring, pembayaran/reconciliation, audit global, dan penghapusan order arsip tetap khusus linked admin.
 - Operator tetap dapat mengelola katalog/stok dan memproses order. RLS serta API server membatasi akses, bukan sekadar menyembunyikan menu. Setelah deployment aplikasi dan migration Production berhasil diverifikasi, akun mode false memakai akses operator terbatas tersebut.
 
+
+- `20261213080610_admin_device_platform_passkeys.sql` telah diterapkan ke Production. Migration ini menambah pasangan referensi passkey platform pada tabel binding; kolom nullable mempertahankan semua binding lama tanpa memutus sesi yang sedang terhubung.
 
 ## 3. File opsional - jangan dijalankan sebagai bootstrap wajib
 
