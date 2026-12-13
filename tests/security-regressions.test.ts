@@ -472,7 +472,7 @@ test("account mode lookup failures fail closed for privileged admin pages and AP
 
 test("single admin session revoke deletes the Auth session and forces the target browser to sign out", async () => {
   const migration = await source(
-    "../supabase/migrations/20261213100000_revoke_individual_admin_sessions.sql",
+    "../supabase/migrations/20261213115810_revoke_individual_admin_sessions.sql",
   );
   const baseline = await source("../script/database/hibi_database_baseline.sql");
   const middleware = await source("../lib/supabase/middleware.ts");
