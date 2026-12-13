@@ -65,7 +65,7 @@ Mode akun setelah migration lanjutan:
 - `device_link_required=false`: operator multi-device dengan menu Dashboard, Products, Orders, Notifications, dan Settings saja. Settings hanya berisi Session Management untuk sesi milik akun itu sendiri; tidak ada panel Admin Account/Security/History atau daftar email admin lain.
 - Customers, Analytics, Monitoring, payment reconciliation, admin audit global, dan penghapusan order arsip hanya untuk linked admin. Operator tetap dapat mengelola produk/stok dan memproses order.
 
-Jangan mengubah akun menjadi mode operator sebelum aplikasi dan migration pembatasan ini sama-sama sudah dirilis. Migration baru ini forward-only dan harus diterapkan setelah PR selesai divalidasi; jangan mengedit migration versi lama yang sudah applied.
+Urutan rollout: (1) validasi PR, (2) terapkan migration baru ini di Production sebelum deploy aplikasi operator-mode, (3) deploy aplikasi, (4) baru ubah akun yang disetujui ke `device_link_required=false`. Akun lama tetap linked (`true`) selama migration sehingga akses admin penuh yang ada tetap berjalan. Migration baru ini forward-only; jangan mengedit migration versi lama yang sudah applied.
 
 ## Migration akun dan keamanan (5 Desember 2026)
 
