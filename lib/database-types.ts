@@ -1402,6 +1402,16 @@ export type Database = {
         }
         Returns: boolean
       }
+      get_admin_auth_session_telemetry: {
+        Args: { p_user_id: string }
+        Returns: {
+          session_id: string
+          created_at: string
+          last_active_at: string
+          user_agent: string | null
+          ip_address: string | null
+        }[]
+      }
       is_current_admin_auth_session_active: {
         Args: Record<PropertyKey, never>
         Returns: boolean
