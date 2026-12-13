@@ -151,7 +151,6 @@ export async function GET() {
   const currentSessionId = extractSessionIdFromAccessToken(
     sessionData.session?.access_token,
   );
-  const currentParsed = parseSessionDevice(enrichUserAgentWithClientHints(headerStore.get("user-agent") || "", headerStore), headerStore);
   const currentIp = formatNetworkIp(extractClientIpFromHeaders(headerStore));
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
