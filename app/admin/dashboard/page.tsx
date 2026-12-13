@@ -78,7 +78,7 @@ export default function AdminDashboard() {
             <div className="flex flex-col items-end gap-1">
               <div className="flex items-center gap-1.5 font-mono text-[10px] tracking-[0.24em] text-slate-400 uppercase">
                 <span className="h-1.5 w-1.5 bg-[#E10600] animate-pulse" />
-                <span>SYS.{sectorNumber} // ACTIVE</span>
+                <span>SYS.{sectorNumber} {"// ACTIVE"}</span>
               </div>
               <div className="flex items-center gap-1">
                 <span className="h-px w-12 bg-slate-200" />
