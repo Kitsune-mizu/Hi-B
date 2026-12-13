@@ -6,6 +6,12 @@ export function createClient() {
 
   return createBrowserClient(
     config.url,
-    config.anonKey
+    config.anonKey,
+    {
+      auth: {
+        // Supabase Auth passkey APIs are experimental and require explicit opt-in.
+        experimental: { passkey: true },
+      },
+    },
   );
 }
