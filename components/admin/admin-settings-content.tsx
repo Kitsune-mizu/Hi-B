@@ -265,27 +265,43 @@ export function AdminSettingsContent({
     if (revokingId) return;
     setRevokingId(target.id);
     try {
-      const postRes = await fetch("/api/admin/sessions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "revoke",
-          targetSessionId: target.sessionId,
-          targetUserId: target.userId,
-          targetDeviceLabel: target.deviceLabel,
-        }),
-      });
-      const res = postRes.ok
-        ? await postRes.json()
-        : await revokeSingleAdminSession(
-            target.sessionId,
-            target.userId,
-            target.deviceLabel,
-          );
+      let res: { success: boolean; error?: string };
+
+      try {
+        const postRes = await fetch("/api/admin/sessions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "revoke",
+            targetSessionId: target.sessionId,
+            targetUserId: target.userId,
+            targetDeviceLabel: target.deviceLabel,
+          }),
+        });
+        const payload = await postRes.json().catch(() => ({}));
+        res = postRes.ok
+          ? payload
+          : {
+              success: false,
+              error:
+                typeof payload?.error === "string"
+                  ? payload.error
+                  : "Failed to terminate device session.",
+            };
+      } catch {
+        // Use the server action only when the API request itself cannot be reached.
+        res = await revokeSingleAdminSession(
+          target.sessionId,
+          target.userId,
+          target.deviceLabel,
+        );
+      }
+
       if (!res.success) {
         toast.error(res.error || "Failed to terminate device session.");
         return;
       }
+
       setTelemetry((prev) => {
         const remaining = reindexSessions(
           prev.sessions.filter((s) => s.id !== target.id),
