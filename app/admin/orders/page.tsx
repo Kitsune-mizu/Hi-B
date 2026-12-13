@@ -7,10 +7,10 @@ import { Loader2 } from "lucide-react";
 
 export default async function AdminOrdersPage() {
   const supabase = await createClient();
-  const canDeleteArchivedOrders = await getAdminDeviceLinkRequired(
-    supabase,
-    (await supabase.auth.getUser()).data.user?.id ?? "",
-  ).catch(() => true);
+  const { data: { user } } = await supabase.auth.getUser();
+  const canDeleteArchivedOrders = user
+    ? await getAdminDeviceLinkRequired(supabase, user.id).catch(() => true)
+    : true;
 
   return (
     <div className="space-y-6 p-6 lg:p-8 select-none relative">
