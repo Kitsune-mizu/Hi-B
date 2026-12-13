@@ -855,7 +855,7 @@ export async function signOutLinkedAdminSession(): Promise<{
     return { success: false, error: "Failed to sign out of this linked device." };
   }
 
-  // Intentionally preserve admin_device_links and the HttpOnly fast-path cookie.
+  // Intentionally preserve admin_device_links and the HttpOnly device cookie (fast-path).
   // The device passkey remains available to re-verify the same device in another browser.
   revalidatePath("/admin", "layout");
   return { success: true };

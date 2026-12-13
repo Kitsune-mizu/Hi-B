@@ -203,11 +203,11 @@ test("linked admin devices use a platform passkey when the fast-path cookie is m
   assert.match(migration, /add column if not exists passkey_credential_id text/i);
   assert.match(migration, /add column if not exists passkey_record_id uuid/i);
   assert.match(migration, /admin_device_links_passkey_credential_id_uidx/i);
-  assert.match(secureCredentialMigration, /auth\\.webauthn_credentials/);
+  assert.match(secureCredentialMigration, /auth\.webauthn_credentials/);
   assert.match(secureCredentialMigration, /backup_eligible is false/);
   assert.match(secureCredentialMigration, /backed_up is false/);
   assert.match(secureCredentialMigration, /to service_role/);
-  assert.match(normalizeCredentialMigration, /chr\\(10\\)/);
+  assert.match(normalizeCredentialMigration, /chr\(10\)/);
   assert.match(reloadSchemaMigration, /notify pgrst, 'reload schema'/i);
   assert.match(credentialValidationMigration, /length\(p_credential_id\) between 20 and 512/);
   assert.match(credentialValidationMigration, /p_credential_id !~/);
