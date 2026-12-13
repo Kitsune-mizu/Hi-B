@@ -112,14 +112,18 @@ export function AdminSettingsContent({
   scopeSelfOnly = false,
 }: AdminSettingsContentProps) {
   const router = useRouter();
+  const [previousInitialData, setPreviousInitialData] =
+    useState<AdminSettingsTelemetry>(initialData);
   const [telemetry, setTelemetry] = useState<AdminSettingsTelemetry>(initialData);
   const [scopeFilter, setScopeFilter] = useState<SessionScopeFilter>("all");
   const [isSyncing, setIsSyncing] = useState(false);
   const [isRefreshingHistory, setIsRefreshingHistory] = useState(false);
 
-  useEffect(() => {
+  if (initialData !== previousInitialData) {
+    setPreviousInitialData(initialData);
     setTelemetry(initialData);
-  }, [initialData]);
+  }
+
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [isRevokingOthers, startRevokeOthers] = useTransition();
   const [isSigningOut, setIsSigningOut] = useState(false);
