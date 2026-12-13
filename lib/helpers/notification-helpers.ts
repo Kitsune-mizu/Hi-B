@@ -12,7 +12,8 @@ export interface NotificationData {
     | "order_preparing"
     | "order_shipped"
     | "order_delivered"
-    | "order_cancelled";
+    | "order_cancelled"
+    | "order_status";
   message: string;
   link?: string | null;
 }
@@ -30,6 +31,7 @@ function getNotificationCategory(
     case "order_shipped":
     case "order_delivered":
     case "order_cancelled":
+    case "order_status":
       return "order";
 
     case "low_stock":
@@ -129,6 +131,23 @@ async function createNewOrderNotification(
       2,
     )}`,
     link: `/admin/orders?search=${orderId}`,
+  });
+}
+
+/**
+ * Create a generic order status notification using the server-only service role.
+ * This keeps authenticated operators from needing general notification INSERT access.
+ */
+export async function createOrderStatusUpdatedNotification(
+  customerId: string,
+  orderId: string,
+  status: string,
+) {
+  return createNotification({
+    userId: customerId,
+    type: "order_status",
+    message: `Order status updated to ${status}`,
+    link: `/account/orders/${orderId}`,
   });
 }
 
