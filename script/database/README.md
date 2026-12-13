@@ -121,4 +121,4 @@ mencerminkan schema akhir.
 
 ## Admin session revocation
 
-Baseline sudah menyertakan fungsi `public.revoke_admin_auth_session(...)` dan `public.is_current_admin_auth_session_active()`. Migration `20261213115810_revoke_individual_admin_sessions.sql` menghapus satu sesi target dari `auth.sessions` dan menulis audit `session_signed_out` dalam transaksi yang sama. Hak `EXECUTE` fungsi pencabutan hanya diberikan kepada `service_role`; pemeriksaan sesi hanya dapat membaca status sesi milik JWT yang sedang aktif. Middleware memblokir request admin setelah sesi dihapus.
+Baseline menyertakan tabel `public.admin_session_revocations` dengan RLS pemilik-saja, serta fungsi `public.revoke_admin_auth_session(...)` dan `public.is_current_admin_auth_session_active()`. Migration `20261213115810_revoke_individual_admin_sessions.sql` menghapus sesi target dari `auth.sessions`; migration `20261213120401_harden_admin_session_revocation_checks.sql` menambahkan ledger audit dengan RLS dan mengubah pemeriksaan sesi menjadi `SECURITY INVOKER`. Hak `EXECUTE` fungsi pencabutan hanya diberikan kepada `service_role`. Middleware memblokir request admin setelah sesi dicabut.
