@@ -5,7 +5,7 @@ import { requireAdminApiSession } from "@/lib/supabase/admin-auth";
 
 export async function GET() {
   try {
-    const auth = await requireAdminApiSession();
+    const auth = await requireAdminApiSession("dashboard");
 
     if (!auth.ok) {
       return auth.response;
