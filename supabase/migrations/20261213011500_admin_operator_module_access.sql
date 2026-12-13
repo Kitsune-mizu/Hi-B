@@ -61,6 +61,11 @@ grant execute on function private.is_admin_or_operator_safe() to authenticated, 
 revoke all on function private.is_admin_safe() from public, anon;
 grant execute on function private.is_admin_safe() to authenticated, service_role;
 
+-- Keep full-administrator-only policies on users, auth_logs, admin_audit_log,
+-- payment_transactions, integration queues, monitoring, payment reconciliation,
+-- and terminal order deletion. They continue to call private.is_admin_safe().
+-- In particular, the existing orders_admin_delete_terminal policy is untouched.
+
 -- PRODUCTS: allow both linked admins and operators to manage the catalogue.
 drop policy if exists "products_admin_delete" on public.products;
 create policy "products_admin_delete"
