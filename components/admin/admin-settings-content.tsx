@@ -407,12 +407,14 @@ export function AdminSettingsContent({
             className="h-9 rounded-full border-slate-300 bg-white px-4 font-mono text-[10px] font-black uppercase tracking-wider text-slate-700 hover:border-slate-400 hover:bg-slate-100 hover:text-slate-950 transition-all duration-200 shadow-none inline-flex items-center justify-center"
           >
             <span className="inline-flex items-center justify-center gap-1.5 leading-none">
-              <RefreshCw
-                className={cn(
-                  "h-3.5 w-3.5 shrink-0 block origin-center",
-                  isSyncing && "animate-spin",
-                )}
-              />
+              <span className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center">
+                <RefreshCw
+                  className={cn(
+                    "h-3.5 w-3.5 aspect-square shrink-0 origin-center",
+                    isSyncing && "animate-spin",
+                  )}
+                />
+              </span>
               <span className="leading-none tracking-wider -mr-[0.05em]">
                 SYNC
               </span>
