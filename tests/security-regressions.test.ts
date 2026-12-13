@@ -468,3 +468,42 @@ test("account mode lookup failures fail closed for privileged admin pages and AP
   assert.match(settingsAction, /Unable to verify administrator account mode/);
   assert.match(monitoringApi, /Account mode verification unavailable/);
 });
+
+
+test("single admin session revoke deletes the Auth session and forces the target browser to sign out", async () => {
+  const migration = await source(
+    "../supabase/migrations/20261213100000_revoke_individual_admin_sessions.sql",
+  );
+  const baseline = await source("../script/database/hibi_database_baseline.sql");
+  const middleware = await source("../lib/supabase/middleware.ts");
+  const sessionsApi = await source("../app/api/admin/sessions/route.ts");
+  const statusApi = await source("../app/api/admin/session-status/route.ts");
+  const revocationGuard = await source(
+    "../components/admin/admin-session-revocation-guard.tsx",
+  );
+  const adminLayout = await source("../app/admin/layout.tsx");
+  const settingsAction = await source("../app/actions/admin-settings.ts");
+  const settingsUi = await source(
+    "../components/admin/admin-settings-content.tsx",
+  );
+
+  for (const sql of [migration, baseline]) {
+    assert.match(sql, /delete from auth\.sessions/i);
+    assert.match(sql, /is_current_admin_auth_session_active/i);
+    assert.match(sql, /revoke_admin_auth_session/i);
+    assert.match(sql, /from public, anon, authenticated/i);
+  }
+
+  assert.match(middleware, /isAdminApiPath/);
+  assert.match(middleware, /rpc\("is_current_admin_auth_session_active"\)/);
+  assert.match(middleware, /SESSION_REVOKED/);
+  assert.match(sessionsApi, /rpc\(\s*"revoke_admin_auth_session"/);
+  assert.match(sessionsApi, /targetSessionId === currentSessionId/);
+  assert.match(settingsAction, /rpc\(\s*"revoke_admin_auth_session"/);
+  assert.match(statusApi, /NextResponse\.json/);
+  assert.match(revocationGuard, /api\/admin\/session-status/);
+  assert.match(revocationGuard, /signOut\(\{ scope: "local" \}\)/);
+  assert.match(revocationGuard, /setInterval/);
+  assert.match(adminLayout, /AdminSessionRevocationGuard/);
+  assert.match(settingsUi, /revokeSingleAdminSession/);
+});
