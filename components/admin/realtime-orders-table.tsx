@@ -63,6 +63,10 @@ import { toast } from "sonner";
 
 const CYBER_EASE = [0.22, 1, 0.36, 1] as const;
 
+interface RealtimeOrdersTableProps {
+  canDeleteArchivedOrders: boolean;
+}
+
 const statusColors: Record<OrderStatus, string> = {
   pending: "bg-[#FFE600]/25 text-amber-800 border-amber-400/60",
   processing: "bg-orange-50 text-orange-700 border-orange-300",
@@ -132,7 +136,9 @@ const getCancelReasonText = (cancelReason: string | null) => {
   return cancelReason;
 };
 
-export function RealtimeOrdersTable() {
+export function RealtimeOrdersTable({
+  canDeleteArchivedOrders,
+}: RealtimeOrdersTableProps) {
   const { orders, isLoading } = useRealtimeOrders();
   const searchParams = useSearchParams();
 
@@ -511,7 +517,7 @@ export function RealtimeOrdersTable() {
       },
     ];
 
-    if (filterView === "archive") {
+    if (filterView === "archive" && canDeleteArchivedOrders) {
       return [
         {
           id: "select",
@@ -544,13 +550,13 @@ export function RealtimeOrdersTable() {
 
     return baseCols;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filterView, updating, processing]);
+  }, [filterView, updating, processing, canDeleteArchivedOrders]);
 
   const table = useReactTable({
     data: filteredOrders,
     columns,
     getRowId: (row) => row.id,
-    enableRowSelection: filterView === "archive",
+    enableRowSelection: filterView === "archive" && canDeleteArchivedOrders,
     state: {
       sorting,
       rowSelection,
@@ -568,6 +574,10 @@ export function RealtimeOrdersTable() {
   const selectedIds = Object.keys(rowSelection).filter((k) => rowSelection[k]);
 
   const handleBulkDelete = async () => {
+    if (!canDeleteArchivedOrders) {
+      toast.error("Archived order deletion requires a linked administrator account.");
+      return;
+    }
     if (selectedIds.length === 0) {
       toast.error("Select orders to delete");
       return;
@@ -632,7 +642,7 @@ export function RealtimeOrdersTable() {
           </CardTitle>
 
           <div className="flex gap-2 items-center">
-            {filterView === "archive" && selectedIds.length > 0 && (
+            {filterView === "archive" && canDeleteArchivedOrders && selectedIds.length > 0 && (
               <Button
                 variant="destructive"
                 size="sm"
