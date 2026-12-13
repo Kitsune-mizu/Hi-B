@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { extractClientIpFromHeaders, enrichUserAgentWithClientHints, parseSessionDevice } from "@/lib/account/session-device";
-import { bindAdminDeviceOnLogin } from "@/lib/account/admin-device-binding";
+import { bindAdminDeviceOnLogin, createAdminDevicePasskeyIntent } from "@/lib/account/admin-device-binding";
 
 import { sanitizeLogData } from "@/lib/errors/error-logger";
 import { createClient } from "@/lib/supabase/server";
@@ -347,9 +347,9 @@ export async function signInUser(
       }
 
       if (userProfile.device_link_required !== false) {
-        // First successful admin login claims the account's single device slot.
-        // A later login is accepted only when this browser presents the original
-        // opaque HttpOnly device token. User-Agent/IP are display telemetry only.
+        // The HttpOnly cookie is the fast path. When it is absent, a platform
+        // passkey verifies the same device before the binding is restored. Browser
+        // and OS labels remain telemetry; they are never treated as device proof.
         const parsedAdminDevice = parseSessionDevice(loginUserAgent, loginHeaderStore);
         const deviceBinding = await bindAdminDeviceOnLogin(
           adminSupabase,
@@ -359,30 +359,56 @@ export async function signInUser(
         );
   
         if (!deviceBinding.success) {
+          if (deviceBinding.reason === "device_verification_required" && deviceBinding.passkeyCredentialId) {
+            await createAdminDevicePasskeyIntent(authData.user.id);
+            await adminSupabase.from("auth_logs").insert({
+              user_id: authData.user.id,
+              email: authData.user.email ?? normalizedEmail,
+              activity_type: "admin_device_passkey_challenge_started",
+              metadata: {
+                role: USER_ROLES.ADMIN,
+                deviceLabel: parsedAdminDevice.label,
+                deviceType: parsedAdminDevice.deviceType,
+                browser: parsedAdminDevice.browser,
+                os: parsedAdminDevice.os,
+              },
+            });
+
+            return {
+              success: false,
+              error: "Verify this device with its registered Windows Hello, Touch ID, or built-in device security.",
+              details: {
+                errorType: "admin_device_passkey_required",
+                passkeyCredentialId: deviceBinding.passkeyCredentialId,
+                userId: authData.user.id,
+              },
+            };
+          }
+
           await adminSupabase.from("auth_logs").insert({
             user_id: authData.user.id,
             email: authData.user.email ?? normalizedEmail,
             activity_type: "admin_device_login_blocked",
             metadata: {
               role: USER_ROLES.ADMIN,
-              reason: "device_binding_mismatch_or_unavailable",
+              reason: deviceBinding.reason,
               deviceLabel: parsedAdminDevice.label,
               deviceType: parsedAdminDevice.deviceType,
               browser: parsedAdminDevice.browser,
               os: parsedAdminDevice.os,
             },
           });
-  
+
           await supabase.auth.signOut({ scope: "local" });
           return {
             success: false,
             error:
-              deviceBinding.reason === "already_linked"
-                ? "This admin account is linked to another device. Sign in on the currently linked device and unlink it in Settings before moving to a new device."
+              deviceBinding.reason === "device_recovery_required" || deviceBinding.reason === "already_linked"
+                ? "This device has not registered its platform security key yet. Sign in from the currently linked browser, register Device Passkey in Admin Settings, then try this browser again."
                 : "The device security service is temporarily unavailable. Please try again later.",
             details: {
               errorType:
-                deviceBinding.reason === "already_linked"
+                deviceBinding.reason === "device_recovery_required" || deviceBinding.reason === "already_linked"
                   ? "admin_device_mismatch"
                   : "admin_device_service_unavailable",
             },
