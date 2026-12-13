@@ -11,7 +11,7 @@
 [![Supabase](https://img.shields.io/badge/Supabase_SSR-1E293B?style=for-the-badge&logo=supabase&logoColor=3ECF8E)](https://supabase.com/)
 [![Motion](https://img.shields.io/badge/Motion_60fps-FFE600?style=for-the-badge&logo=framer&logoColor=000000)](https://motion.dev/)
 
-[![Tests](https://img.shields.io/badge/Regression_Tests-113%2F113_Passing-10B981?style=flat-square&logo=checkmarx&logoColor=white)](#-pengujian--standar-kualitas)
+[![Tests](https://img.shields.io/badge/Regression_Tests-113_Cases-10B981?style=flat-square&logo=checkmarx&logoColor=white)](#-pengujian--standar-kualitas)
 [![Build](https://img.shields.io/badge/Next.js_Build-Verified-10B981?style=flat-square&logo=vercel&logoColor=white)](#-instalasi--pengembangan-lokal)
 [![Observability](https://img.shields.io/badge/Telemetry-OTel_%7C_Prometheus_%7C_Sentry-E10600?style=flat-square&logo=prometheus&logoColor=white)](#-admin-command-center--observability)
 
