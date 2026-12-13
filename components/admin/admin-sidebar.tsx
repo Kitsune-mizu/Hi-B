@@ -34,8 +34,19 @@ const navItems = [
   { code: "08", icon: Settings, label: "Settings", jp: "\u8a2d\u5b9a", href: "/admin/settings" },
 ];
 
-export function AdminSidebar() {
+export function AdminSidebar({ deviceLinkRequired }: { deviceLinkRequired: boolean }) {
   const pathname = usePathname();
+  const visibleNavItems = deviceLinkRequired
+    ? navItems
+    : navItems.filter((item) =>
+        [
+          "/admin/dashboard",
+          "/admin/products",
+          "/admin/orders",
+          "/admin/notifications",
+          "/admin/settings",
+        ].includes(item.href),
+      );
   const [cancelledCount, setCancelledCount] = useState<number | null>(null);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState<number | null>(null);
   const [digitalClock, setDigitalClock] = useState<string>("--:--:--");
@@ -169,7 +180,7 @@ export function AdminSidebar() {
 
       {/* Navigation Items (Non-Capsule, No Red Line on Hover) */}
       <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 space-y-1.5">
-        {navItems.map((item) => {
+        {visibleNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
 
