@@ -1,13 +1,16 @@
 import "server-only";
 
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { extractSessionIdFromAccessToken, type ParsedDeviceInfo } from "@/lib/account/session-device";
+import { getServerSupabaseConfig } from "@/lib/env/server";
 
 const COOKIE_PREFIX = "hibi_admin_device_";
 const COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
 const LAST_SEEN_TOUCH_INTERVAL_MS = 5 * 60 * 1000;
+const PASSKEY_INTENT_COOKIE = "hibi_admin_device_passkey_intent";
+const PASSKEY_INTENT_MAX_AGE_SECONDS = 5 * 60;
 
 export type AdminDeviceDescriptor = ParsedDeviceInfo;
 
@@ -18,12 +21,15 @@ export interface AdminDeviceBindingStatus {
   os: string;
   linkedAt: string;
   lastSeenAt: string;
+  passkeyRegistered: boolean;
 }
 
 interface AdminDeviceBindingRow extends AdminDeviceBindingStatus {
   userId: string;
   tokenHash: string;
   sessionId: string;
+  passkeyCredentialId: string | null;
+  passkeyRecordId: string | null;
 }
 
 async function getCurrentAuthSessionId(authClient: SupabaseClient): Promise<string | null> {
@@ -61,7 +67,7 @@ async function setDeviceCookie(userId: string, token: string): Promise<void> {
   });
 }
 
-export async function clearAdminDeviceCookie(userId: string): Promise<void> {
+export async function setAdminDeviceCookie(userId: string, token: string): Promise<void> {\n  await setDeviceCookie(userId, token);\n}\n\nexport async function clearAdminDeviceCookie(userId: string): Promise<void> {
   const store = await cookies();
   store.delete(getCookieName(userId));
 }
@@ -79,7 +85,7 @@ export async function bindAdminDeviceOnLogin(
   device: AdminDeviceDescriptor,
 ): Promise<
   | { success: true; status: AdminDeviceBindingStatus }
-  | { success: false; reason: "already_linked" | "unavailable" }
+  | { success: false; reason: "already_linked" | "device_verification_required" | "device_recovery_required" | "unavailable"; passkeyCredentialId?: string }
 > {
   const sessionId = await getCurrentAuthSessionId(authClient);
   if (!sessionId) return { success: false, reason: "unavailable" };
@@ -130,7 +136,7 @@ export async function bindAdminDeviceOnLogin(
 
   const { data: existing, error: readError } = await admin
     .from("admin_device_links")
-    .select("user_id, token_hash, session_id, device_label, device_type, browser, os, linked_at, last_seen_at")
+    .select("user_id, token_hash, session_id, device_label, device_type, browser, os, linked_at, last_seen_at, passkey_credential_id, passkey_record_id")
     .eq("user_id", userId)
     .maybeSingle();
 
@@ -187,7 +193,7 @@ export async function getAdminDeviceBinding(
   const tokenHash = hashToken(token);
   const { data, error } = await admin
     .from("admin_device_links")
-    .select("user_id, token_hash, session_id, device_label, device_type, browser, os, linked_at, last_seen_at")
+    .select("user_id, token_hash, session_id, device_label, device_type, browser, os, linked_at, last_seen_at, passkey_credential_id, passkey_record_id")
     .eq("user_id", userId)
     .maybeSingle();
 
@@ -253,6 +259,100 @@ export async function verifyAdminDeviceBinding(
       lastSeenAt: binding.lastSeenAt,
     },
   };
+}
+
+function isPasskeyAuthenticated(accessToken: string): boolean {
+  try {
+    const payloadPart = accessToken.split(".")[1];
+    if (!payloadPart) return false;
+    const payload = JSON.parse(Buffer.from(payloadPart, "base64url").toString("utf8")) as {
+      amr?: Array<{ method?: unknown }>;
+    };
+    return Array.isArray(payload.amr) && payload.amr.some((entry) => entry?.method === "passkey");
+  } catch {
+    return false;
+  }
+}
+
+function signPasskeyIntent(payload: string): string {
+  return createHmac("sha256", getServerSupabaseConfig().serviceRoleKey)
+    .update(payload, "utf8")
+    .digest("hex");
+}
+
+export async function createAdminDevicePasskeyIntent(userId: string): Promise<void> {
+  const expiresAt = Math.floor(Date.now() / 1000) + PASSKEY_INTENT_MAX_AGE_SECONDS;
+  const payload = `${userId}.${expiresAt}.${randomBytes(16).toString("hex")}`;
+  const value = `${payload}.${signPasskeyIntent(payload)}`;
+  const store = await cookies();
+  store.set(PASSKEY_INTENT_COOKIE, value, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: PASSKEY_INTENT_MAX_AGE_SECONDS,
+  });
+}
+
+export async function consumeAdminDevicePasskeyIntent(expectedUserId: string): Promise<boolean> {
+  const store = await cookies();
+  const value = store.get(PASSKEY_INTENT_COOKIE)?.value ?? "";
+  store.delete(PASSKEY_INTENT_COOKIE);
+
+  const parts = value.split(".");
+  if (parts.length !== 4) return false;
+  const [userId, rawExpiry, nonce, signature] = parts;
+  if (!userId || !rawExpiry || !nonce || !signature || userId !== expectedUserId) return false;
+  const expiresAt = Number(rawExpiry);
+  if (!Number.isInteger(expiresAt) || expiresAt < Math.floor(Date.now() / 1000)) return false;
+
+  const payload = `${userId}.${rawExpiry}.${nonce}`;
+  const expected = Buffer.from(signPasskeyIntent(payload), "hex");
+  const received = Buffer.from(signature, "hex");
+  return expected.length === received.length && timingSafeEqual(expected, received);
+}
+
+export async function restoreAdminDeviceBindingAfterPasskey(
+  admin: SupabaseClient,
+  authClient: SupabaseClient,
+  userId: string,
+  credentialId: string,
+  device: AdminDeviceDescriptor,
+): Promise<boolean> {
+  const { data: sessionData, error: sessionError } = await authClient.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+  const sessionId = extractSessionIdFromAccessToken(accessToken);
+  if (sessionError || !accessToken || !sessionId || !isPasskeyAuthenticated(accessToken)) {
+    return false;
+  }
+
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = hashToken(token);
+  const now = new Date().toISOString();
+  const { data, error } = await admin
+    .from("admin_device_links")
+    .update({
+      token_hash: tokenHash,
+      session_id: sessionId,
+      device_label: device.label,
+      device_type: device.deviceType,
+      browser: device.browser,
+      os: device.os,
+      last_seen_at: now,
+      updated_at: now,
+    })
+    .eq("user_id", userId)
+    .eq("passkey_credential_id", credentialId)
+    .select("user_id")
+    .maybeSingle();
+
+  if (error || !data) {
+    if (error) console.error("[ADMIN_DEVICE_BIND] Failed to restore device binding:", error);
+    return false;
+  }
+
+  await setDeviceCookie(userId, token);
+  return true;
 }
 
 export async function unlinkCurrentAdminDevice(
