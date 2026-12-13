@@ -4167,6 +4167,8 @@ create table if not exists public.admin_session_revocations (
 
 create index if not exists admin_session_revocations_user_revoked_idx
   on public.admin_session_revocations (user_id, revoked_at desc);
+create index if not exists admin_session_revocations_revoked_by_idx
+  on public.admin_session_revocations (revoked_by);
 
 alter table public.admin_session_revocations enable row level security;
 revoke all on table public.admin_session_revocations from public, anon;
