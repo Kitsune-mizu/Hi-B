@@ -338,21 +338,42 @@ test("operator RLS is module-scoped and preserves linked-only user and audit acc
 });
 
 
-test("operator order workflows use server-only customer notifications without generic notification INSERT rights", async () => {
+test("operators share operational admin notifications while customer notification writes stay server-managed", async () => {
   const notificationHelper = await source("../lib/helpers/notification-helpers.ts");
   const orderStatusApi = await source("../app/api/admin/orders/[id]/status/route.ts");
-  const migration = await source("../supabase/migrations/20261213011500_admin_operator_module_access.sql");
+  const moduleAccessMigration = await source("../supabase/migrations/20261213011500_admin_operator_module_access.sql");
+  const notificationMigration = await source("../supabase/migrations/20261213064928_admin_operator_notifications_parity.sql");
   const baseline = await source("../script/database/hibi_database_baseline.sql");
 
   assert.match(notificationHelper, /createAdminClient\(\)/);
   assert.match(notificationHelper, /export async function createOrderStatusUpdatedNotification/);
   assert.match(orderStatusApi, /createOrderStatusUpdatedNotification/);
   assert.doesNotMatch(orderStatusApi, /\.from\("notifications"\)/);
-  assert.doesNotMatch(migration, /notifications_owner_or_admin_insert/);
-  assert.match(
-    baseline,
-    /create policy "notifications_owner_or_admin_insert"[\s\S]*private\.is_admin_safe\(\)/,
-  );
+  assert.match(moduleAccessMigration, /Notification INSERT remains linked-admin-only/);
+
+  for (const policy of [
+    "notifications_owner_read",
+    "notifications_owner_or_admin_insert",
+    "notifications_owner_or_admin_update",
+    "notifications_owner_or_admin_delete",
+  ]) {
+    const policyBlock = notificationMigration.slice(
+      notificationMigration.indexOf(`create policy "${policy}"`),
+    );
+    assert.ok(policyBlock.length > 0, `${policy} is recreated by notification parity migration`);
+    assert.match(policyBlock.slice(0, 450), /private\.is_admin_or_operator_safe\(\)/);
+  }
+
+  assert.match(notificationMigration, /link, ''\) like '\/admin\/%'/);
+  assert.match(notificationMigration, /new_order.*low_stock.*product_update.*order_cancelled/);
+  assert.match(notificationMigration, /date_trunc\('second', .*created_at\)/);
+  assert.match(notificationMigration, /read_status,[\s\S]*false/);
+  assert.match(notificationMigration, /create or replace function private\.sync_admin_notifications_on_role/);
+  assert.match(notificationMigration, /security definer[\s\S]*set search_path = pg_catalog, pg_temp/i);
+  assert.match(notificationMigration, /after insert or update of role on public\.users/i);
+  assert.match(baseline, /create policy "notifications_owner_or_admin_insert"[\s\S]*private\.is_admin_or_operator_safe\(\)/);
+  assert.match(baseline, /create or replace function private\.sync_admin_notifications_on_role/);
+  assert.match(baseline, /create trigger users_sync_admin_notifications/i);
 });
 
 test("operators cannot purge archived orders in the UI or through the delete API", async () => {
