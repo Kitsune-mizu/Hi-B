@@ -217,7 +217,8 @@ test("linked admin settings hide only session management and retain account secu
   assert.match(settingsUi, /LOGIN AUDIT HISTORY/);
   assert.match(actions, /includeSessionManagement: !session\.deviceLinkRequired/);
   assert.match(actions, /const sessionLogsQuery = includeSessionManagement/);
-  assert.match(actions, /const loginHistoryQuery = admin/);
+  assert.match(actions, /const loginHistoryQuery = includeAdministratorDetails/);
+  assert.match(actions, /includeAdministratorDetails: session\.deviceLinkRequired/);
   assert.match(actions, /ensureAdminSession\("sessions"\)/);
   assert.match(actions, /ensureAdminSession\("linked"\)/);
   assert.match(header, /sessionManagementEnabled/);
@@ -243,3 +244,92 @@ test("admin device unlink requires password re-authentication before removing th
   assert.match(settingsUi, /Secure logout in progress/);
 });
 
+
+
+test("non-linked admin is restricted to the operator modules at navigation, page, and API layers", async () => {
+  const sidebar = await source("../components/admin/admin-sidebar.tsx");
+  const layout = await source("../app/admin/layout.tsx");
+  const adminAuth = await source("../lib/supabase/admin-auth.ts");
+  const accountMode = await source("../lib/account/admin-account-mode.ts");
+  const customersPage = await source("../app/admin/customers/page.tsx");
+  const customerDetail = await source("../app/admin/customers/[id]/page.tsx");
+  const analyticsPage = await source("../app/admin/analytics/page.tsx");
+  const monitoringPage = await source("../app/admin/monitoring/page.tsx");
+  const customersApi = await source("../app/api/admin/customers/route.ts");
+  const analyticsApi = await source("../app/api/admin/analytics/route.ts");
+  const monitoringApi = await source("../app/api/admin/monitoring/route.ts");
+  const orderDeleteApi = await source("../app/api/admin/orders/[id]/route.ts");
+
+  assert.match(sidebar, /visibleNavItems/);
+  assert.match(sidebar, /deviceLinkRequired\s*\?\s*navItems/);
+  assert.match(sidebar, /"\/admin\/dashboard"/);
+  assert.match(sidebar, /"\/admin\/products"/);
+  assert.match(sidebar, /"\/admin\/orders"/);
+  assert.match(sidebar, /"\/admin\/notifications"/);
+  assert.match(sidebar, /"\/admin\/settings"/);
+  assert.match(layout, /AdminSidebar deviceLinkRequired=\{deviceLinkRequired\}/);
+
+  assert.match(adminAuth, /OPERATOR_ALLOWED_MODULES/);
+  assert.match(adminAuth, /"dashboard",[\s\S]*"products",[\s\S]*"orders",[\s\S]*"settings"/);
+  assert.match(adminAuth, /requireAdminApiSession\(module: AdminApiModule\)/);
+  assert.match(accountMode, /requireLinkedAdminPageAccess/);
+  for (const page of [customersPage, customerDetail, analyticsPage, monitoringPage]) {
+    assert.match(page, /requireLinkedAdminPageAccess/);
+  }
+  assert.match(customersApi, /requireAdminApiSession\("customers"\)/);
+  assert.match(analyticsApi, /requireAdminApiSession\("analytics"\)/);
+  assert.match(monitoringApi, /Only to linked administrators/);
+  assert.match(orderDeleteApi, /requireAdminApiSession\("order-delete"\)/);
+});
+
+test("operator settings contain only own session management while linked admin retains account history", async () => {
+  const settingsPage = await source("../app/admin/settings/page.tsx");
+  const settingsUi = await source("../components/admin/admin-settings-content.tsx");
+  const actions = await source("../app/actions/admin-settings.ts");
+  const sessionsApi = await source("../app/api/admin/sessions/route.ts");
+
+  assert.match(settingsPage, /showAdministratorDetails=\{settingsResult\.data\.mode === "linked"\}/);
+  assert.match(settingsPage, /scopeSelfOnly=\{settingsResult\.data\.mode === "sessions"\}/);
+  assert.match(settingsUi, /showAdministratorDetails &&/);
+  assert.match(settingsUi, /scopeSelfOnly/);
+  assert.match(settingsUi, /YOUR ACCOUNT/);
+  assert.match(actions, /includeAdministratorDetails: session\.deviceLinkRequired/);
+  assert.match(actions, /: \[session\.user\.id\]/);
+  assert.match(actions, /Operators can only revoke sessions from their own account/);
+  assert.match(sessionsApi, /if \(!auth\.deviceLinkRequired\) \{[\s\S]*adminUsersQuery\.eq\("id", auth\.user\.id\)/);
+  assert.match(sessionsApi, /Operators can only revoke their own sessions/);
+});
+
+test("linked admin sign out preserves its device binding and is separate from unlink", async () => {
+  const actions = await source("../app/actions/admin-settings.ts");
+  const linkedUi = await source("../components/admin/admin-linked-device-settings.tsx");
+
+  const signOutAction = actions.match(
+    /export async function signOutLinkedAdminSession[\s\S]*?(?=export async function unlinkAdminDevice)/,
+  )?.[0];
+  assert.ok(signOutAction);
+  assert.match(signOutAction, /ensureAdminSession\("linked"\)/);
+  assert.match(signOutAction, /auth\.signOut\(\)/);
+  assert.match(signOutAction, /Intentionally preserve admin_device_links and the HttpOnly device cookie/);
+  assert.doesNotMatch(signOutAction, /unlinkCurrentAdminDevice|clearAdminDeviceCookie/);
+  assert.match(linkedUi, /SIGN OUT/);
+  assert.match(linkedUi, /Sign Out closes this login session only/);
+  assert.match(linkedUi, /UNLINK DEVICE/);
+});
+
+test("operator RLS is module-scoped and preserves linked-only user and audit access", async () => {
+  const migration = await source("../supabase/migrations/20261213011500_admin_operator_module_access.sql");
+  const baseline = await source("../script/database/hibi_database_baseline.sql");
+
+  assert.match(migration, /create or replace function private\.is_admin_safe/);
+  assert.match(migration, /u\.device_link_required is true[\s\S]*device_link\.session_id::text/);
+  assert.match(migration, /create or replace function private\.is_admin_or_operator_safe/);
+  assert.match(migration, /products_admin_(?:insert|update|delete)/);
+  assert.match(migration, /orders_admin_update[\s\S]*private\.is_admin_or_operator_safe/);
+  assert.match(migration, /orders_admin_delete_terminal[\s\S]*private\.is_admin_safe/);
+  assert.match(migration, /auth_logs_admin_read[\s\S]*private\.is_admin_safe/);
+  assert.match(migration, /users_admin_delete[\s\S]*private\.is_admin_safe/);
+  assert.match(migration, /admin_adjust_product_stock_impl[\s\S]*private\.is_admin_or_operator_safe/);
+  assert.match(baseline, /create or replace function private\.is_admin_or_operator_safe/);
+  assert.match(baseline, /products_admin_insert[\s\S]*private\.is_admin_or_operator_safe/);
+});
