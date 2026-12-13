@@ -14,8 +14,12 @@ import {
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
+  LogOut,
 } from "lucide-react";
-import { unlinkAdminDevice } from "@/app/actions/admin-settings";
+import {
+  unlinkAdminDevice,
+  signOutLinkedAdminSession,
+} from "@/app/actions/admin-settings";
 import type { AdminDeviceBindingStatus } from "@/lib/account/admin-device-binding";
 
 interface AdminLinkedDeviceSettingsProps {
@@ -51,6 +55,9 @@ export function AdminLinkedDeviceSettings({
   const [isUnlinking, setIsUnlinking] = useState(false);
   const [unlinkComplete, setUnlinkComplete] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
+  const [isSignOutDialogOpen, setIsSignOutDialogOpen] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
 
   useEffect(() => {
     if (countdown === null) return;
@@ -82,6 +89,26 @@ export function AdminLinkedDeviceSettings({
     } catch {
       setError("An unexpected error occurred. The device is still linked.");
       setIsUnlinking(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    setSignOutError(null);
+    try {
+      const result = await signOutLinkedAdminSession();
+      if (!result.success) {
+        setSignOutError(result.error || "Failed to sign out.");
+        setIsSigningOut(false);
+        return;
+      }
+      // Sign out preserves the device binding and HttpOnly browser token.
+      router.replace("/panel/login?status=signed_out");
+      router.refresh();
+    } catch {
+      setSignOutError("An unexpected error occurred. Your linked device remains unchanged.");
+      setIsSigningOut(false);
     }
   };
 
@@ -135,21 +162,63 @@ export function AdminLinkedDeviceSettings({
                 </p>
               </div>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setError(null);
-                setIsDialogOpen(true);
-              }}
-              className="h-9 shrink-0 rounded-[6px] border-red-200 bg-red-50/70 px-4 font-mono text-[10px] font-black uppercase tracking-wider text-[#E10600] shadow-none hover:bg-[#E10600] hover:text-white"
-            >
-              <PowerOff className="mr-2 h-3.5 w-3.5" />
-              UNLINK DEVICE
-            </Button>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setSignOutError(null);
+                  setIsSignOutDialogOpen(true);
+                }}
+                className="h-9 rounded-[6px] border-slate-300 bg-white px-4 font-mono text-[10px] font-black uppercase tracking-wider text-slate-700 shadow-none hover:bg-slate-900 hover:text-white"
+              >
+                <LogOut className="mr-2 h-3.5 w-3.5" />
+                SIGN OUT
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setError(null);
+                  setIsDialogOpen(true);
+                }}
+                className="h-9 rounded-[6px] border-red-200 bg-red-50/70 px-4 font-mono text-[10px] font-black uppercase tracking-wider text-[#E10600] shadow-none hover:bg-[#E10600] hover:text-white"
+              >
+                <PowerOff className="mr-2 h-3.5 w-3.5" />
+                UNLINK DEVICE
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </m.div>
+
+      {isSignOutDialogOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm" role="presentation">
+          <div role="dialog" aria-modal="true" aria-labelledby="admin-device-signout-title" className="w-full max-w-md overflow-hidden rounded-[10px] border border-slate-300 bg-white shadow-2xl">
+            <div className="h-[3px] w-full bg-slate-700" />
+            <div className="border-b border-slate-200 bg-slate-50 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <LogOut className="h-4 w-4 text-slate-700" />
+                <h2 id="admin-device-signout-title" className="font-mono text-xs font-black uppercase tracking-wider text-slate-900">Confirm Sign Out</h2>
+              </div>
+              <p className="mt-1 font-mono text-[10px] font-semibold uppercase tracking-wide text-slate-500">SESSION ACTION // DEVICE LINK PRESERVED</p>
+            </div>
+            <div className="space-y-4 p-5">
+              <p className="rounded-[7px] border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">
+                Sign Out closes this login session only. Your Linked Device registration remains in this browser, so you can sign in again here without unlinking it.
+              </p>
+              {signOutError && <p role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">{signOutError}</p>}
+              <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+                <Button type="button" variant="outline" onClick={() => setIsSignOutDialogOpen(false)} disabled={isSigningOut} className="h-9 rounded-[6px] border-slate-300 px-4 font-mono text-[10px] font-bold uppercase tracking-wider shadow-none">CANCEL</Button>
+                <Button type="button" onClick={() => void handleSignOut()} disabled={isSigningOut} className="h-9 rounded-[6px] bg-slate-900 px-4 font-mono text-[10px] font-black uppercase tracking-wider text-white shadow-none hover:bg-slate-700">
+                  <LogOut className="mr-2 h-3.5 w-3.5" />
+                  {isSigningOut ? "SIGNING OUT..." : "CONFIRM SIGN OUT"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {isDialogOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm" role="presentation">
