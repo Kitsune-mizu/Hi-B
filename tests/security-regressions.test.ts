@@ -529,3 +529,38 @@ test("single admin session revoke deletes the Auth session and forces the target
   assert.match(adminLayout, /AdminSessionRevocationGuard/);
   assert.match(settingsUi, /revokeSingleAdminSession/);
 });
+
+
+test("operator session slots use canonical Auth session creation timestamps across browsers", async () => {
+  const migration = await source(
+    "../supabase/migrations/20261213122000_use_auth_session_creation_time_for_admin_slots.sql",
+  );
+  const baseline = await source("../script/database/hibi_database_baseline.sql");
+  const settingsAction = await source("../app/actions/admin-settings.ts");
+  const sessionsApi = await source("../app/api/admin/sessions/route.ts");
+
+  for (const sql of [migration, baseline]) {
+    assert.match(sql, /from auth\.sessions as auth_session/i);
+    assert.match(sql, /auth_session\.created_at/i);
+    assert.match(sql, /get_admin_auth_session_telemetry/i);
+    assert.match(sql, /from public, anon, authenticated/i);
+    assert.match(sql, /to service_role/i);
+  }
+
+  assert.match(settingsAction, /rpc\(\s*"get_admin_auth_session_telemetry"/);
+  assert.match(sessionsApi, /rpc\(\s*"get_admin_auth_session_telemetry"/);
+  assert.match(settingsAction, /signedInAt: row\.created_at/);
+  assert.match(sessionsApi, /signedInAt: row\.created_at/);
+  assert.doesNotMatch(
+    settingsAction.match(/for \(const row of authSessionRows\)[\s\S]*?\n  \}/)?.[0] || "",
+    /last_sign_in_at/,
+  );
+  assert.match(
+    settingsAction,
+    /chronologicallySorted = Array\.from\(rawSessionsMap\.values\(\)\)\.sort/,
+  );
+  assert.match(
+    sessionsApi,
+    /const sortedSessions = sessionsWithoutSlots\.sort/,
+  );
+});
