@@ -478,7 +478,7 @@ test("single admin session revoke deletes the Auth session and forces the target
     "../supabase/migrations/20261213120401_harden_admin_session_revocation_checks.sql",
   );
   const indexMigration = await source(
-    "../supabase/migrations/20261213120730_index_admin_session_revocations_revoked_by.sql",
+    "../supabase/migrations/20261213120639_index_admin_session_revocations_revoked_by.sql",
   );
   const baseline = await source("../script/database/hibi_database_baseline.sql");
   const middleware = await source("../lib/supabase/middleware.ts");
