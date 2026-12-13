@@ -385,16 +385,13 @@ async function buildAdminSettingsTelemetry(
 
   for (const row of authSessionRows) {
     const isCurrent = row.session_id === currentSessionId;
-    const userAgent =
-      typeof row.user_agent === "string" && row.user_agent.trim()
+    const userAgent = isCurrent
+      ? currentUserAgent
+      : typeof row.user_agent === "string"
         ? row.user_agent
-        : isCurrent
-          ? currentUserAgent
-          : "";
+        : "";
     const parsed = parseSessionDevice(
-      isCurrent
-        ? enrichUserAgentWithClientHints(userAgent, headerStore)
-        : userAgent,
+      userAgent,
       isCurrent ? headerStore : undefined,
     );
 
