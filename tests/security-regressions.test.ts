@@ -281,7 +281,14 @@ test("linked admin settings hide only session management and retain account secu
   assert.match(settingsUi, /SECURITY &amp; CLEARANCE/);
   assert.match(settingsUi, /LOGIN AUDIT HISTORY/);
   assert.match(actions, /includeSessionManagement: !session\.deviceLinkRequired/);
-  assert.match(actions, /const sessionLogsQuery = includeSessionManagement/);
+  assert.match(
+    actions,
+    /if \(includeSessionManagement\) \{[\s\S]*?rpc\(\s*"get_admin_auth_session_telemetry"/,
+  );
+  assert.doesNotMatch(
+    actions.match(/async function buildAdminSettingsTelemetry[\s\S]*?\n\}/)?.[0] || "",
+    /const sessionLogsQuery = includeSessionManagement/,
+  );
   assert.match(actions, /const loginHistoryQuery = includeAdministratorDetails/);
   assert.match(actions, /includeAdministratorDetails: session\.deviceLinkRequired/);
   assert.match(actions, /ensureAdminSession\("sessions"\)/);
