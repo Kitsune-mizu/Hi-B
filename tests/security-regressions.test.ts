@@ -180,10 +180,10 @@ test("linked admin devices use a platform passkey when the fast-path cookie is m
     "../supabase/migrations/20261213080610_admin_device_platform_passkeys.sql",
   );
   const secureCredentialMigration = await source(
-    "../supabase/migrations/20261213081800_secure_admin_device_passkey_credential.sql",
+    "../supabase/migrations/20261213081449_secure_admin_device_passkey_credential.sql",
   );
   const normalizeCredentialMigration = await source(
-    "../supabase/migrations/20261213081900_normalize_device_passkey_credential_id.sql",
+    "../supabase/migrations/20261213081515_normalize_device_passkey_credential_id.sql",
   );
   const baseline = await source("../script/database/hibi_database_baseline.sql");
   const supabaseClient = await source("../lib/supabase/client.ts");
