@@ -256,7 +256,9 @@ export function AdminSidebar({ deviceLinkRequired }: { deviceLinkRequired: boole
       <div className="p-4 border-t border-slate-200/80 mt-auto bg-slate-50/40 flex items-center justify-between relative">
         <span className="absolute -top-[7px] left-2 font-mono text-[10px] text-slate-400">+</span>
         <div>
-          <p className="font-mono text-[9px] tracking-[0.22em] text-slate-400 uppercase">SECTOR.01 {"//"} ADMIN</p>
+          <p className="font-mono text-[9px] tracking-[0.22em] text-slate-400 uppercase">
+            SECTOR.01 {"//"} {deviceLinkRequired ? "ADMIN" : "OPERATOR"}
+          </p>
           <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-600 mt-0.5">HIKARU BOUKEN</p>
         </div>
         <HankoStamp
