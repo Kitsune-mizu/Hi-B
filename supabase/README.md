@@ -63,7 +63,8 @@ Migration berikut telah masuk ke `main` dan tercatat **sudah diterapkan ke Produ
 
 Migration linked-device terbaru:
 
-- `20261213080610_admin_device_platform_passkeys` - menambahkan referensi passkey platform pada `public.admin_device_links`. Cookie HttpOnly tetap menjadi jalur cepat; saat cookie hilang, linked admin harus membuktikan kepemilikan autentikator platform yang sama melalui WebAuthn. Tidak menyimpan private key atau data biometrik.
+- `20261213080610_admin_device_platform_passkeys` - menambahkan referensi passkey platform pada `public.admin_device_links`. Cookie HttpOnly tetap menjadi jalur cepat; saat cookie hilang, linked admin harus membuktikan kepemilikan autentikator platform yang sama melalui WebAuthn.
+- `20261213081800_secure_admin_device_passkey_credential` dan `20261213081900_normalize_device_passkey_credential_id` - memverifikasi dari server bahwa credential ID benar-benar dimiliki akun terkait dan flag Supabase Auth menyatakan `backup_eligible=false` serta `backed_up=false`. Credential yang tersinkron ke perangkat lain ditolak.
 
 **Konfigurasi Auth Production yang wajib sebelum mengandalkan fallback passkey:**
 
@@ -71,6 +72,7 @@ Migration linked-device terbaru:
 2. Tetapkan **Relying Party ID** ke domain produksi Hi-B tanpa skema atau path (contoh format: `shop.example.com`).
 3. Daftarkan origin produksi yang tepat pada **Relying Party Origins** (contoh format: `https://shop.example.com`). Gunakan origin yang sama dengan domain aplikasi yang dibuka admin.
 4. Jangan mengubah RP ID setelah passkey didaftarkan; kredensial yang sudah ada akan tidak berlaku bila RP ID berubah.
+5. Browser client Hi-B sudah mengaktifkan opt-in eksperimen `auth.experimental.passkey`; fitur Supabase Auth Passkey sendiri masih berstatus **Experimental** dan API dapat berubah.
 
 Untuk pengembangan lokal, Auth passkey perlu diaktifkan pada konfigurasi Supabase lokal dengan RP ID dan origin yang sesuai dengan alamat yang digunakan browser. Passkey memerlukan HTTPS di Production; loopback localhost diperbolehkan untuk pengembangan.
 
