@@ -11,7 +11,7 @@
 [![Supabase](https://img.shields.io/badge/Supabase_SSR-1E293B?style=for-the-badge&logo=supabase&logoColor=3ECF8E)](https://supabase.com/)
 [![Motion](https://img.shields.io/badge/Motion_60fps-FFE600?style=for-the-badge&logo=framer&logoColor=000000)](https://motion.dev/)
 
-[![Tests](https://img.shields.io/badge/Regression_Tests-112%2F112_Passing-10B981?style=flat-square&logo=checkmarx&logoColor=white)](#-pengujian--standar-kualitas)
+[![Tests](https://img.shields.io/badge/Regression_Tests-113%2F113_Passing-10B981?style=flat-square&logo=checkmarx&logoColor=white)](#-pengujian--standar-kualitas)
 [![Build](https://img.shields.io/badge/Next.js_Build-Verified-10B981?style=flat-square&logo=vercel&logoColor=white)](#-instalasi--pengembangan-lokal)
 [![Observability](https://img.shields.io/badge/Telemetry-OTel_%7C_Prometheus_%7C_Sentry-E10600?style=flat-square&logo=prometheus&logoColor=white)](#-admin-command-center--observability)
 
@@ -131,7 +131,7 @@ Hibi/
  ┣ public/                 # Aset statis publik
  ┣ script/                 # Canonical database SQL baseline (script/database/)
  ┣ supabase/               # Konfigurasi Supabase CLI, seed lokal, dan riwayat migration
- ┣ tests/                  # Suite pengujian regresi (8 file test, 112 test cases)
+ ┣ tests/                  # Suite pengujian regresi (8 file test, 113 test cases)
  ┣ instrumentation.ts      # Entry point instrumentasi Next.js (Edge-safe runtime router)
  ┣ instrumentation.node.ts # Guard runtime Node.js untuk koneksi soket klien (ECONNRESET/EPIPE)
  ┣ proxy.ts                # Proxy/Middleware untuk otentikasi sesi, pembersihan token basi, & proteksi rute
@@ -180,7 +180,7 @@ Buat file `.env.local` pada root proyek dan isi variabel yang divalidasi oleh `l
 
 ## <img src="https://api.iconify.design/lucide/shield-check.svg?color=%23E10600" width="20" height="20" align="absmiddle" /> Pengujian & Standar Kualitas
 
-Proyek ini dilengkapi **112 test cases** terverifikasi di dalam direktori `tests/`:
+Proyek ini dilengkapi **113 test cases** terverifikasi di dalam direktori `tests/`:
 
 | Suite Pengujian | Cakupan Verifikasi |
 | :--- | :--- |
