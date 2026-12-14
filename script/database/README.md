@@ -123,3 +123,11 @@ mencerminkan schema akhir.
 ## Admin session revocation
 
 Baseline menyertakan tabel `public.admin_session_revocations` dengan RLS pemilik-saja, serta fungsi `public.revoke_admin_auth_session(...)` dan `public.is_current_admin_auth_session_active()`. Migration `20261213115810_revoke_individual_admin_sessions.sql` menghapus sesi target dari `auth.sessions`; migration `20261213120401_harden_admin_session_revocation_checks.sql` menambahkan ledger audit dengan RLS dan mengubah pemeriksaan sesi menjadi `SECURITY INVOKER`; migration `20261213120639_index_admin_session_revocations_revoked_by.sql` menambahkan indeks foreign key `revoked_by`. Hak `EXECUTE` fungsi pencabutan hanya diberikan kepada `service_role`. Middleware memblokir request admin setelah sesi dicabut. Migration `20261213122431_use_auth_session_creation_time_for_admin_slots.sql` menyediakan RPC telemetry khusus `service_role` yang membaca waktu pembuatan setiap sesi dari `auth.sessions.created_at`; slot NO.01/NO.02 sekarang dihitung dari urutan server yang sama, bukan waktu login akun yang dibagi antar-browser. Migration `20261213123724_enrich_admin_session_browser_user_agents.sql` melengkapi `user_agent` dari heartbeat server terbaru yang cocok berdasarkan `session_id`; endpoint heartbeat menyimpan User-Agent browser aktual dan menulis ulang heartbeat lama yang belum memiliki User-Agent.
+
+## Index cleanup (14 Desember 2026)
+
+Migration `20261214134727_remove_redundant_unused_indexes_followup.sql` menghapus 18 indeks yang tidak dipakai oleh pola query aplikasi saat ini, termasuk indeks duplikat/prefix yang sudah tercakup indeks komposit atau indeks untuk kolom yang tidak difilter langsung. Baseline manual `hibi_database_baseline.sql` sudah diselaraskan agar tidak membuat ulang indeks tersebut.
+
+Indeks untuk foreign key, pencarian katalog (GIN/trigram/full-text), inventory ledger, queue/reconciliation, riwayat akun, dan audit penghapusan pelanggan tetap dipertahankan. Index yang belum dipakai tetapi masih mendukung relasi atau fitur yang memang ada tidak dihapus hanya untuk mengurangi INFO linter.
+
+Tabel `admin_device_links` dan `customer_account_deletion_audit` tetap memakai RLS tanpa policy dan tanpa grant ke `anon`/`authenticated`; keduanya hanya diakses dari server dengan `service_role`. Jangan menambahkan policy browser hanya untuk menghilangkan INFO linter.
