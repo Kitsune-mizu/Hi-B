@@ -298,6 +298,43 @@ export type Database = {
           },
         ]
       }
+      customer_account_deletion_audit: {
+        Row: {
+          deleted_at: string | null
+          deleted_user_id: string | null
+          email: string
+          failure_code: string | null
+          id: string
+          initiated_by: string
+          normalized_email: string
+          requested_at: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          deleted_at?: string | null
+          deleted_user_id?: string | null
+          email: string
+          failure_code?: string | null
+          id?: string
+          initiated_by: string
+          normalized_email: string
+          requested_at?: string
+          status: string
+        }
+        Update: {
+          deleted_at?: string | null
+          deleted_user_id?: string | null
+          email?: string
+          failure_code?: string | null
+          id?: string
+          initiated_by?: string
+          normalized_email?: string
+          requested_at?: string
+          status?: string
+        }
+        Relationships: []
+      }
       cart: {
         Row: {
           created_at: string

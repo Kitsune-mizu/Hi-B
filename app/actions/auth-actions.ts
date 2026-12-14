@@ -533,6 +533,35 @@ export async function signUpUser(
       };
     }
 
+    const { data: deletionReservation, error: reservationError } =
+      await adminSupabase
+        .from("customer_account_deletion_audit")
+        .select("id")
+        .eq("normalized_email", normalizedEmail)
+        .in("status", ["pending", "completed"])
+        .limit(1)
+        .maybeSingle();
+
+    if (reservationError) {
+      logAuthError("signUpUser", reservationError, {
+        email: normalizedEmail,
+        errorType: "deletion_reservation_lookup_failed",
+      });
+      return {
+        success: false,
+        error: "Account registration service is temporarily unavailable. Please try again.",
+        details: { errorType: "deletion_reservation_lookup_failed" },
+      };
+    }
+
+    if (deletionReservation) {
+      return {
+        success: false,
+        error: "This email belongs to a deleted customer account and cannot be registered again.",
+        details: { errorType: "deleted_email_reserved" },
+      };
+    }
+
     const { data, error } = await adminSupabase.auth.admin.createUser({
       email: normalizedEmail,
       password,
@@ -545,6 +574,16 @@ export async function signUpUser(
         email: normalizedEmail,
         errorType: "signup_error",
       });
+
+      if (
+        error.message?.includes("CUSTOMER_DELETED_EMAIL_RESERVED")
+      ) {
+        return {
+          success: false,
+          error: "This email belongs to a deleted customer account and cannot be registered again.",
+          details: { errorType: "deleted_email_reserved" },
+        };
+      }
 
       return {
         success: false,

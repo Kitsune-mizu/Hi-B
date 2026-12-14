@@ -117,6 +117,90 @@ test("signup and admin provisioning keep role assignment trusted", async () => {
   );
 });
 
+test("customer deletion reservations block signup before Auth creation", async () => {
+  const authActions = await source("app/actions/auth-actions.ts");
+  const signUp = authActions.match(
+    /export async function signUpUser\([\s\S]*?(?=\nasync function recordPasswordChangeHistory)/,
+  )?.[0];
+
+  assert.ok(signUp);
+  const reservationLookup = signUp.indexOf(
+    '.from("customer_account_deletion_audit")',
+  );
+  const createAuthUser = signUp.indexOf("auth.admin.createUser");
+  assert.ok(reservationLookup >= 0 && createAuthUser > reservationLookup);
+  assert.match(
+    signUp,
+    /\.in\("status", \["pending", "completed"\]\)/,
+  );
+  assert.match(
+    signUp,
+    /reservationError[\s\S]*?deletion_reservation_lookup_failed/,
+  );
+  assert.match(
+    signUp,
+    /CUSTOMER_DELETED_EMAIL_RESERVED[\s\S]*?deleted_email_reserved/,
+  );
+});
+
+test("customer account deletion creates pending audit before Auth deletion", async () => {
+  const accountSettings = await source("app/actions/account-settings.ts");
+  const deletion = accountSettings.match(
+    /export async function executeCustomerAccountDeletion\([\s\S]*?(?=\n\})/,
+  )?.[0];
+
+  assert.ok(deletion);
+  const auditInsert = deletion.indexOf(
+    '.from("customer_account_deletion_audit")',
+  );
+  const authDelete = deletion.indexOf("auth.admin.deleteUser");
+  assert.ok(auditInsert >= 0 && authDelete > auditInsert);
+  assert.match(deletion, /status:\s*"pending"/);
+  assert.match(deletion, /status:\s*"failed"/);
+  assert.match(deletion, /failure_code:\s*"auth_delete_failed"/);
+  assert.match(deletion, /status:\s*"completed"/);
+  assert.match(deletion, /deleted_at:\s*new Date\(\)\.toISOString\(\)/);
+  assert.match(deletion, /user_id:\s*null/);
+  assert.match(deletion, /deletedUserId:\s*session\.user\.id/);
+});
+
+test("customer deletion audit migration and baseline enforce permanent reservations", async () => {
+  const migration = await source(
+    "supabase/migrations/20261214120512_customer_account_deletion_audit.sql",
+  );
+  const baseline = await source("script/database/hibi_database_baseline.sql");
+  const databaseTypes = await source("lib/database-types.ts");
+
+  for (const sql of [migration, baseline]) {
+    assert.match(sql, /customer_account_deletion_audit/);
+    assert.match(sql, /customer_account_deletion_reservation_idx/);
+    assert.match(sql, /customer_account_deletion_requested_at_idx/);
+    assert.match(sql, /lower\(btrim\(normalized_email\)\)/);
+    assert.match(sql, /status in \('pending', 'completed'\)/);
+    assert.match(sql, /alter table public\.customer_account_deletion_audit enable row level security/i);
+    assert.match(
+      sql,
+      /revoke all on table[\s\S]*?public\.customer_account_deletion_audit[\s\S]*?from public, anon, authenticated, service_role/i,
+    );
+    assert.match(
+      sql,
+      sql === migration
+        ? /grant select, insert, update on table public\.customer_account_deletion_audit/i
+        : /grant select, insert, update on public\.customer_account_deletion_audit/i,
+    );
+    assert.match(sql, /security definer/i);
+    assert.match(sql, /set search_path = pg_catalog, pg_temp/i);
+    assert.match(sql, /before insert or update of email on auth\.users/i);
+  }
+
+  assert.match(migration, /from public\.auth_logs/);
+  assert.match(migration, /metadata ->> 'initiatedBy'/);
+  assert.match(migration, /not exists[\s\S]*?from auth\.users as active_user/);
+  assert.match(migration, /select\s*null,\s*candidate\.email/i);
+  assert.match(migration, /candidate\.normalized_email,\s*'completed'/i);
+  assert.match(databaseTypes, /customer_account_deletion_audit:/);
+});
+
 test("notification settings schema keeps preference columns nullable", async () => {
   const migration = await source(
     "supabase/migrations/20261119090200_account_support_tables.sql",

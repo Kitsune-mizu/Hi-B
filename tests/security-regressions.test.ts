@@ -328,6 +328,9 @@ test("non-linked admin is restricted to the operator modules at navigation, page
   const analyticsPage = await source("../app/admin/analytics/page.tsx");
   const monitoringPage = await source("../app/admin/monitoring/page.tsx");
   const customersApi = await source("../app/api/admin/customers/route.ts");
+  const deletionHistoryApi = await source(
+    "../app/api/admin/customers/deletion-history/route.ts",
+  );
   const analyticsApi = await source("../app/api/admin/analytics/route.ts");
   const monitoringApi = await source("../app/api/admin/monitoring/route.ts");
   const orderDeleteApi = await source("../app/api/admin/orders/[id]/route.ts");
@@ -352,9 +355,34 @@ test("non-linked admin is restricted to the operator modules at navigation, page
     assert.match(page, /requireLinkedAdminPageAccess/);
   }
   assert.match(customersApi, /requireAdminApiSession\("customers"\)/);
+  assert.match(deletionHistoryApi, /requireAdminApiSession\("customers"\)/);
   assert.match(analyticsApi, /requireAdminApiSession\("analytics"\)/);
   assert.match(monitoringApi, /only to linked administrators/i);
   assert.match(orderDeleteApi, /requireAdminApiSession\("order-delete"\)/);
+});
+
+test("customer deletion history API is linked-admin-only and server-side", async () => {
+  const route = await source(
+    "../app/api/admin/customers/deletion-history/route.ts",
+  );
+  const management = await source(
+    "../components/admin/customers-management.tsx",
+  );
+  const historyUi = await source(
+    "../components/admin/customer-deletion-history.tsx",
+  );
+
+  assert.match(route, /requireAdminApiSession\("customers"\)/);
+  assert.match(route, /createAdminClient\(\)/);
+  assert.match(route, /Cache-Control["']?\s*:\s*["']no-store/);
+  assert.match(route, /MAX_HISTORY_LIMIT = 50/);
+  assert.match(route, /\.range\(offset, offset \+ limit - 1\)/);
+  assert.match(route, /\.ilike\(\s*"normalized_email"/);
+  assert.doesNotMatch(route, /service_role|SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(management, /CustomerDeletionHistory/);
+  assert.match(historyUi, /\/api\/admin\/customers\/deletion-history/);
+  assert.match(historyUi, /Email[\s\S]*Account ID[\s\S]*Requested At[\s\S]*Deleted At[\s\S]*Status[\s\S]*Source/);
+  assert.doesNotMatch(historyUi, /\.from\(["']customer_account_deletion_audit["']\)/);
 });
 
 test("operator settings contain only own session management while linked admin retains account history", async () => {

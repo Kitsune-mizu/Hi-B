@@ -425,6 +425,36 @@ create table if not exists public.auth_logs (
 );
 
 -- =====================================================
+-- CUSTOMER ACCOUNT DELETION AUDIT / EMAIL RESERVATION
+-- =====================================================
+
+create table if not exists public.customer_account_deletion_audit (
+  id uuid primary key default gen_random_uuid(),
+  deleted_user_id uuid,
+  email text not null,
+  normalized_email text not null,
+  status text not null
+    check (status in ('pending', 'completed', 'failed')),
+  initiated_by text not null
+    check (initiated_by = 'customer_self_service'),
+  requested_at timestamptz not null default now(),
+  deleted_at timestamptz,
+  failure_code text,
+  constraint customer_account_deletion_completed_timestamp
+    check (
+      (status = 'completed' and deleted_at is not null)
+      or (status <> 'completed' and deleted_at is null)
+    ),
+  constraint customer_account_deletion_failed_code
+    check (
+      (status = 'failed' and failure_code is not null)
+      or (status <> 'failed' and failure_code is null)
+    ),
+  constraint customer_account_deletion_normalized_email
+    check (normalized_email = lower(btrim(normalized_email)))
+);
+
+-- =====================================================
 -- ADMIN AUDIT LOG
 -- =====================================================
 
@@ -555,6 +585,17 @@ create index if not exists idx_auth_logs_activity_type    on public.auth_logs(ac
 create index if not exists idx_auth_logs_email_created    on public.auth_logs(email, created_at desc);
 create index if not exists idx_auth_logs_activity_created on public.auth_logs(activity_type, created_at desc);
 create index if not exists auth_logs_created_idx          on public.auth_logs(created_at desc);
+
+-- =====================================================
+-- CUSTOMER ACCOUNT DELETION AUDIT
+-- =====================================================
+
+create unique index if not exists customer_account_deletion_reservation_idx
+  on public.customer_account_deletion_audit (normalized_email)
+  where status in ('pending', 'completed');
+
+create index if not exists customer_account_deletion_requested_at_idx
+  on public.customer_account_deletion_audit (requested_at desc);
 
 -- =====================================================
 -- ADMIN AUDIT LOG
@@ -1199,6 +1240,32 @@ exception when others then
 end;
 $$;
 
+create or replace function private.reject_reserved_customer_deletion_email()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, pg_temp
+as $$
+begin
+  if new.email is null then
+    return new;
+  end if;
+
+  if exists (
+    select 1
+    from public.customer_account_deletion_audit as deletion_audit
+    where deletion_audit.normalized_email = lower(btrim(new.email))
+      and deletion_audit.status in ('pending', 'completed')
+  ) then
+    raise exception using
+      errcode = 'P0001',
+      message = 'CUSTOMER_DELETED_EMAIL_RESERVED';
+  end if;
+
+  return new;
+end;
+$$;
+
 -- -- Uncomment ONLY if switching to trigger-based signup:
 -- drop trigger if exists on_auth_user_created on auth.users;
 -- create trigger on_auth_user_created
@@ -1458,6 +1525,14 @@ drop trigger if exists users_guard_role on public.users;
 create trigger users_guard_role
 before insert or update of role on public.users
 for each row execute function private.guard_user_role();
+
+-- ── Permanent customer deletion email reservation ───────────────────────────
+
+drop trigger if exists enforce_customer_account_deletion_email_reservation
+  on auth.users;
+create trigger enforce_customer_account_deletion_email_reservation
+before insert or update of email on auth.users
+for each row execute function private.reject_reserved_customer_deletion_email();
 
 -- ── updated_at triggers ──────────────────────────────────────────────────────
 -- Individual triggers matching migration 090300 exactly.
@@ -1865,6 +1940,9 @@ revoke all on function private.validate_stock(integer) from public, anon, authen
 -- is_admin_safe: used by RLS policies; authenticated and service_role need EXECUTE.
 revoke all on function private.is_admin_safe() from public, anon;
 grant execute on function private.is_admin_safe() to authenticated, service_role;
+
+revoke all on function private.reject_reserved_customer_deletion_email()
+  from public, anon, authenticated, service_role;
 revoke all on function private.is_admin_or_operator_safe() from public, anon;
 grant execute on function private.is_admin_or_operator_safe() to authenticated, service_role;
 
@@ -2785,6 +2863,7 @@ revoke all on table
   public.login_history,
   public.password_history,
   public.auth_logs,
+  public.customer_account_deletion_audit,
   public.admin_audit_log,
   public.saved_payment_methods,
   public.inventory_movements,
@@ -2814,6 +2893,7 @@ alter table public.notification_settings enable row level security;
 alter table public.login_history         enable row level security;
 alter table public.password_history      enable row level security;
 alter table public.auth_logs             enable row level security;
+alter table public.customer_account_deletion_audit enable row level security;
 alter table public.admin_audit_log       enable row level security;
 alter table public.inventory_movements           enable row level security;
 alter table public.inventory_alert_settings      enable row level security;
@@ -3298,6 +3378,7 @@ with check (true);
 -- =====================================================
 
 grant select, insert on public.auth_logs to service_role;
+grant select, insert, update on public.customer_account_deletion_audit to service_role;
 grant insert on public.admin_audit_log to service_role;
 
 drop policy if exists "auth_logs_admin_read" on public.auth_logs;

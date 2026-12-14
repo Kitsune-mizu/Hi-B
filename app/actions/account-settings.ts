@@ -655,23 +655,92 @@ export async function executeCustomerAccountDeletion(
     };
   }
 
-  await admin.from("auth_logs").insert({
-    user_id: session.user.id,
-    email: session.email,
-    activity_type: "customer_account_deleted",
-    metadata: { initiatedBy: "customer_self_service" },
-  });
+  const normalizedEmail = session.email.trim().toLowerCase();
+  const requestedAt = new Date().toISOString();
+  const { data: deletionAudit, error: auditInsertError } = await admin
+    .from("customer_account_deletion_audit")
+    .insert({
+      deleted_user_id: session.user.id,
+      email: session.email,
+      normalized_email: normalizedEmail,
+      status: "pending",
+      initiated_by: "customer_self_service",
+      requested_at: requestedAt,
+      deleted_at: null,
+      failure_code: null,
+    })
+    .select("id")
+    .maybeSingle();
+
+  if (auditInsertError || !deletionAudit?.id) {
+    console.error(
+      "[deleteAccount] Failed to create deletion audit:",
+      auditInsertError?.code || "missing_audit_record",
+    );
+    return {
+      success: false,
+      error: "Unable to reserve your email for account deletion. Please try again.",
+    };
+  }
 
   const { error: deleteError } = await admin.auth.admin.deleteUser(
     session.user.id,
   );
 
   if (deleteError) {
-    console.error("[deleteAccount] Failed to delete customer user:", deleteError);
+    const { error: failedAuditError } = await admin
+      .from("customer_account_deletion_audit")
+      .update({
+        status: "failed",
+        failure_code: "auth_delete_failed",
+      })
+      .eq("id", deletionAudit.id);
+
+    if (failedAuditError) {
+      console.error(
+        "[deleteAccount] Failed to mark deletion audit failed:",
+        failedAuditError.code,
+      );
+    }
+
+    console.error("[deleteAccount] Failed to delete customer user:", deleteError.code);
     return {
       success: false,
       error: "Failed to delete your account. Please contact support if this persists.",
     };
+  }
+
+  const { error: completedAuditError } = await admin
+    .from("customer_account_deletion_audit")
+    .update({
+      status: "completed",
+      deleted_at: new Date().toISOString(),
+      failure_code: null,
+    })
+    .eq("id", deletionAudit.id);
+
+  if (completedAuditError) {
+    console.error(
+      "[deleteAccount] Failed to complete deletion audit:",
+      completedAuditError.code,
+    );
+  }
+
+  const { error: authLogError } = await admin.from("auth_logs").insert({
+    user_id: null,
+    email: session.email,
+    activity_type: "customer_account_deleted",
+    metadata: {
+      initiatedBy: "customer_self_service",
+      deletedUserId: session.user.id,
+    },
+  });
+
+  if (authLogError) {
+    console.error(
+      "[deleteAccount] Failed to write deletion history:",
+      authLogError.code,
+    );
   }
 
   await clearDeleteGateCookie();

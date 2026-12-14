@@ -27,6 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyAccentCard } from "@/components/ui/empty-accent-card";
 import { AdminCornerTicks, AdminPageHeader } from "@/components/admin/admin-page-header";
+import { CustomerDeletionHistory } from "@/components/admin/customer-deletion-history";
 import {
   ArrowUpDown,
   Users,
@@ -442,6 +443,8 @@ export function CustomersManagement() {
           </CardContent>
         </Card>
       </m.div>
+
+      <CustomerDeletionHistory />
     </div>
   );
 }

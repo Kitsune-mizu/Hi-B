@@ -34,6 +34,7 @@ Jangan menggabungkan atau menghapus migration yang sudah diterapkan ke Productio
 - `login_history`
 - `password_history`
 - `auth_logs`
+- `customer_account_deletion_audit`
 - `admin_audit_log`
 - `inventory_movements`
 - `inventory_alert_settings`
