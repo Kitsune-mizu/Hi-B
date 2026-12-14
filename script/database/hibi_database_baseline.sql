@@ -480,17 +480,11 @@ create table if not exists public.admin_audit_log (
 create index if not exists idx_users_role     on public.users(role);
 create index if not exists idx_users_created  on public.users(created_at);
 create index if not exists idx_users_admins   on public.users(id) where role = 'admin';
-create index if not exists idx_users_country  on public.users(country);
-create index if not exists idx_users_city     on public.users(city);
-create index if not exists idx_users_province on public.users(province);
 
 -- =====================================================
 -- PRODUCTS
 -- =====================================================
 
-create index if not exists idx_products_brand           on public.products(brand);
-create index if not exists idx_products_price           on public.products(price);
-create index if not exists idx_products_stock           on public.products(stock);
 create index if not exists idx_products_active          on public.products(stock) where stock > 0;
 create index if not exists idx_products_category_price  on public.products(category, price);
 create index if not exists idx_products_brand_category  on public.products(brand, category);
@@ -504,7 +498,6 @@ create index if not exists products_active_category_idx on public.products(is_ac
 create index if not exists idx_orders_status       on public.orders(status);
 create index if not exists idx_orders_created      on public.orders(created_at);
 create index if not exists idx_orders_user_status  on public.orders(user_id, status);
-create index if not exists idx_orders_pending      on public.orders(created_at) where status = 'pending';
 create index if not exists orders_user_created_idx on public.orders(user_id, created_at desc);
 create index if not exists orders_status_created_idx on public.orders(status, created_at desc);
 
@@ -521,7 +514,6 @@ create index if not exists order_items_product_id_idx    on public.order_items(p
 
 create index if not exists idx_cart_user_id      on public.cart(user_id);
 create index if not exists idx_cart_product_id   on public.cart(product_id);
-create index if not exists idx_cart_updated      on public.cart(updated_at desc);
 
 -- =====================================================
 -- WISHLIST
@@ -544,12 +536,9 @@ create unique index if not exists user_profile_entries_one_primary_address
 -- REVIEWS
 -- =====================================================
 
-create index if not exists idx_reviews_product_id     on public.reviews(product_id);
 create index if not exists idx_reviews_user_id        on public.reviews(user_id);
 create index if not exists idx_reviews_order_id       on public.reviews(order_id);
-create index if not exists idx_reviews_rating         on public.reviews(rating);
 create index if not exists idx_reviews_product_rating on public.reviews(product_id, rating);
-create index if not exists idx_reviews_created_rating on public.reviews(created_at desc, rating);
 create index if not exists reviews_product_created_idx on public.reviews(product_id, created_at desc);
 
 -- =====================================================
@@ -568,10 +557,8 @@ create index if not exists payment_methods_user_created_idx    on public.payment
 -- NOTIFICATIONS
 -- =====================================================
 
-create index if not exists idx_notifications_read_status       on public.notifications(read_status);
 create index if not exists idx_notifications_user_read_created on public.notifications(user_id, read_status, created_at desc);
 create index if not exists idx_notifications_user_type_created on public.notifications(user_id, type, created_at desc);
-create index if not exists idx_notifications_read_created      on public.notifications(read_status, created_at desc);
 create index if not exists idx_notifications_unread            on public.notifications(user_id, created_at) where read_status = false;
 create index if not exists notifications_user_created_idx      on public.notifications(user_id, created_at desc);
 
@@ -580,9 +567,6 @@ create index if not exists notifications_user_created_idx      on public.notific
 -- =====================================================
 
 create index if not exists idx_auth_logs_user_id          on public.auth_logs(user_id);
-create index if not exists idx_auth_logs_email            on public.auth_logs(email);
-create index if not exists idx_auth_logs_activity_type    on public.auth_logs(activity_type);
-create index if not exists idx_auth_logs_email_created    on public.auth_logs(email, created_at desc);
 create index if not exists idx_auth_logs_activity_created on public.auth_logs(activity_type, created_at desc);
 create index if not exists auth_logs_created_idx          on public.auth_logs(created_at desc);
 
@@ -611,14 +595,12 @@ create index if not exists admin_audit_log_target_idx  on public.admin_audit_log
 -- =====================================================
 
 create index if not exists idx_login_history_user_id    on public.login_history(user_id);
-create index if not exists idx_login_history_created_at on public.login_history(created_at desc);
 create index if not exists login_history_user_created_idx on public.login_history(user_id, created_at desc);
 
 -- =====================================================
 -- PASSWORD HISTORY
 -- =====================================================
 
-create index if not exists idx_password_history_created_at on public.password_history(created_at desc);
 create index if not exists password_history_user_created_idx on public.password_history(user_id, created_at desc);
 
 -- =====================================================
