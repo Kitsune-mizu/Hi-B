@@ -181,7 +181,7 @@ function decodeCbor(buffer: ArrayBuffer): unknown {
   return readValue(0);
 }
 
-export interface DeviceAuthenticatorFlags {
+interface DeviceAuthenticatorFlags {
   platform: boolean;
   userPresent: boolean;
   userVerified: boolean;

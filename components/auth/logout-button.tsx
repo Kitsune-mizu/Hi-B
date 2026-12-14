@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { LogOut, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { getSafeRedirectPath } from "@/lib/helpers/auth-redirect";
@@ -22,54 +21,6 @@ function useLogoutAction(redirectTo?: string) {
   };
 
   return { isLoggingOut, handleLogout };
-}
-
-interface LogoutButtonProps {
-  variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link";
-  size?: "default" | "sm" | "lg" | "icon";
-  className?: string;
-  children?: React.ReactNode;
-  showIcon?: boolean;
-  redirectTo?: string;
-}
-
-export function LogoutButton({
-  variant = "ghost",
-  size = "default",
-  className,
-  children,
-  showIcon = true,
-  redirectTo,
-}: LogoutButtonProps) {
-  const { isLoggingOut, handleLogout } = useLogoutAction(redirectTo);
-
-  return (
-    <Button
-      variant={variant}
-      size={size}
-      className={cn(
-        "group transition-all duration-200",
-        isLoggingOut && "opacity-70 cursor-not-allowed",
-        className,
-      )}
-      onClick={handleLogout}
-      disabled={isLoggingOut}
-    >
-      {isLoggingOut ? (
-        <>
-          <Loader2 className="h-4 w-4 animate-spin mr-2" />
-          Signing out...
-        </>
-      ) : (
-        <>
-          {showIcon && (
-            <LogOut className="h-4 w-4 mr-2 transition-transform duration-200 group-hover:-translate-x-0.5" />
-          )}
-          {children || "Sign Out"}
-        </>
-      )}
-    </Button>
-  );
 }
 
 export function LogoutDropdownItem({ className }: { className?: string }) {

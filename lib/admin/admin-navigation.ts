@@ -18,7 +18,7 @@ export interface AdminNavDefinition {
   linkedOnly?: boolean;
 }
 
-export interface ResolvedAdminNavItem extends AdminNavDefinition {
+interface ResolvedAdminNavItem extends AdminNavDefinition {
   code: string;
 }
 
@@ -107,7 +107,7 @@ export function formatSectorCode(index: number): string {
   return String(index + 1).padStart(2, "0");
 }
 
-export function getAdminNavItems(deviceLinkRequired: boolean): ResolvedAdminNavItem[] {
+function getAdminNavItems(deviceLinkRequired: boolean): ResolvedAdminNavItem[] {
   const visible = deviceLinkRequired
     ? ADMIN_NAV_ITEMS
     : ADMIN_NAV_ITEMS.filter((item) => !item.linkedOnly);

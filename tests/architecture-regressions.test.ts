@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 import test from "node:test";
+import {
+  ModuleKind,
+  ScriptTarget,
+  transpileModule,
+} from "typescript";
 
 const source = (relativePath: string) =>
   readFile(new URL(relativePath, import.meta.url), "utf8");
@@ -10,6 +15,99 @@ test("global providers do not mount duplicate cart and notification stores", asy
   assert.doesNotMatch(rootProvider, /CartProvider|NotificationProvider/);
   await assert.rejects(access(new URL("../contexts/cart-context.tsx", import.meta.url)));
   await assert.rejects(access(new URL("../contexts/notification-context.tsx", import.meta.url)));
+});
+
+test("header order-count refreshes on user, local changes, focus, visibility, and throttled navigation", async () => {
+  const header = await source("../components/layout/header.tsx");
+  const checkout = await source("../components/checkout/checkout-form.tsx");
+  const cancel = await source("../components/account/cancel-order-button.tsx");
+
+  assert.match(header, /ACTIVE_ORDERS_REFRESH_COOLDOWN_MS = 30_000/);
+  assert.match(header, /registerForcedRefresh\(\s*inFlightUserIdsRef\.current,/);
+  assert.match(header, /now - lastFetchAt < ACTIVE_ORDERS_REFRESH_COOLDOWN_MS/);
+  assert.match(header, /useEffect\(\(\) => \{\s*if \(!userId\) return;\s*let cancelled = false;\s*queueMicrotask\(\(\) => \{\s*if \(cancelled\) return;\s*void fetchActiveOrdersCount\(false\);\s*\}\);\s*return \(\) => \{\s*cancelled = true;\s*\};\s*\}, \[fetchActiveOrdersCount, pathname, userId\]\);/);
+  assert.match(header, /let cancelled = false;/);
+  assert.match(header, /queueMicrotask\(\(\) => \{\s*if \(cancelled\) return;\s*void fetchActiveOrdersCount\(true\)/);
+  assert.match(header, /return \(\) => \{\s*cancelled = true;/);
+  assert.match(header, /window\.addEventListener\("orders:changed", handleOrdersChanged\)/);
+  assert.match(header, /window\.addEventListener\("focus", handleFocus\)/);
+  assert.match(header, /document\.addEventListener\("visibilitychange", handleVisibilityChange\)/);
+  assert.match(header, /window\.removeEventListener\("orders:changed", handleOrdersChanged\)/);
+  assert.match(header, /window\.removeEventListener\("focus", handleFocus\)/);
+  assert.match(header, /document\.removeEventListener\(\s*"visibilitychange",\s*handleVisibilityChange,/);
+  assert.match(header, /mountedRef\.current &&\s*latestUserIdRef\.current === requestUserId/);
+  assert.match(header, /\}, \[fetchActiveOrdersCount, pathname, userId\]\);/);
+  assert.match(checkout, /window\.dispatchEvent\(new Event\("orders:changed"\)\)/);
+  assert.match(cancel, /window\.dispatchEvent\(new Event\("orders:changed"\)\)/);
+});
+
+test("header coalesces forced order-count refreshes while a request is in flight", async () => {
+  const header = await source("../components/layout/header.tsx");
+
+  assert.match(header, /pendingForcedUserIdsRef = useRef\(new Set<string>\(\)\)/);
+  assert.match(
+    header,
+    /if \(\s*registerForcedRefresh\(\s*inFlightUserIdsRef\.current,\s*pendingForcedUserIdsRef\.current,\s*userId,\s*force,\s*\)\s*\) \{\s*return;\s*\}/,
+  );
+  assert.match(
+    header,
+    /finally \{\s*inFlightUserIdsRef\.current\.delete\(requestUserId\);\s*const shouldRunPendingForcedRefresh =\s*pendingForcedUserIdsRef\.current\.delete\(requestUserId\);[\s\S]*?if \([\s\S]*?shouldRunPendingForcedRefresh[\s\S]*?mountedRef\.current[\s\S]*?latestUserIdRef\.current === requestUserId[\s\S]*?\) \{\s*void fetchActiveOrdersCountRef\.current\?\.\(true\);\s*\}/,
+  );
+  assert.match(header, /fetchActiveOrdersCountRef\.current = fetchActiveOrdersCount;/);
+  assert.match(
+    header,
+    /const pendingForcedUserIds = pendingForcedUserIdsRef\.current;\s*return \(\) => \{\s*mountedRef\.current = false;\s*pendingForcedUserIds\.clear\(\);/,
+  );
+  assert.match(
+    header,
+    /latestUserIdRef\.current !== userId/,
+  );
+});
+
+test("pending forced refresh helper coalesces multiple forced calls", async () => {
+  const header = await source("../components/layout/header.tsx");
+  const start = header.indexOf("export function registerForcedRefresh");
+  const end = header.indexOf("\nconst categories", start);
+  assert.ok(start >= 0 && end > start);
+
+  const compiled = transpileModule(header.slice(start, end), {
+    compilerOptions: {
+      module: ModuleKind.CommonJS,
+      target: ScriptTarget.ES2022,
+    },
+  }).outputText;
+  const helperExports = {} as {
+    registerForcedRefresh: (
+      inFlightUserIds: Set<string>,
+      pendingForcedUserIds: Set<string>,
+      userId: string,
+      force: boolean,
+    ) => boolean;
+  };
+  new Function("exports", compiled)(helperExports);
+
+  const inFlight = new Set(["user-1"]);
+  const pending = new Set<string>();
+
+  assert.equal(
+    helperExports.registerForcedRefresh(inFlight, pending, "user-1", true),
+    true,
+  );
+  assert.equal(
+    helperExports.registerForcedRefresh(inFlight, pending, "user-1", true),
+    true,
+  );
+  assert.equal(pending.size, 1);
+  assert.equal(
+    helperExports.registerForcedRefresh(inFlight, pending, "user-1", false),
+    true,
+  );
+  assert.equal(pending.size, 1);
+  assert.equal(
+    helperExports.registerForcedRefresh(inFlight, pending, "user-2", true),
+    false,
+  );
+  assert.equal(pending.size, 1);
 });
 
 test("public product API is read-only and legacy admin product route is removed", async () => {

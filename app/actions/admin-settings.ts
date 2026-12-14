@@ -43,7 +43,7 @@ export interface AdminSessionRecord {
   isOwnAccount: boolean;
 }
 
-export interface AdminLoginAuditEntry {
+interface AdminLoginAuditEntry {
   id: string;
   userId: string;
   adminName: string;
@@ -176,82 +176,6 @@ async function ensureAdminSession(mode: "any" | "linked" | "sessions" = "any") {
     deviceLinkRequired,
     deviceBinding,
   };
-}
-
-export async function recordAdminSessionHeartbeat(): Promise<void> {
-  try {
-    const session = await ensureAdminSession("sessions");
-    if (!session.ok) return;
-
-    const admin = getSafeAdminClient();
-    if (!admin) return;
-
-    const [{ data: sessionData }, { data: profile }, headerStore] =
-      await Promise.all([
-        session.supabase.auth.getSession(),
-        admin
-          .from("users")
-          .select("name")
-          .eq("id", session.user.id)
-          .maybeSingle(),
-        headers(),
-      ]);
-
-    const sessionId = extractSessionIdFromAccessToken(
-      sessionData.session?.access_token,
-    );
-    const userAgent = enrichUserAgentWithClientHints(headerStore.get("user-agent") || "", headerStore);
-    const ipAddress = extractClientIpFromHeaders(headerStore);
-    const parsed = parseSessionDevice(userAgent);
-    const adminName =
-      (typeof profile?.name === "string" && profile.name.trim()) ||
-      (typeof session.user.user_metadata?.name === "string" &&
-        session.user.user_metadata.name.trim()) ||
-      session.email.split("@")[0];
-
-    const { data: recentLogs } = await admin
-      .from("auth_logs")
-      .select("id, metadata, created_at")
-      .eq("user_id", session.user.id)
-      .eq("activity_type", "session_heartbeat")
-      .order("created_at", { ascending: false })
-      .limit(12);
-
-    const tenMinutesAgo = Date.now() - 10 * 60_000;
-    const alreadyFresh = (recentLogs || []).some((row) => {
-      const meta = (row.metadata as Record<string, unknown> | null) || {};
-      const rowSessionId =
-        typeof meta.sessionId === "string" ? meta.sessionId : null;
-      const rowLabel =
-        typeof meta.deviceLabel === "string" ? meta.deviceLabel : null;
-      const sameDevice = sessionId
-        ? rowSessionId === sessionId
-        : rowLabel === parsed.label;
-      return sameDevice && Date.parse(row.created_at) > tenMinutesAgo;
-    });
-
-    if (alreadyFresh) return;
-
-    await admin.from("auth_logs").insert({
-      user_id: session.user.id,
-      email: session.email,
-      activity_type: "session_heartbeat",
-      metadata: {
-        role: "admin",
-        adminName,
-        sessionId,
-        deviceLabel: parsed.label,
-        deviceType: parsed.deviceType,
-        browser: parsed.browser,
-        os: parsed.os,
-        userAgent,
-        ipAddress,
-        signedInAt: session.user.last_sign_in_at || new Date().toISOString(),
-      },
-    });
-  } catch {
-    // Non-blocking telemetry
-  }
 }
 
 export async function getAdminSettingsTelemetry(): Promise<{

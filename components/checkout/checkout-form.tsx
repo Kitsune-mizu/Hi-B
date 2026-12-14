@@ -340,6 +340,8 @@ export function CheckoutForm({
       return;
     }
 
+    window.dispatchEvent(new Event("orders:changed"));
+
     if (effectivePaymentMethod === "card" && result.orderId) {
       try {
         const stripeRes = await fetch("/api/checkout/stripe", {

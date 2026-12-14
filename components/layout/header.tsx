@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { m, useScroll, useSpring } from "motion/react";
 import {
   Menu,
@@ -54,6 +54,18 @@ interface HeaderProps {
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const SPRING_TACTILE = { type: "spring" as const, stiffness: 420, damping: 28 };
+const ACTIVE_ORDERS_REFRESH_COOLDOWN_MS = 30_000;
+
+export function registerForcedRefresh(
+  inFlightUserIds: Set<string>,
+  pendingForcedUserIds: Set<string>,
+  userId: string,
+  force: boolean,
+): boolean {
+  if (!inFlightUserIds.has(userId)) return false;
+  if (force) pendingForcedUserIds.add(userId);
+  return true;
+}
 
 const categories = [
   { name: "Sandals", href: "/products?category=Sandals", japanese: "サンダル" },
@@ -105,6 +117,23 @@ export function Header({ cartCount = 0 }: HeaderProps) {
     userId && activeOrdersState?.userId === userId
       ? activeOrdersState.count
       : 0;
+  const mountedRef = useRef(false);
+  const latestUserIdRef = useRef<string | null>(null);
+  const inFlightUserIdsRef = useRef(new Set<string>());
+  const pendingForcedUserIdsRef = useRef(new Set<string>());
+  const lastFetchByUserRef = useRef(new Map<string, number>());
+  const fetchActiveOrdersCountRef = useRef<
+    ((force?: boolean) => Promise<void>) | null
+  >(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const pendingForcedUserIds = pendingForcedUserIdsRef.current;
+    return () => {
+      mountedRef.current = false;
+      pendingForcedUserIds.clear();
+    };
+  }, []);
 
   useEffect(() => {
     const handleResize = () => {
@@ -119,12 +148,40 @@ export function Header({ cartCount = 0 }: HeaderProps) {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  useEffect(() => {
-    if (!userId) return;
+  const fetchActiveOrdersCount = useCallback(
+    async (force = false) => {
+      if (
+        !mountedRef.current ||
+        !userId ||
+        latestUserIdRef.current !== userId
+      ) {
+        return;
+      }
 
-    let active = true;
+      const now = Date.now();
+      const lastFetchAt = lastFetchByUserRef.current.get(userId) ?? 0;
+      if (
+        registerForcedRefresh(
+          inFlightUserIdsRef.current,
+          pendingForcedUserIdsRef.current,
+          userId,
+          force,
+        )
+      ) {
+        return;
+      }
 
-    const fetchActiveOrdersCount = async () => {
+      if (
+        !force &&
+        now - lastFetchAt < ACTIVE_ORDERS_REFRESH_COOLDOWN_MS
+      ) {
+        return;
+      }
+
+      inFlightUserIdsRef.current.add(userId);
+      lastFetchByUserRef.current.set(userId, now);
+      const requestUserId = userId;
+
       try {
         const supabase = createClient();
         if (!supabase) return;
@@ -132,7 +189,7 @@ export function Header({ cartCount = 0 }: HeaderProps) {
         const { count, error } = await supabase
           .from("orders")
           .select("id", { count: "exact", head: true })
-          .eq("user_id", userId)
+          .eq("user_id", requestUserId)
           .in("status", [
             "pending",
             "processing",
@@ -142,23 +199,91 @@ export function Header({ cartCount = 0 }: HeaderProps) {
             "canceled_request",
           ]);
 
-        if (!error && active) {
+        if (
+          !error &&
+          mountedRef.current &&
+          latestUserIdRef.current === requestUserId
+        ) {
           setActiveOrdersState({
-            userId,
+            userId: requestUserId,
             count: count ?? 0,
           });
         }
       } catch (error) {
         console.error("Failed to fetch active orders count:", error);
+      } finally {
+        inFlightUserIdsRef.current.delete(requestUserId);
+        const shouldRunPendingForcedRefresh =
+          pendingForcedUserIdsRef.current.delete(requestUserId);
+
+        if (
+          shouldRunPendingForcedRefresh &&
+          mountedRef.current &&
+          latestUserIdRef.current === requestUserId
+        ) {
+          void fetchActiveOrdersCountRef.current?.(true);
+        }
+      }
+    },
+    [userId],
+  );
+
+  useEffect(() => {
+    fetchActiveOrdersCountRef.current = fetchActiveOrdersCount;
+    return () => {
+      fetchActiveOrdersCountRef.current = null;
+    };
+  }, [fetchActiveOrdersCount]);
+
+  useEffect(() => {
+    latestUserIdRef.current = userId;
+    if (!userId) return;
+    let cancelled = false;
+
+    const handleOrdersChanged = () => {
+      void fetchActiveOrdersCount(true);
+    };
+    const handleFocus = () => {
+      void fetchActiveOrdersCount(false);
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void fetchActiveOrdersCount(false);
       }
     };
 
-    void fetchActiveOrdersCount();
+    queueMicrotask(() => {
+      if (cancelled) return;
+      void fetchActiveOrdersCount(true);
+    });
+    window.addEventListener("orders:changed", handleOrdersChanged);
+    window.addEventListener("focus", handleFocus);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
-      active = false;
+      cancelled = true;
+      window.removeEventListener("orders:changed", handleOrdersChanged);
+      window.removeEventListener("focus", handleFocus);
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibilityChange,
+      );
     };
-  }, [userId, pathname]);
+  }, [fetchActiveOrdersCount, userId]);
+
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+
+    queueMicrotask(() => {
+      if (cancelled) return;
+      void fetchActiveOrdersCount(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchActiveOrdersCount, pathname, userId]);
 
   const userInitial = (currentUser?.name ?? "U").charAt(0).toUpperCase();
   const displayName = currentUser?.name ?? "User";

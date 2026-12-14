@@ -71,6 +71,7 @@ export function CancelOrderButton({
       }
 
       toast.success("Cancellation request sent to admin.");
+      window.dispatchEvent(new Event("orders:changed"));
       setIsOpen(false);
       router.refresh();
     } catch (error) {
